@@ -31,18 +31,28 @@ async function startMysql() {
   const port = await freePort();
   // MariaDB (mysqld di molte distribuzioni Linux): datadir con mariadb-install-db, niente X protocol
   const mariadb = /mariadb/i.test(spawnSync(mysqld, ['--version'], { encoding: 'utf8' }).stdout || '');
+  // da root (container, CI) mysqld parte solo con --user=root, MySQL come MariaDB
+  const asRoot = process.getuid?.() === 0 ? ['--user=root'] : [];
   if (mariadb) {
     const install = ['mariadb-install-db', 'mysql_install_db'].map(c => spawnSync('which', [c], { encoding: 'utf8' }).stdout.trim()).find(Boolean);
     if (!install) return null;
-    execFileSync(install, ['--no-defaults', `--datadir=${data}`, '--auth-root-authentication-method=normal', '--skip-test-db', ...(process.getuid?.() === 0 ? ['--user=root'] : [])], { stdio: 'ignore' });
-  } else execFileSync(mysqld, ['--no-defaults', '--initialize-insecure', `--datadir=${data}`], { stdio: 'ignore' });
+    execFileSync(install, ['--no-defaults', `--datadir=${data}`, '--auth-root-authentication-method=normal', '--skip-test-db', ...asRoot], { stdio: 'ignore' });
+  } else execFileSync(mysqld, ['--no-defaults', '--initialize-insecure', `--datadir=${data}`, ...asRoot], { stdio: 'ignore' });
   const proc = spawn(mysqld, [
     '--no-defaults', `--datadir=${data}`, `--port=${port}`, '--bind-address=127.0.0.1',
     `--socket=${path.join(dir, 'mysql.sock')}`, `--pid-file=${path.join(dir, 'mysql.pid')}`,
-    ...(mariadb ? (process.getuid?.() === 0 ? ['--user=root'] : []) : ['--mysqlx=OFF']),
+    ...asRoot, ...(mariadb ? [] : ['--mysqlx=OFF']),
     '--skip-log-bin', '--innodb-buffer-pool-size=16M', `--log-error=${path.join(dir, 'error.log')}`,
   ], { stdio: 'ignore' });
-  for (let i = 0; i < 100 && !(await portOpen(port)); i++) await new Promise(r => setTimeout(r, 200));
+  for (let i = 0; i < 100 && proc.exitCode === null && !(await portOpen(port)); i++) await new Promise(r => setTimeout(r, 200));
+  if (!(await portOpen(port))) {
+    // mysqld uscito o mai pronto: l'errore dal suo log, invece di un ECONNREFUSED nei test
+    proc.kill('SIGKILL');
+    let log = '';
+    try { log = fs.readFileSync(path.join(dir, 'error.log'), 'utf8').trim().split('\n').slice(-5).join('\n'); } catch { /* nessun log */ }
+    fs.rmSync(dir, { recursive: true, force: true });
+    throw new Error(`mysqld non avviato (${mysqld}):\n${log}`);
+  }
 
   const mysql = require('mysql2/promise');
   const root = await mysql.createConnection({ host: '127.0.0.1', port, user: 'root', multipleStatements: true });
@@ -58,7 +68,9 @@ async function startMysql() {
   return {
     port,
     stop: () => new Promise(resolve => {
-      proc.on('exit', () => { fs.rmSync(dir, { recursive: true, force: true }); resolve(); });
+      const done = () => { fs.rmSync(dir, { recursive: true, force: true }); resolve(); };
+      if (proc.exitCode !== null || proc.signalCode !== null) return done(); // già uscito
+      proc.on('exit', done);
       proc.kill('SIGTERM');
     }),
   };

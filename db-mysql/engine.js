@@ -58,6 +58,11 @@ module.exports = function createMysqlEngine() {
       host: o.host, port: o.port, user: o.user, password: o.password, database: o.database || undefined,
       connectTimeout: o.connectTimeout, multipleStatements: false, // una sola istruzione per richiesta
       dateStrings: true, supportBigNumbers: true, bigNumberStrings: true,
+      // caching_sha2_password (MySQL 8) senza TLS: la chiave RSA del server si chiede al server,
+      // come faceva mysql2 fino alla 3.24 (dalla 3.27 è spento e l'accesso fallisce finché il
+      // server non ha la password in cache). Attraverso un tunnel SSH il tratto in chiaro è
+      // solo quello dal bastion al database.
+      allowPublicKeyRetrieval: true,
     }),
     createPool(o, { readOnly = false } = {}) {
       const pool = mysqlCb.createPool({ ...this.driverOptions(o), connectionLimit: 3, waitForConnections: true });

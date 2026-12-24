@@ -234,8 +234,9 @@ test('query: letture subito, scritture solo con la conferma della stessa istruzi
     assert.equal(r.json.results[1].sql, "-- commento; con punto e virgola\nSELECT 'a;b' AS x");
 
     // scritture e letture insieme dopo la conferma, sulla stessa connessione (@variabile e
-    // tabella temporanea restano), fermandosi al primo errore
-    const batch = "SET @n := 'Lotto'; CREATE TEMPORARY TABLE tmp_b (v INT); INSERT INTO tmp_b VALUES (1),(2); INSERT INTO clienti (nome) VALUES (@n); SELECT COUNT(*) FROM tmp_b; SELECT nome FROM clienti WHERE nome = @n; SELECT * FROM non_esiste; DELETE FROM clienti";
+    // tabella temporanea restano), fermandosi al primo errore. COLLATE: su MySQL 8 la colonna è
+    // utf8mb4_0900_ai_ci e la variabile ha la collation della connessione (utf8mb4_unicode_ci)
+    const batch = "SET @n := 'Lotto'; CREATE TEMPORARY TABLE tmp_b (v INT); INSERT INTO tmp_b VALUES (1),(2); INSERT INTO clienti (nome) VALUES (@n); SELECT COUNT(*) FROM tmp_b; SELECT nome FROM clienti WHERE nome = @n COLLATE utf8mb4_unicode_ci; SELECT * FROM non_esiste; DELETE FROM clienti";
     r = await q('rw', { sql: batch });
     assert.equal(r.status, 428);
     assert.equal(r.json.verb, 'SET, CREATE, INSERT, DELETE');

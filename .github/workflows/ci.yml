@@ -9,6 +9,7 @@ jobs:
   # i test di ogni estensione contro l'ultima release di Kelbo 3 (pre-release comprese)
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,5 +25,13 @@ jobs:
           (cd "$RUNNER_TEMP" && grep " $name.tar.gz\$" SHA256SUMS | sha256sum -c - && tar xzf "$name.tar.gz")
           echo "KELBO_SERVER=$RUNNER_TEMP/$name/kelbo" >> "$GITHUB_ENV"
           echo "Kelbo $tag"
+      # i test MySQL avviano un mysqld usa e getta con la cartella dati in /tmp: il profilo
+      # AppArmor di Ubuntu per /usr/sbin/mysqld lo impedisce
+      - name: mysqld senza AppArmor
+        run: |
+          if [ -f /etc/apparmor.d/usr.sbin.mysqld ]; then
+            sudo apparmor_parser -R /etc/apparmor.d/usr.sbin.mysqld || true
+          fi
+          mysqld --version
       - run: npm ci --no-audit --no-fund
-      - run: npm test
+      - run: node --test --test-timeout=300000
