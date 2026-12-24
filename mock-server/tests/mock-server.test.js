@@ -6,24 +6,12 @@ const net = require('net');
 const { Client } = require('@modelcontextprotocol/sdk/client/index.js');
 const { StreamableHTTPClientTransport } = require('@modelcontextprotocol/sdk/client/streamableHttp.js');
 const { startServer } = require('../../testkit');
-const { pathRegex, matchRoute } = require('../server');
 
 const freePort = () => new Promise(resolve => {
   const s = net.createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => resolve(port)); });
 });
 
-test('percorsi: parametri, * e ordine delle rotte', () => {
-  assert.ok(pathRegex('/users/:id').test('/users/42'));
-  assert.ok(!pathRegex('/users/:id').test('/users/42/orders'));
-  assert.ok(pathRegex('/api/*').test('/api/a/b/c'));
-  assert.ok(pathRegex('/files/*.json').test('/files/x/y.json'));
-  assert.ok(pathRegex('/a.b').test('/a.b') && !pathRegex('/a.b').test('/aXb'));
-  const routes = [{ id: '1', method: 'GET', path: '/users/me' }, { id: '2', method: 'ANY', path: '/users/:id' }, { id: '3', method: 'GET', path: '*' }];
-  assert.equal(matchRoute(routes, 'GET', '/users/me').id, '1');
-  assert.equal(matchRoute(routes, 'DELETE', '/users/7').id, '2');
-  assert.equal(matchRoute(routes, 'HEAD', '/x').id, '3');
-  assert.equal(matchRoute(routes, 'POST', '/x'), null);
-});
+// percorsi (parametri, *, ordine delle rotte): test in Rust (src/lib.rs)
 
 let srv, port;
 before(async () => {

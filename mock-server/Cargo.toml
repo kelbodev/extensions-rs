@@ -1,0 +1,17 @@
+[package]
+name = "kelbo-ext-mock-server"
+version = "1.0.0"
+description = "Kelbo extension mock-server: HTTP mock servers with routes, CORS and a call log"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+kelbo-ext = { path = "../api" }
+httparse = "1"
+httpdate = "1"
+regex = "1"
+serde = "1"
+serde_json = "1"
+url = "2"

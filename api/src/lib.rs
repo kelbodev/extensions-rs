@@ -395,6 +395,35 @@ pub mod js {
     }
 
     /// `String(v)` con `undefined` per un valore che manca
+    /// `s.trim()`: spazi e fine riga Unicode come JavaScript (U+FEFF sì, U+0085 no)
+    pub fn trim(s: &str) -> &str {
+        s.trim_matches(|c: char| c == '\u{feff}' || (c.is_whitespace() && c != '\u{85}'))
+    }
+
+    /// `parseInt(v)` (base 10, o 16 con `0x`); None per NaN
+    pub fn parse_int(v: Option<&Value>) -> Option<f64> {
+        let text = string_or_undefined(v);
+        let t = trim(&text);
+        let (neg, t) = match t.as_bytes().first() {
+            Some(b'-') => (true, &t[1..]),
+            Some(b'+') => (false, &t[1..]),
+            _ => (false, t),
+        };
+        let (radix, t) = if t.len() >= 2 && (t.starts_with("0x") || t.starts_with("0X")) {
+            (16, &t[2..])
+        } else {
+            (10, t)
+        };
+        let digits: String = t.chars().take_while(|c| c.is_digit(radix)).collect();
+        if digits.is_empty() {
+            return None;
+        }
+        let n = digits.chars().fold(0f64, |n, c| {
+            n * radix as f64 + c.to_digit(radix).unwrap_or(0) as f64
+        });
+        Some(if neg { -n } else { n })
+    }
+
     pub fn string_or_undefined(v: Option<&Value>) -> String {
         match v {
             None => "undefined".into(),
@@ -494,6 +523,13 @@ mod tests {
     #[test]
     fn valori_come_in_javascript() {
         assert_eq!(js::string(None), "");
+        assert_eq!(js::trim("\u{feff} a\u{a0}\n"), "a");
+        assert_eq!(js::trim("\u{85}a"), "\u{85}a");
+        assert_eq!(js::parse_int(Some(&json!("12abc"))), Some(12.0));
+        assert_eq!(js::parse_int(Some(&json!(" -0x1A"))), Some(-26.0));
+        assert_eq!(js::parse_int(Some(&json!(2.9))), Some(2.0));
+        assert_eq!(js::parse_int(Some(&json!(true))), None);
+        assert_eq!(js::parse_int(None), None);
         assert_eq!(js::string(Some(&json!(12))), "12");
         assert_eq!(js::string(Some(&json!(["a", null, 1]))), "a,,1");
         assert_eq!(js::string(Some(&json!({}))), "[object Object]");

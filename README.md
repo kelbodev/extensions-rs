@@ -12,7 +12,7 @@ The built-in extensions of [Kelbo 3](https://github.com/kelbodev/core-rs): the o
 | `db-client` | Database client: connections (also through tunnels), queries, data, migrations; hosts the engines |
 | `db-mysql` | MySQL/MariaDB engine of `db-client` |
 | `http-client` | HTTP client: collections, environments, OAuth users, `.http` files |
-| `mock-server` | Local mock HTTP servers |
+| `mock-server` | Local mock HTTP servers (**Rust**) |
 
 **Status: being rewritten in Rust, one at a time.** They were moved here from Kelbo 2 (`kelbodev/kelbo`, `extensions/` at the commit in [SOURCE](SOURCE), version 2.59.0). The JavaScript ones run in Kelbo 3's `node-host`, so Node.js is still needed for them. Each one is rewritten in Rust in its folder, keeping its HTTP API, its `config.json` sections and its translations, so that the frontend and Kelbo 2 keep working with the same data. Kelbo 2 keeps its own copy and does not change.
 
@@ -25,7 +25,7 @@ An extension rewritten in Rust is a crate in its folder (`Cargo.toml`, `src/`), 
 - core-rs depends on the crates by git at the commit in its `EXTENSIONS_SOURCE`, so the compiled code and the folders in the release come from the same commit.
 - A rewrite must answer exactly as the JavaScript it replaces: same JSON (key order included), same errors, same files written. The extension's JavaScript tests run unchanged against the Rust version; the parser and other pure code get Rust unit tests.
 
-Done: `env`.
+Done: `env`, `tunnels`, `dashboard`, `mock-server`.
 
 The extension contract is `docs/EXTENSIONS.md` of Kelbo 2; extensions that are installed rather than built in are in [kelbo-extensions](https://github.com/kelbodev/kelbo-extensions).
 
@@ -46,7 +46,8 @@ cargo build --release --no-default-features \
   --config 'patch."https://github.com/kelbodev/extensions-rs".kelbo-ext.path="../extensions-rs/api"' \
   --config 'patch."https://github.com/kelbodev/extensions-rs".kelbo-ext-env.path="../extensions-rs/env"' \
   --config 'patch."https://github.com/kelbodev/extensions-rs".kelbo-ext-tunnels.path="../extensions-rs/tunnels"' \
-  --config 'patch."https://github.com/kelbodev/extensions-rs".kelbo-ext-dashboard.path="../extensions-rs/dashboard"'
+  --config 'patch."https://github.com/kelbodev/extensions-rs".kelbo-ext-dashboard.path="../extensions-rs/dashboard"' \
+  --config 'patch."https://github.com/kelbodev/extensions-rs".kelbo-ext-mock-server.path="../extensions-rs/mock-server"'
 ```
 
 `tests/i18n.test.js` checks every manifest and catalog, and that every error a Rust backend raises (`Error::new(status, "name", …)`) is in the source catalog. The MySQL tests run when `mysqld` is installed (they start a throw-away server with a temporary data folder); otherwise they are skipped.

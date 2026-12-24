@@ -4,6 +4,8 @@ Changes to the built-in extensions of Kelbo 3, with the extension's code. A rele
 
 ## [Unreleased]
 
+- `mock-server`: rewritten in Rust (`mock-server/src`), compiled into Kelbo 3: same routes, answers, errors, call log, events stream, MCP tools and `mockServers` section as the JavaScript version, which is gone (`server.js`). The mock servers are Kelbo's own HTTP/1.1 listeners and answer as Node's did, byte for byte: header order and case, `Date`, keep-alive (5 s announced, closed after 6), chunked bodies, HEAD/204/304, the 500 for headers Node refuses. Compared with Kelbo 2 (80 cases: raw HTTP, log, SSE, MCP, CRUD, imports; plus bodies over 64 KB, idle close, restart on a port change); the route matching tests are now in Rust.
+- All: `kelbo-ext` gains `js::trim` and `js::parse_int` (JavaScript's `trim()` and `parseInt()`).
 - `npm`: the end of a process is a separate `processes` event even when the process lasted less than 100 ms (it was merged with the start one, so pages and the events test, failing about 1 time in 4, saw only one).
 - `dashboard`: rewritten in Rust (`dashboard/src`), compiled into Kelbo 3: same routes, answers, errors, `dashboards` section and project links as the JavaScript version, which is gone (`server.js`). Compared byte for byte with Kelbo 2 (51 requests, imports included).
 - All: `kelbo-ext` gains `projectLinks` (`has_project_links`, `project_links`).
