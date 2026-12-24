@@ -1,0 +1,207 @@
+{
+  "name": "Git",
+  "code": "git",
+  "version": "1.1.1",
+  "kelbo": "^2.0",
+  "description": {
+    "it": "Status, commit, grafo dei commit e operazioni remote per i repository dei progetti",
+    "en": "Status, commits, commit graph and remote operations for the repositories of the projects"
+  },
+  "color": "#3fb950",
+  "icon": "git-branch",
+  "position": "tab",
+  "order": 30,
+  "backend": {
+    "module": "server.js",
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/repos",
+        "handler": "listRepos"
+      },
+      {
+        "method": "GET",
+        "path": "/repos/:id/watch",
+        "handler": "watch",
+        "stream": true
+      },
+      {
+        "method": "GET",
+        "path": "/repos/:id/status",
+        "handler": "status"
+      },
+      {
+        "method": "GET",
+        "path": "/repos/:id/branches",
+        "handler": "branches"
+      },
+      {
+        "method": "GET",
+        "path": "/repos/:id/merge-preview",
+        "handler": "mergePreview"
+      },
+      {
+        "method": "GET",
+        "path": "/repos/:id/log",
+        "handler": "log"
+      },
+      {
+        "method": "GET",
+        "path": "/repos/:id/summary",
+        "handler": "summary"
+      },
+      {
+        "method": "GET",
+        "path": "/repos/:id/commit/:hash",
+        "handler": "commitMessage"
+      },
+      {
+        "method": "GET",
+        "path": "/repos/:id/commit/:hash/diff",
+        "handler": "commitDiff"
+      },
+      {
+        "method": "GET",
+        "path": "/repos/:id/diff",
+        "handler": "diff"
+      },
+      {
+        "method": "POST",
+        "path": "/repos/:id/revert",
+        "handler": "revertFile"
+      },
+      {
+        "method": "POST",
+        "path": "/repos/:id/revert-block",
+        "handler": "revertBlock"
+      },
+      {
+        "method": "GET",
+        "path": "/repos/:id/conflict",
+        "handler": "conflict"
+      },
+      {
+        "method": "POST",
+        "path": "/repos/:id/conflict",
+        "handler": "resolve"
+      },
+      {
+        "method": "GET",
+        "path": "/repos/:id/push-presets",
+        "handler": "pushPresets"
+      },
+      {
+        "method": "PUT",
+        "path": "/repos/:id/push-presets",
+        "handler": "savePushPresets"
+      },
+      {
+        "method": "POST",
+        "path": "/repos/:id/action",
+        "handler": "action",
+        "stream": true
+      }
+    ]
+  },
+  "frontend": {
+    "html": "view.html",
+    "sidebar": "sidebar.html",
+    "js": "view.js",
+    "css": "style.css"
+  },
+  "mcp": {
+    "tools": [
+      {
+        "name": "repos",
+        "handler": "repos",
+        "readOnly": true,
+        "description": "List the Git repositories of the Kelbo projects with current branch, commits ahead/behind the upstream, number of changed files and whether a merge is in progress.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "status",
+        "handler": "status",
+        "readOnly": true,
+        "description": "Status of a repository: branch, ahead/behind, changed files with their git status code, stash count, merge in progress and conflicted files.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repo": {
+              "type": "string",
+              "description": "Repository id, from git_repos"
+            }
+          },
+          "required": [
+            "repo"
+          ]
+        }
+      },
+      {
+        "name": "log",
+        "handler": "log",
+        "readOnly": true,
+        "description": "Latest commits of the current branch of a repository (hash, author, ISO date, refs, subject).",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "repo": {
+              "type": "string",
+              "description": "Repository id, from git_repos"
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 30
+            }
+          },
+          "required": [
+            "repo"
+          ]
+        }
+      }
+    ]
+  },
+  "widgets": [
+    {
+      "id": "status",
+      "title": {
+        "it": "Git",
+        "en": "Git"
+      },
+      "description": {
+        "it": "Branch, avanti/indietro, file modificati, ultimi commit; fetch, pull e push (con conferma dei commit da inviare)",
+        "en": "Branch, ahead/behind, changed files, last commits; fetch, pull and push (confirming the commits to send)"
+      },
+      "size": "m",
+      "js": "widget.js"
+    }
+  ],
+  "projects": {
+    "traits": [
+      "git"
+    ]
+  },
+  "config": [
+    "gitPushPresets"
+  ],
+  "export": [
+    {
+      "id": "push-presets",
+      "label": {
+        "it": "Parametri di push dei progetti",
+        "en": "Push parameters of the projects"
+      },
+      "description": {
+        "it": "Profili di push di ogni progetto (es. -o promote)",
+        "en": "Push profiles of each project (e.g. -o promote)"
+      },
+      "sections": [
+        "gitPushPresets"
+      ]
+    }
+  ]
+}

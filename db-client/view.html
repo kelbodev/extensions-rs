@@ -1,0 +1,37 @@
+<!-- Vault bloccato o da creare: come nelle altre sezioni, il dialogo della master password del core -->
+<div class="empty-state db-gate" data-role="gate" hidden>
+  <div class="icon"><i data-icon="lock"></i></div>
+  <p data-role="gate-text"></p>
+  <button class="btn btn-primary" data-action="unlock"><i data-icon="lock-open"></i> <span data-role="gate-submit"></span></button>
+  <button class="btn btn-ghost btn-sm db-gate-forgot" type="button" data-action="vault-reset" data-role="gate-forgot" data-i18n="gate.forgot" hidden></button>
+</div>
+
+<!-- Contenuto disponibile a vault sbloccato -->
+<div class="db-main" data-role="main" hidden>
+  <div class="empty-state" data-role="no-connection"><div class="icon"><i data-icon="database"></i></div><p data-i18n="main.noConnection"></p></div>
+  <div class="db-workspace" data-role="workspace" hidden>
+    <div class="db-tabs" role="tablist" data-role="tabs"></div>
+    <div class="db-conn-header" data-role="conn-header"></div>
+    <div class="db-toolbar">
+      <select class="form-input db-select db-target" data-role="target" data-i18n-title="toolbar.targetTitle" data-i18n-aria-label="toolbar.targetTitle"></select>
+      <select class="form-input db-select db-limit" data-role="limit" data-i18n-title="toolbar.limitTitle">
+        <option value="100"></option>
+        <option value="1000" selected></option>
+        <option value="10000"></option>
+      </select>
+      <button class="btn btn-primary btn-sm" data-action="run" data-i18n-title="toolbar.runTitle"><i data-icon="play"></i> <span data-i18n="toolbar.run"></span></button>
+      <button class="btn btn-ghost btn-sm" data-action="export-query" data-i18n-title="toolbar.exportTitle"><i data-icon="download"></i> <span data-i18n="toolbar.export"></span></button>
+      <button class="btn btn-ghost btn-sm" data-action="new-table" data-i18n-title="toolbar.newTableTitle"><i data-icon="plus"></i> <span data-i18n="toolbar.newTable"></span></button>
+      <button class="btn btn-ghost btn-sm" data-action="history" data-i18n-title="toolbar.historyTitle"><i data-icon="history"></i> <span data-i18n="toolbar.history"></span></button>
+      <span class="db-quick-tools" data-role="quick-tools"></span>
+      <span class="db-hint" data-i18n="toolbar.hint"></span>
+    </div>
+    <div class="db-editor" data-role="editor">
+      <pre class="db-editor-highlight" aria-hidden="true"><code data-role="highlight"></code></pre>
+      <textarea class="db-editor-input" data-role="sql" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="SELECT * FROM …"></textarea>
+    </div>
+    <div class="db-results" data-role="results"></div>
+    <!-- tab degli add-on (punto workspace-tab): un riquadro per tab, visibile quello della tab attiva -->
+    <div class="db-addon-view" data-role="addon-view" hidden></div>
+  </div>
+</div>

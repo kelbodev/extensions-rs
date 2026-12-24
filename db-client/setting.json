@@ -1,0 +1,387 @@
+{
+  "name": "Database",
+  "code": "db-client",
+  "version": "1.3.0",
+  "kelbo": "^2.0",
+  "description": {
+    "it": "Client database: connessioni con password cifrate dalla master password, query, dati, designer e migration; i database sono motori offerti da estensioni (MySQL/MariaDB integrato)",
+    "en": "Database client: connections with passwords encrypted by the master password, queries, data, designer and migrations; databases are engines provided by extensions (MySQL/MariaDB built in)"
+  },
+  "color": "#d29922",
+  "icon": "database",
+  "position": "tab",
+  "order": 25,
+  "dependencies": [
+    {
+      "code": "tunnels",
+      "required": false
+    },
+    {
+      "code": "git",
+      "required": false
+    },
+    {
+      "code": "npm",
+      "required": false
+    }
+  ],
+  "config": [
+    "dbConnections",
+    "dbFolders"
+  ],
+  "export": [
+    {
+      "id": "connections",
+      "label": {
+        "it": "Connessioni database",
+        "en": "Database connections"
+      },
+      "description": {
+        "it": "Connessioni e password cifrate (servono la stessa master password)",
+        "en": "Connections and encrypted passwords (the same master password is needed)"
+      },
+      "sections": [
+        "dbConnections",
+        "dbFolders",
+        "vault"
+      ]
+    }
+  ],
+  "backend": {
+    "module": "server.js",
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/info",
+        "handler": "info"
+      },
+      {
+        "method": "GET",
+        "path": "/connections",
+        "handler": "listConnections"
+      },
+      {
+        "method": "POST",
+        "path": "/connections",
+        "handler": "createConnection"
+      },
+      {
+        "method": "PUT",
+        "path": "/connections/:id",
+        "handler": "updateConnection"
+      },
+      {
+        "method": "DELETE",
+        "path": "/connections/:id",
+        "handler": "deleteConnection"
+      },
+      {
+        "method": "POST",
+        "path": "/folders",
+        "handler": "createFolder"
+      },
+      {
+        "method": "PUT",
+        "path": "/folders/:id",
+        "handler": "updateFolder"
+      },
+      {
+        "method": "DELETE",
+        "path": "/folders/:id",
+        "handler": "deleteFolder"
+      },
+      {
+        "method": "POST",
+        "path": "/connections/import",
+        "handler": "importConnections"
+      },
+      {
+        "method": "POST",
+        "path": "/connections/:id/test",
+        "handler": "testConnection"
+      },
+      {
+        "method": "GET",
+        "path": "/connections/:id/databases",
+        "handler": "databases"
+      },
+      {
+        "method": "GET",
+        "path": "/connections/:id/databases/:db/tables",
+        "handler": "tables"
+      },
+      {
+        "method": "GET",
+        "path": "/connections/:id/databases/:db/schema",
+        "handler": "schema"
+      },
+      {
+        "method": "GET",
+        "path": "/connections/:id/databases/:db/tables/:table",
+        "handler": "tableInfo"
+      },
+      {
+        "method": "GET",
+        "path": "/connections/:id/databases/:db/tables/:table/foreign-keys",
+        "handler": "foreignKeys"
+      },
+      {
+        "method": "POST",
+        "path": "/connections/:id/databases/:db/tables/:table/fk-options",
+        "handler": "fkOptions"
+      },
+      {
+        "method": "POST",
+        "path": "/connections/:id/databases/:db/tables/:table/fk-labels",
+        "handler": "fkLabels"
+      },
+      {
+        "method": "PUT",
+        "path": "/connections/:id/fk-display",
+        "handler": "setFkDisplay"
+      },
+      {
+        "method": "POST",
+        "path": "/connections/:id/databases/:db/tables/:table/rows",
+        "handler": "rows"
+      },
+      {
+        "method": "POST",
+        "path": "/connections/:id/databases/:db/tables/:table/row",
+        "handler": "row"
+      },
+      {
+        "method": "POST",
+        "path": "/connections/:id/databases/:db/create-table",
+        "handler": "createTable"
+      },
+      {
+        "method": "GET",
+        "path": "/connections/:id/databases/:db/tables/:table/definition",
+        "handler": "tableDefinition"
+      },
+      {
+        "method": "POST",
+        "path": "/connections/:id/databases/:db/migrate",
+        "handler": "migrate"
+      },
+      {
+        "method": "POST",
+        "path": "/connections/:id/exports",
+        "handler": "createExport"
+      },
+      {
+        "method": "GET",
+        "path": "/connections/:id/exports/:exportId",
+        "handler": "downloadExport"
+      },
+      {
+        "method": "POST",
+        "path": "/connections/:id/query",
+        "handler": "query"
+      },
+      {
+        "method": "POST",
+        "path": "/param-values",
+        "handler": "paramValues"
+      },
+      {
+        "method": "PUT",
+        "path": "/param-values",
+        "handler": "saveParamValues"
+      },
+      {
+        "method": "GET",
+        "path": "/migrations/repos",
+        "handler": "migrationRepos"
+      },
+      {
+        "method": "GET",
+        "path": "/migrations/repos/:repo/folders",
+        "handler": "migrationFolders"
+      },
+      {
+        "method": "POST",
+        "path": "/migrations/repos/:repo/folders",
+        "handler": "createMigrationFolder"
+      },
+      {
+        "method": "GET",
+        "path": "/migrations/repos/:repo/scan",
+        "handler": "migrationScan"
+      },
+      {
+        "method": "GET",
+        "path": "/connections/:id/migrations",
+        "handler": "migrationStatus"
+      },
+      {
+        "method": "PUT",
+        "path": "/connections/:id/migrations",
+        "handler": "linkMigrations"
+      },
+      {
+        "method": "DELETE",
+        "path": "/connections/:id/migrations",
+        "handler": "unlinkMigrations"
+      }
+    ]
+  },
+  "frontend": {
+    "html": "view.html",
+    "sidebar": "sidebar.html",
+    "js": "view.js",
+    "css": "style.css"
+  },
+  "mcp": {
+    "tools": [
+      {
+        "name": "connections",
+        "handler": "connections",
+        "readOnly": true,
+        "description": "List the MySQL/MariaDB connections configured in Kelbo (no credentials). Requires the Kelbo vault to be unlocked from its UI.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "databases",
+        "handler": "databases",
+        "readOnly": true,
+        "description": "List the databases visible from a connection.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "connection": {
+              "type": "string",
+              "description": "Connection id, from db_client_connections"
+            }
+          },
+          "required": [
+            "connection"
+          ]
+        }
+      },
+      {
+        "name": "tables",
+        "handler": "tables",
+        "readOnly": true,
+        "description": "List tables and views of a database with engine, estimated rows and comment.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "connection": {
+              "type": "string",
+              "description": "Connection id, from db_client_connections"
+            },
+            "database": {
+              "type": "string",
+              "description": "Database name (default: the connection's database)"
+            }
+          },
+          "required": [
+            "connection"
+          ]
+        }
+      },
+      {
+        "name": "describe",
+        "handler": "describe",
+        "readOnly": true,
+        "description": "Structure of a table: columns (type, length, nullable, default, auto increment, comment), primary key, indexes and foreign keys.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "connection": {
+              "type": "string",
+              "description": "Connection id, from db_client_connections"
+            },
+            "database": {
+              "type": "string",
+              "description": "Database name (default: the connection's database)"
+            },
+            "table": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "connection",
+            "table"
+          ]
+        }
+      },
+      {
+        "name": "query",
+        "handler": "query",
+        "readOnly": true,
+        "description": "Run a read-only statement (SELECT, SHOW, DESCRIBE, EXPLAIN) inside a READ ONLY transaction, with a row limit. Writes are rejected.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "connection": {
+              "type": "string",
+              "description": "Connection id, from db_client_connections"
+            },
+            "database": {
+              "type": "string",
+              "description": "Database name (default: the connection's database)"
+            },
+            "sql": {
+              "type": "string",
+              "description": "One read-only statement"
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 100
+            }
+          },
+          "required": [
+            "connection",
+            "sql"
+          ]
+        }
+      }
+    ]
+  },
+  "widgets": [
+    {
+      "id": "connections",
+      "title": {
+        "it": "Database",
+        "en": "Database"
+      },
+      "description": {
+        "it": "Connessioni collegate al progetto: stato, migration del repository collegato, apertura nella sezione Database",
+        "en": "Connections linked to the project: status, migrations of the linked repository, open in the Database section"
+      },
+      "size": "m",
+      "js": "widget.js"
+    }
+  ],
+  "addonPoints": [
+    {
+      "id": "database-menu",
+      "description": {
+        "it": "Voci nel menu di un database dell'albero (tasto destro)",
+        "en": "Items in the menu of a database in the tree (right click)"
+      }
+    },
+    {
+      "id": "table-menu",
+      "description": {
+        "it": "Voci nel menu di una tabella o vista dell'albero",
+        "en": "Items in the menu of a table or view in the tree"
+      }
+    },
+    {
+      "id": "workspace-tab",
+      "description": {
+        "it": "Tab proprie accanto alle tab delle query",
+        "en": "Own tabs next to the query tabs"
+      }
+    }
+  ]
+}

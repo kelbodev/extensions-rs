@@ -1,0 +1,4 @@
+repository: kelbodev/kelbo
+version: 2.59.0
+commit: 83adac20a30185c61ed09d1d8bb820121c95cc81
+paths: extensions

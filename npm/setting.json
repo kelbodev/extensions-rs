@@ -1,0 +1,244 @@
+{
+  "name": "NPM",
+  "code": "npm",
+  "version": "1.3.0",
+  "kelbo": "^2.0",
+  "description": {
+    "it": "Script di package.json dei progetti come processi tracciati, porte in ascolto, dipendenze e aggiornamenti",
+    "en": "package.json scripts of the projects as tracked processes, listening ports, dependencies and updates"
+  },
+  "color": "#f0883e",
+  "icon": "package",
+  "position": "tab",
+  "order": 20,
+  "dependencies": [
+    {
+      "code": "tunnels",
+      "required": false
+    }
+  ],
+  "config": [
+    "npmTunnels"
+  ],
+  "export": [
+    {
+      "id": "tunnels",
+      "label": {
+        "it": "Tunnel dei progetti npm",
+        "en": "npm project tunnels"
+      },
+      "description": {
+        "it": "Tunnel SSH avviati insieme agli script di ogni progetto",
+        "en": "SSH tunnels started together with the scripts of each project"
+      },
+      "sections": [
+        "npmTunnels"
+      ]
+    }
+  ],
+  "backend": {
+    "module": "server.js",
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/projects/:id/package",
+        "handler": "packageInfo"
+      },
+      {
+        "method": "POST",
+        "path": "/projects/:id/installed-versions",
+        "handler": "installedVersions"
+      },
+      {
+        "method": "GET",
+        "path": "/projects/:id/outdated",
+        "handler": "outdated"
+      },
+      {
+        "method": "GET",
+        "path": "/projects/:id/tunnels",
+        "handler": "getTunnels"
+      },
+      {
+        "method": "PUT",
+        "path": "/projects/:id/tunnels",
+        "handler": "setTunnels"
+      },
+      {
+        "method": "POST",
+        "path": "/projects/:id/run",
+        "handler": "runScript"
+      },
+      {
+        "method": "POST",
+        "path": "/projects/:id/prepare",
+        "handler": "prepare"
+      },
+      {
+        "method": "GET",
+        "path": "/projects/:id/usage",
+        "handler": "usage"
+      },
+      {
+        "method": "POST",
+        "path": "/projects/:id/update",
+        "handler": "updatePackage"
+      },
+      {
+        "method": "GET",
+        "path": "/processes",
+        "handler": "listProcesses"
+      },
+      {
+        "method": "DELETE",
+        "path": "/processes/:id",
+        "handler": "stopProcess"
+      },
+      {
+        "method": "POST",
+        "path": "/processes/:id/restart",
+        "handler": "restartProcess"
+      },
+      {
+        "method": "DELETE",
+        "path": "/processes/:id/dismiss",
+        "handler": "dismissProcess"
+      },
+      {
+        "method": "GET",
+        "path": "/processes/:id/logs",
+        "handler": "processLogs"
+      },
+      {
+        "method": "GET",
+        "path": "/processes/:id/stream",
+        "handler": "processStream",
+        "stream": true
+      }
+    ]
+  },
+  "frontend": {
+    "html": "view.html",
+    "sidebar": "sidebar.html",
+    "js": "view.js",
+    "css": "style.css",
+    "preload": true
+  },
+  "mcp": {
+    "tools": [
+      {
+        "name": "projects",
+        "handler": "projects",
+        "readOnly": true,
+        "description": "List the npm projects configured in Kelbo with their folder and package.json scripts.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "processes",
+        "handler": "processes",
+        "readOnly": true,
+        "description": "List the npm processes started by Kelbo (running or exited) with pid, listening ports, start time and exit code.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "run",
+        "handler": "run",
+        "readOnly": false,
+        "description": "Start a package.json script of a project (npm run <script>, or npm install with script \"install\") as a tracked background process, like the Run button of Kelbo. Returns the process id: read its output with npm_output.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "project": {
+              "type": "string",
+              "description": "Project id, from npm_projects"
+            },
+            "script": {
+              "type": "string",
+              "description": "Script name from package.json, or \"install\""
+            }
+          },
+          "required": [
+            "project",
+            "script"
+          ]
+        }
+      },
+      {
+        "name": "stop",
+        "handler": "stop",
+        "readOnly": false,
+        "description": "Stop an npm process started by Kelbo (the whole process group).",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "process": {
+              "type": "string",
+              "description": "Process id, from npm_processes or npm_run"
+            }
+          },
+          "required": [
+            "process"
+          ]
+        }
+      },
+      {
+        "name": "output",
+        "handler": "output",
+        "readOnly": true,
+        "description": "Last lines of the output of an npm process started by Kelbo, with its status.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "process": {
+              "type": "string"
+            },
+            "lines": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2000,
+              "default": 100
+            }
+          },
+          "required": [
+            "process"
+          ]
+        }
+      }
+    ]
+  },
+  "widgets": [
+    {
+      "id": "scripts",
+      "title": {
+        "it": "Script npm",
+        "en": "npm scripts"
+      },
+      "description": {
+        "it": "Processi in esecuzione con le porte e gli script più usati del progetto",
+        "en": "Running processes with their ports and the project's most used scripts"
+      },
+      "size": "m",
+      "js": "widget.js"
+    }
+  ],
+  "projects": {
+    "traits": [
+      "node"
+    ]
+  },
+  "addonPoints": [
+    {
+      "id": "script-actions",
+      "description": {
+        "it": "Pulsanti sulla riga di uno script di package.json",
+        "en": "Buttons on the row of a package.json script"
+      }
+    }
+  ]
+}

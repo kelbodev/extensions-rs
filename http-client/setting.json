@@ -1,0 +1,220 @@
+{
+  "name": {
+    "it": "HTTP",
+    "en": "HTTP"
+  },
+  "code": "http-client",
+  "version": "1.6.0",
+  "kelbo": "^2.0",
+  "description": {
+    "it": "Client HTTP per le API locali dei progetti: sezioni di richieste con variabili, rotte Express trovate nel codice, token per tipologia di utenza (basic, login, OAuth/OpenID Connect)",
+    "en": "HTTP client for the projects' local APIs: sections of requests with variables, Express routes found in the code, tokens per user type (basic, login, OAuth/OpenID Connect)"
+  },
+  "color": "#f778ba",
+  "icon": "send",
+  "position": "tab",
+  "order": 38,
+  "config": [
+    "httpSections",
+    "httpBrowser"
+  ],
+  "export": [
+    {
+      "id": "sections",
+      "label": {
+        "it": "Richieste HTTP",
+        "en": "HTTP requests"
+      },
+      "description": {
+        "it": "Sezioni, richieste, variabili e tipologie di utenza (i segreti restano cifrati: serve la stessa master password)",
+        "en": "Sections, requests, variables and user types (secrets stay encrypted: the same master password is needed)"
+      },
+      "sections": [
+        "httpSections",
+        "vault"
+      ]
+    }
+  ],
+  "backend": {
+    "module": "server.js",
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/info",
+        "handler": "info"
+      },
+      {
+        "method": "GET",
+        "path": "/browser",
+        "handler": "browser"
+      },
+      {
+        "method": "PUT",
+        "path": "/browser",
+        "handler": "setBrowser"
+      },
+      {
+        "method": "GET",
+        "path": "/sections",
+        "handler": "listSections"
+      },
+      {
+        "method": "POST",
+        "path": "/sections",
+        "handler": "createSection"
+      },
+      {
+        "method": "PUT",
+        "path": "/sections/:id",
+        "handler": "updateSection"
+      },
+      {
+        "method": "DELETE",
+        "path": "/sections/:id",
+        "handler": "deleteSection"
+      },
+      {
+        "method": "POST",
+        "path": "/sections/:id/environments",
+        "handler": "createEnvironment"
+      },
+      {
+        "method": "PUT",
+        "path": "/sections/:id/environments/:eid",
+        "handler": "updateEnvironment"
+      },
+      {
+        "method": "DELETE",
+        "path": "/sections/:id/environments/:eid",
+        "handler": "deleteEnvironment"
+      },
+      {
+        "method": "PUT",
+        "path": "/sections/:id/active-environment",
+        "handler": "setActiveEnvironment"
+      },
+      {
+        "method": "GET",
+        "path": "/base-url",
+        "handler": "suggestBaseUrl"
+      },
+      {
+        "method": "POST",
+        "path": "/sections/:id/requests",
+        "handler": "createRequest"
+      },
+      {
+        "method": "PUT",
+        "path": "/sections/:id/requests/:rid",
+        "handler": "updateRequest"
+      },
+      {
+        "method": "DELETE",
+        "path": "/sections/:id/requests/:rid",
+        "handler": "deleteRequest"
+      },
+      {
+        "method": "POST",
+        "path": "/sections/:id/folders",
+        "handler": "createFolder"
+      },
+      {
+        "method": "PUT",
+        "path": "/sections/:id/folders/:fid",
+        "handler": "updateFolder"
+      },
+      {
+        "method": "DELETE",
+        "path": "/sections/:id/folders/:fid",
+        "handler": "deleteFolder"
+      },
+      {
+        "method": "POST",
+        "path": "/sections/:id/users",
+        "handler": "createUserType"
+      },
+      {
+        "method": "PUT",
+        "path": "/sections/:id/users/:uid",
+        "handler": "updateUserType"
+      },
+      {
+        "method": "DELETE",
+        "path": "/sections/:id/users/:uid",
+        "handler": "deleteUserType"
+      },
+      {
+        "method": "GET",
+        "path": "/sections/:id/auth",
+        "handler": "authState"
+      },
+      {
+        "method": "POST",
+        "path": "/sections/:id/users/:uid/token",
+        "handler": "setToken"
+      },
+      {
+        "method": "DELETE",
+        "path": "/sections/:id/users/:uid/token",
+        "handler": "forgetToken"
+      },
+      {
+        "method": "POST",
+        "path": "/sections/:id/users/:uid/login",
+        "handler": "login"
+      },
+      {
+        "method": "GET",
+        "path": "/sections/:id/routes",
+        "handler": "discoverRoutes"
+      },
+      {
+        "method": "POST",
+        "path": "/oidc-discovery",
+        "handler": "oidcDiscovery"
+      },
+      {
+        "method": "POST",
+        "path": "/send",
+        "handler": "send"
+      }
+    ]
+  },
+  "frontend": {
+    "html": "view.html",
+    "sidebar": "sidebar.html",
+    "js": "view.js",
+    "css": "style.css"
+  },
+  "widgets": [
+    {
+      "id": "requests",
+      "title": {
+        "it": "Richieste HTTP",
+        "en": "HTTP requests"
+      },
+      "description": {
+        "it": "Richieste delle sezioni collegate al progetto, da inviare dal widget, con lo stato dell'ultima risposta",
+        "en": "Requests of the sections linked to the project, sent from the widget, with the status of the last answer"
+      },
+      "size": "m",
+      "js": "widget.js"
+    }
+  ],
+  "addonPoints": [
+    {
+      "id": "response-actions",
+      "description": {
+        "it": "Pulsanti sulla risposta di una richiesta (accanto a Copia)",
+        "en": "Buttons on the response of a request (next to Copy)"
+      }
+    },
+    {
+      "id": "request-sent",
+      "description": {
+        "it": "Avviso a ogni richiesta inviata dalla sezione (con la richiesta e l'esito)",
+        "en": "Notice of every request sent from the section (with the request and the outcome)"
+      }
+    }
+  ]
+}
