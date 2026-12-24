@@ -64,7 +64,11 @@ module.exports = function createNpm(ctx) {
   // Avvisi alle pagine (ctx.events, Kelbo 2.59) al posto del polling: "processes" quando un
   // processo parte, finisce, si ferma, sparisce dall'elenco o cambia porte
   let notifyTimer = null;
-  const notify = () => { if (!notifyTimer) notifyTimer = setTimeout(() => { notifyTimer = null; ctx.events?.emit('processes'); }, 100); };
+  const emitNow = () => { clearTimeout(notifyTimer); notifyTimer = null; ctx.events?.emit('processes'); };
+  const notify = () => { if (!notifyTimer) notifyTimer = setTimeout(emitNow, 100); };
+  // la fine di un processo non si fonde con la sua partenza (script brevi, meno di 100 ms): le
+  // pagine vedono "partito" e poi "finito"
+  const notifyEnd = () => { if (notifyTimer) emitNow(); notify(); };
   // Le porte si aprono dopo l'avvio, di solito con un messaggio nell'output ("listening on…"):
   // ricontrollate a ogni output (al più una volta al secondo) e qualche secondo dopo l'avvio
   function checkPorts(pd, delay = 1000) {
@@ -116,9 +120,9 @@ module.exports = function createNpm(ctx) {
       if (!current()) return;
       pd.running = false; pd.exitCode = code;
       log(pd, `\n[exit ${code}]`); // sveglia anche gli stream, che vedono running false
-      notify();
+      notifyEnd();
     });
-    proc.on('error', err => { if (current()) { pd.running = false; log(pd, `\n[error: ${err.message}]`); notify(); } });
+    proc.on('error', err => { if (current()) { pd.running = false; log(pd, `\n[error: ${err.message}]`); notifyEnd(); } });
   }
 
   function startNpm(p, script, args, header = '') {

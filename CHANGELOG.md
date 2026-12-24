@@ -4,6 +4,7 @@ Changes to the built-in extensions of Kelbo 3, with the extension's code. A rele
 
 ## [Unreleased]
 
+- `npm`: the end of a process is a separate `processes` event even when the process lasted less than 100 ms (it was merged with the start one, so pages and the events test, failing about 1 time in 4, saw only one).
 - `dashboard`: rewritten in Rust (`dashboard/src`), compiled into Kelbo 3: same routes, answers, errors, `dashboards` section and project links as the JavaScript version, which is gone (`server.js`). Compared byte for byte with Kelbo 2 (51 requests, imports included).
 - All: `kelbo-ext` gains `projectLinks` (`has_project_links`, `project_links`).
 - All: `kelbo-ext` gains streaming routes (`Extension::stream`, `Sse`, as `ctx.sse`) and `ports` (listening TCP sockets and their processes, as `ctx.lib.ports`).
