@@ -121,6 +121,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "kelbo-ext-dashboard"
+version = "1.0.0"
+dependencies = [
+ "kelbo-ext",
+ "regex",
+]
+
+[[package]]
 name = "kelbo-ext-env"
 version = "1.0.0"
 dependencies = [

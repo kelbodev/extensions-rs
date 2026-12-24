@@ -1,0 +1,12 @@
+[package]
+name = "kelbo-ext-dashboard"
+version = "1.0.0"
+description = "Kelbo extension dashboard: the widgets of each project's dashboard"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+kelbo-ext = { path = "../api" }
+regex = "1"

@@ -4,7 +4,7 @@ The built-in extensions of [Kelbo 3](https://github.com/kelbodev/core-rs): the o
 
 | Extension | What it does |
 | --- | --- |
-| `dashboard` | Home page: widgets of the other extensions |
+| `dashboard` | Home page: widgets of the other extensions (**Rust**) |
 | `tunnels` | SSH tunnels (`ssh -L`, `autossh` when installed), groups, transports (**Rust**) |
 | `npm` | npm scripts of the projects, processes and logs |
 | `git` | Status, diff, commits, branches, push of the projects' repositories |
@@ -45,7 +45,8 @@ cd ../core-rs
 cargo build --release --no-default-features \
   --config 'patch."https://github.com/kelbodev/extensions-rs".kelbo-ext.path="../extensions-rs/api"' \
   --config 'patch."https://github.com/kelbodev/extensions-rs".kelbo-ext-env.path="../extensions-rs/env"' \
-  --config 'patch."https://github.com/kelbodev/extensions-rs".kelbo-ext-tunnels.path="../extensions-rs/tunnels"'
+  --config 'patch."https://github.com/kelbodev/extensions-rs".kelbo-ext-tunnels.path="../extensions-rs/tunnels"' \
+  --config 'patch."https://github.com/kelbodev/extensions-rs".kelbo-ext-dashboard.path="../extensions-rs/dashboard"'
 ```
 
 `tests/i18n.test.js` checks every manifest and catalog, and that every error a Rust backend raises (`Error::new(status, "name", …)`) is in the source catalog. The MySQL tests run when `mysqld` is installed (they start a throw-away server with a temporary data folder); otherwise they are skipped.

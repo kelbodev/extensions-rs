@@ -221,6 +221,10 @@ pub trait Extension: Send + Sync {
     fn has_running(&self) -> bool {
         false
     }
+    /// Ha `projectLinks(project)` (dati collegati a un progetto, mostrati prima di rimuoverlo)?
+    fn has_project_links(&self) -> bool {
+        false
+    }
     /// Una rotta: la risposta JSON (200) o un errore
     fn route(&self, handler: &str, req: &Request) -> Result<Value>;
     /// Uno strumento MCP con i suoi argomenti (`{}` se mancano)
@@ -233,6 +237,10 @@ pub trait Extension: Send + Sync {
     }
     /// `running()`: `[{ key, params }]` con le chiavi nel catalogo dell'estensione
     fn running(&self) -> Vec<Value> {
+        vec![]
+    }
+    /// `projectLinks(project)`: `[{ key, params? }]` con le chiavi nel catalogo dell'estensione
+    fn project_links(&self, _project: &Value) -> Vec<Value> {
         vec![]
     }
     /// Un evento di un processo avviato con [`Ctx::provider_start`]. Arriva dal thread che legge

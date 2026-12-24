@@ -1,5 +1,8 @@
 {
-  "name": { "it": "Dashboard", "en": "Dashboard" },
+  "name": {
+    "it": "Dashboard",
+    "en": "Dashboard"
+  },
   "code": "dashboard",
   "version": "1.0.0",
   "kelbo": "^2.17",
@@ -11,22 +14,49 @@
   "icon": "layout-dashboard",
   "position": "tab",
   "order": 5,
-  "config": ["dashboards"],
+  "config": [
+    "dashboards"
+  ],
   "export": [
     {
       "id": "dashboards",
-      "label": { "it": "Dashboard", "en": "Dashboard" },
-      "description": { "it": "Widget scelti per ogni progetto, con ordine e dimensione", "en": "Widgets chosen for each project, with order and size" },
-      "sections": ["dashboards"]
+      "label": {
+        "it": "Dashboard",
+        "en": "Dashboard"
+      },
+      "description": {
+        "it": "Widget scelti per ogni progetto, con ordine e dimensione",
+        "en": "Widgets chosen for each project, with order and size"
+      },
+      "sections": [
+        "dashboards"
+      ]
     }
   ],
   "backend": {
-    "module": "server.js",
+    "native": true,
     "routes": [
-      { "method": "GET", "path": "/layouts/:project", "handler": "getLayout" },
-      { "method": "PUT", "path": "/layouts/:project", "handler": "saveLayout" },
-      { "method": "DELETE", "path": "/layouts/:project", "handler": "resetLayout" }
+      {
+        "method": "GET",
+        "path": "/layouts/:project",
+        "handler": "getLayout"
+      },
+      {
+        "method": "PUT",
+        "path": "/layouts/:project",
+        "handler": "saveLayout"
+      },
+      {
+        "method": "DELETE",
+        "path": "/layouts/:project",
+        "handler": "resetLayout"
+      }
     ]
   },
-  "frontend": { "html": "view.html", "sidebar": "sidebar.html", "js": "view.js", "css": "style.css" }
+  "frontend": {
+    "html": "view.html",
+    "sidebar": "sidebar.html",
+    "js": "view.js",
+    "css": "style.css"
+  }
 }

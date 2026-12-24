@@ -2,7 +2,7 @@
 # EXTENSIONS_SOURCE). `api` è l'interfaccia fra il core e le estensioni.
 [workspace]
 resolver = "3"
-members = ["api", "env", "tunnels"]
+members = ["api", "env", "tunnels", "dashboard"]
 
 [workspace.package]
 edition = "2024"
