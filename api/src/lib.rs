@@ -15,8 +15,10 @@
 #![allow(clippy::result_large_err)] // Error porta il corpo della risposta: non è su percorsi caldi
 
 pub use serde_json::{self, Map, Value, json};
+pub mod ports;
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::sync::Arc;
 
 /// Errore di un gestore: `status` HTTP, `name` (chiave `errors.<name>` nel catalogo
 /// dell'estensione), parametri del messaggio. `internal`: errore imprevisto (500 `core.internal`,
@@ -83,6 +85,16 @@ impl From<std::io::Error> for Error {
 }
 
 pub type Result<T> = std::result::Result<T, Error>;
+
+/// Risposta in streaming (Server-Sent Events), come `ctx.sse(res)` di Kelbo 2
+pub trait Sse: Send + Sync {
+    /// `send(type, data)`: una riga `data: {"type","data"}`; false se il client se n'è andato
+    fn send(&self, kind: &str, data: Value) -> bool;
+    /// Un commento (`: <text>`), es. un ping; false se il client se n'è andato
+    fn comment(&self, text: &str) -> bool;
+    /// Il client se n'è andato (lo si scopre scrivendo: il core manda un ping ogni 15 s)
+    fn closed(&self) -> bool;
+}
 
 /// Una richiesta a una rotta: parametri del percorso (già decodificati, come `req.params`),
 /// query (`req.query`, il primo valore di ogni chiave), corpo JSON (`req.body`, `{}` se manca)
@@ -227,6 +239,11 @@ pub trait Extension: Send + Sync {
     }
     /// Una rotta: la risposta JSON (200) o un errore
     fn route(&self, handler: &str, req: &Request) -> Result<Value>;
+    /// Una rotta con `"stream": true` nel manifest: apre lo stream e torna subito (gli eventi
+    /// dopo, da altri thread); un errore prima di tornare è una risposta di errore normale
+    fn stream(&self, handler: &str, _req: &Request, _sse: Arc<dyn Sse>) -> Result<()> {
+        Err(Error::internal(format!("gestore sconosciuto: {handler}")))
+    }
     /// Uno strumento MCP con i suoi argomenti (`{}` se mancano)
     fn tool(&self, handler: &str, _args: &Value) -> Result<Value> {
         Err(Error::internal(format!("strumento sconosciuto: {handler}")))
