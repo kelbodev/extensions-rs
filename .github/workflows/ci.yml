@@ -15,6 +15,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # l'eseguibile per Linux di Kelbo 3 è collegato a WebKitGTK (la finestra) e senza non parte,
+      # neanche con --headless
+      - name: WebKitGTK
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libwebkit2gtk-4.1-0
       - name: Kelbo 3
         env:
           GH_TOKEN: ${{ github.token }}
@@ -25,6 +29,7 @@ jobs:
           (cd "$RUNNER_TEMP" && grep " $name.tar.gz\$" SHA256SUMS | sha256sum -c - && tar xzf "$name.tar.gz")
           echo "KELBO_SERVER=$RUNNER_TEMP/$name/kelbo" >> "$GITHUB_ENV"
           echo "Kelbo $tag"
+          "$RUNNER_TEMP/$name/kelbo" --version
       # i test MySQL avviano un mysqld usa e getta con la cartella dati in /tmp: il profilo
       # AppArmor di Ubuntu per /usr/sbin/mysqld lo impedisce
       - name: mysqld senza AppArmor
