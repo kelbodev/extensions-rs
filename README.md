@@ -8,13 +8,24 @@ The built-in extensions of [Kelbo 3](https://github.com/kelbodev/core-rs): the o
 | `tunnels` | SSH tunnels (`ssh -L`, `autossh` when installed), groups, transports |
 | `npm` | npm scripts of the projects, processes and logs |
 | `git` | Status, diff, commits, branches, push of the projects' repositories |
-| `env` | `.env` files of the projects |
+| `env` | `.env` files of the projects (**Rust**) |
 | `db-client` | Database client: connections (also through tunnels), queries, data, migrations; hosts the engines |
 | `db-mysql` | MySQL/MariaDB engine of `db-client` |
 | `http-client` | HTTP client: collections, environments, OAuth users, `.http` files |
 | `mock-server` | Local mock HTTP servers |
 
-**Status: JavaScript, as in Kelbo 2.** They were moved here from Kelbo 2 (`kelbodev/kelbo`, `extensions/` at the commit in [SOURCE](SOURCE), version 2.59.0) and Kelbo 3 runs them through its `node-host`, so Node.js is still needed. Each one will be rewritten in Rust in its folder, keeping its HTTP API, its `config.json` sections and its translations, so that the frontend and Kelbo 2 keep working with the same data. Kelbo 2 keeps its own copy and does not change.
+**Status: being rewritten in Rust, one at a time.** They were moved here from Kelbo 2 (`kelbodev/kelbo`, `extensions/` at the commit in [SOURCE](SOURCE), version 2.59.0). The JavaScript ones run in Kelbo 3's `node-host`, so Node.js is still needed for them. Each one is rewritten in Rust in its folder, keeping its HTTP API, its `config.json` sections and its translations, so that the frontend and Kelbo 2 keep working with the same data. Kelbo 2 keeps its own copy and does not change.
+
+## Extensions in Rust
+
+An extension rewritten in Rust is a crate in its folder (`Cargo.toml`, `src/`), next to its manifest, frontend and translations, which stay as they are. Kelbo 3 compiles it into the executable: no `node-host`, no Node.js.
+
+- `api/` is the crate `kelbo-ext`, the interface between the core and the extensions: the trait `Extension` (route handlers by name, MCP tools, `shutdown`), `Ctx` (what the core offers: projects, messages), `Error` (a name from the extension's catalog, `errors.<name>`, and its parameters, as `ctx.error()`), `Request` (path parameters, query, JSON body).
+- The manifest declares `"backend": { "native": true, "routes": [...] }` instead of `"module"`. The core matches the routes as Express does (`/projects/:id`, decoded parameters, case-insensitive, optional trailing slash) and calls the handler with that name; every handler named in the manifest (routes and `mcp.tools`) must exist, or the extension does not start. Only a built-in extension can use the compiled code (an installed extension with the same code cannot).
+- core-rs depends on the crates by git at the commit in its `EXTENSIONS_SOURCE`, so the compiled code and the folders in the release come from the same commit.
+- A rewrite must answer exactly as the JavaScript it replaces: same JSON (key order included), same errors, same files written. The extension's JavaScript tests run unchanged against the Rust version; the parser and other pure code get Rust unit tests.
+
+Done: `env`.
 
 The extension contract is `docs/EXTENSIONS.md` of Kelbo 2; extensions that are installed rather than built in are in [kelbo-extensions](https://github.com/kelbodev/kelbo-extensions).
 
@@ -25,13 +36,24 @@ npm install
 KELBO_SERVER=<path of the kelbo executable> npm test
 ```
 
-Each test starts Kelbo 3 (`--headless`) as a separate process with a temporary config and home, and the extensions of this repository as the built-in ones (`testkit.js`, a wrapper of Kelbo 2's test kit). Without `KELBO_SERVER`, `../core-rs/target/release/kelbo` is used when it exists (a checkout of core-rs next to this one, built with `cargo build --release`). `tests/i18n.test.js` checks every manifest and catalog. The MySQL tests run when `mysqld` is installed (they start a throw-away server with a temporary data folder); otherwise they are skipped.
+Rust crates: `cargo fmt --all`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`.
 
-CI runs the tests against the latest release of Kelbo 3.
+Each test starts Kelbo 3 (`--headless`) as a separate process with a temporary config and home, and the extensions of this repository as the built-in ones (`testkit.js`, a wrapper of Kelbo 2's test kit). Without `KELBO_SERVER`, `../core-rs/target/release/kelbo` is used when it exists (a checkout of core-rs next to this one, built with `cargo build --release`). To try the Rust extensions of this checkout, build core-rs with them in place of its pinned commit:
+
+```sh
+cd ../core-rs
+cargo build --release --no-default-features \
+  --config 'patch."https://github.com/kelbodev/extensions-rs".kelbo-ext.path="../extensions-rs/api"' \
+  --config 'patch."https://github.com/kelbodev/extensions-rs".kelbo-ext-env.path="../extensions-rs/env"'
+```
+
+`tests/i18n.test.js` checks every manifest and catalog, and that every error a Rust backend raises (`Error::new(status, "name", …)`) is in the source catalog. The MySQL tests run when `mysqld` is installed (they start a throw-away server with a temporary data folder); otherwise they are skipped.
+
+CI checks the crates (format, clippy, unit tests) and runs the tests against Kelbo 3 built from core-rs `main` with the Rust extensions of the commit under test.
 
 ## Releases of Kelbo 3
 
-`EXTENSIONS_SOURCE` in core-rs records the commit of this repository that a release of Kelbo 3 bundles: its workflow copies the folders with a `setting.json`, installs their npm dependencies (`--omit=dev`) and leaves the tests out. A change here reaches users with the next release of Kelbo 3, after `EXTENSIONS_SOURCE` is moved to it.
+`EXTENSIONS_SOURCE` in core-rs records the commit of this repository that a release of Kelbo 3 bundles: its workflow copies the folders with a `setting.json`, installs their npm dependencies (`--omit=dev`) and leaves the tests and the Rust sources out (those are compiled into the executable). A change here reaches users with the next release of Kelbo 3, after `EXTENSIONS_SOURCE` is moved to it.
 
 ## License
 

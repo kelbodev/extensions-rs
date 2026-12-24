@@ -6,30 +6,48 @@ on:
   pull_request:
 
 jobs:
-  # i test di ogni estensione contro l'ultima release di Kelbo 3 (pre-release comprese)
-  test:
+  # crate delle estensioni in Rust (api, env, …)
+  rust:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace
+
+  # i test di ogni estensione contro Kelbo 3 (core-rs, ramo main) compilato con le estensioni in
+  # Rust di questo checkout al posto del commit fissato in core-rs
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: extensions-rs
+      - uses: actions/checkout@v4
+        with:
+          repository: kelbodev/core-rs
+          path: core-rs
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: core-rs
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      # l'eseguibile per Linux di Kelbo 3 è collegato a WebKitGTK (la finestra) e senza non parte,
-      # neanche con --headless
-      - name: WebKitGTK
-        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libwebkit2gtk-4.1-0
       - name: Kelbo 3
-        env:
-          GH_TOKEN: ${{ github.token }}
+        working-directory: core-rs
         run: |
-          tag=$(gh api 'repos/kelbodev/core-rs/releases?per_page=1' --jq '.[0].tag_name')
-          name="kelbo-$tag-x86_64-unknown-linux-gnu"
-          gh release download "$tag" -R kelbodev/core-rs -p "$name.tar.gz" -p SHA256SUMS -D "$RUNNER_TEMP"
-          (cd "$RUNNER_TEMP" && grep " $name.tar.gz\$" SHA256SUMS | sha256sum -c - && tar xzf "$name.tar.gz")
-          echo "KELBO_SERVER=$RUNNER_TEMP/$name/kelbo" >> "$GITHUB_ENV"
-          echo "Kelbo $tag"
-          "$RUNNER_TEMP/$name/kelbo" --version
+          src='patch."https://github.com/kelbodev/extensions-rs"'
+          cargo build --release --no-default-features -p kelbo \
+            --config "$src.kelbo-ext.path=\"$GITHUB_WORKSPACE/extensions-rs/api\"" \
+            --config "$src.kelbo-ext-env.path=\"$GITHUB_WORKSPACE/extensions-rs/env\""
+          echo "KELBO_SERVER=$PWD/target/release/kelbo" >> "$GITHUB_ENV"
+          target/release/kelbo --version
       # i test MySQL avviano un mysqld usa e getta con la cartella dati in /tmp: il profilo
       # AppArmor di Ubuntu per /usr/sbin/mysqld lo impedisce
       - name: mysqld senza AppArmor
@@ -39,4 +57,6 @@ jobs:
           fi
           mysqld --version
       - run: npm ci --no-audit --no-fund
+        working-directory: extensions-rs
       - run: node --test --test-timeout=300000
+        working-directory: extensions-rs

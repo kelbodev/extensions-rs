@@ -1,0 +1,13 @@
+[package]
+name = "kelbo-ext-env"
+version = "1.0.0"
+description = "Kelbo extension env: project .env files"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+kelbo-ext = { path = "../api" }
+regex = "1"
+sha1 = "0.10"

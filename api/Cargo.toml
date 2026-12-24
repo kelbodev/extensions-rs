@@ -1,0 +1,11 @@
+[package]
+name = "kelbo-ext"
+version = "0.1.0"
+description = "Interface between Kelbo 3 and its extensions written in Rust"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }

@@ -1,0 +1,10 @@
+# Le estensioni riscritte in Rust: crate compilati dentro Kelbo 3 (core-rs li prende al commit di
+# EXTENSIONS_SOURCE). `api` è l'interfaccia fra il core e le estensioni.
+[workspace]
+resolver = "3"
+members = ["api", "env"]
+
+[workspace.package]
+edition = "2024"
+license = "Apache-2.0"
+repository = "https://github.com/kelbodev/extensions-rs"
