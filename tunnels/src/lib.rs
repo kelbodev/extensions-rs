@@ -7,7 +7,13 @@
 #![allow(clippy::result_large_err)]
 
 pub mod config;
-mod process;
+use kelbo_ext::process;
+
+/// La porta locale accetta connessioni? (tunnel pronto)
+fn port_open(port: u16) -> bool {
+    let addr = std::net::SocketAddr::from(([127, 0, 0, 1], port));
+    std::net::TcpStream::connect_timeout(&addr, std::time::Duration::from_secs(1)).is_ok()
+}
 
 use config::{is_params, normalize_server};
 use kelbo_ext::validate::is_port;
@@ -743,7 +749,7 @@ impl Inner {
         let p = port.as_f64().unwrap_or(0.0) as u16;
         let deadline = kelbo_ext::now_ms() as f64 + timeout_ms;
         while (kelbo_ext::now_ms() as f64) < deadline {
-            if process::port_open(p) {
+            if port_open(p) {
                 return Ok(json!({ "id": id, "port": port, "label": label }));
             }
             let gone = {

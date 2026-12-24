@@ -1,0 +1,12 @@
+[package]
+name = "kelbo-ext-npm"
+version = "1.0.0"
+description = "Kelbo extension npm: package.json scripts as tracked processes, ports, dependencies"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+kelbo-ext = { path = "../api" }
+serde_json = { version = "1", features = ["preserve_order"] }

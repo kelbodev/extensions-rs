@@ -59,6 +59,86 @@ fn split_address(text: &str) -> Option<(String, u16)> {
     Some((a.to_string(), p.parse().ok()?))
 }
 
+/// Porte TCP in LISTEN dei PID dati, in ordine — lsof (macOS/Linux) con fallback a ss (Linux)
+fn listening_ports(pids: &[String]) -> Vec<u16> {
+    let mut ports = std::collections::BTreeSet::new();
+    if crate::has_command("lsof") {
+        // -F n: una riga per socket, "n<indirizzo>:<porta>"
+        let list = pids.join(",");
+        let out = run_quiet(
+            "lsof",
+            &["-nP", "-iTCP", "-sTCP:LISTEN", "-a", "-p", &list, "-Fn"],
+        );
+        for line in out.lines().filter(|l| l.starts_with('n')) {
+            if let Some((_, p)) = line.rsplit_once(':')
+                && !p.is_empty()
+                && p.bytes().all(|b| b.is_ascii_digit())
+                && let Ok(p) = p.parse::<u16>()
+                && p > 0
+            {
+                ports.insert(p);
+            }
+        }
+    } else if crate::has_command("ss") {
+        // "LISTEN 0 511 0.0.0.0:3000 ... users:(("node",pid=1234,fd=20))"
+        for line in run_quiet("ss", &["-tlnpH"]).lines() {
+            let owners = line
+                .split("pid=")
+                .skip(1)
+                .filter_map(|r| r.split_once(',').map(|(p, _)| p))
+                .filter(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()));
+            if !owners.into_iter().any(|o| pids.iter().any(|p| p == o)) {
+                continue;
+            }
+            // la prima ":<cifre>" seguita da uno spazio
+            let bytes = line.as_bytes();
+            let mut i = 0;
+            while let Some(j) = line[i..].find(':') {
+                let start = i + j + 1;
+                let end = start
+                    + bytes[start..]
+                        .iter()
+                        .take_while(|b| b.is_ascii_digit())
+                        .count();
+                if end > start && bytes.get(end).is_some_and(u8::is_ascii_whitespace) {
+                    if let Ok(p) = line[start..end].parse::<u16>()
+                        && p > 0
+                    {
+                        ports.insert(p);
+                    }
+                    break;
+                }
+                i = start;
+            }
+        }
+    }
+    ports.into_iter().collect()
+}
+
+/// `getPortsForPgid(pid)`: porte in ascolto del process group del processo (vuoto su Windows)
+pub fn for_pgid(root: u32) -> Vec<u16> {
+    if cfg!(windows) {
+        return vec![];
+    }
+    let pgid = run_quiet("ps", &["-o", "pgid=", "-p", &root.to_string()]);
+    let pgid: String = pgid
+        .trim()
+        .chars()
+        .take_while(char::is_ascii_digit)
+        .collect();
+    if pgid.is_empty() || pgid.parse::<u64>().unwrap_or(0) == 0 {
+        return vec![];
+    }
+    let pids: Vec<String> = run_quiet("pgrep", &["-g", &pgid])
+        .split_whitespace()
+        .map(str::to_string)
+        .collect();
+    if pids.is_empty() {
+        return vec![];
+    }
+    listening_ports(&pids)
+}
+
 /// Socket TCP in LISTEN della macchina, con il processo quando si sa
 pub fn listening_sockets() -> Vec<Socket> {
     let mut out = vec![];

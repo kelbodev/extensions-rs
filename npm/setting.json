@@ -37,7 +37,7 @@
     }
   ],
   "backend": {
-    "module": "server.js",
+    "native": true,
     "routes": [
       {
         "method": "GET",

@@ -16,6 +16,8 @@
 
 pub use serde_json::{self, Map, Value, json};
 pub mod ports;
+pub mod process;
+pub mod system;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -94,18 +96,34 @@ pub trait Sse: Send + Sync {
     fn comment(&self, text: &str) -> bool;
     /// Il client se n'è andato (lo si scopre scrivendo: il core manda un ping ogni 15 s)
     fn closed(&self) -> bool;
+    /// `send(type, data, id)`: con `id: <id>` prima dei dati se l'id è `[\w.-]{1,64}` (lo rimanda
+    /// EventSource in `Last-Event-ID` riconnettendosi)
+    fn send_id(&self, kind: &str, data: Value, _id: &str) -> bool {
+        self.send(kind, data)
+    }
+    /// `send.end()`: chiude lo stream
+    fn end(&self) {}
 }
 
 /// Una richiesta a una rotta: parametri del percorso (già decodificati, come `req.params`),
-/// query (`req.query`, il primo valore di ogni chiave), corpo JSON (`req.body`, `{}` se manca)
+/// query (`req.query`, il primo valore di ogni chiave), corpo JSON (`req.body`, `{}` se manca),
+/// header (nomi in minuscolo, i doppioni uniti con ", " come `req.get()`)
 #[derive(Debug, Clone, Default)]
 pub struct Request {
     pub params: HashMap<String, String>,
     pub query: HashMap<String, String>,
     pub body: Value,
+    pub headers: HashMap<String, String>,
 }
 
 impl Request {
+    /// `req.get(name)`
+    pub fn header(&self, name: &str) -> Option<&str> {
+        self.headers
+            .get(&name.to_ascii_lowercase())
+            .map(String::as_str)
+    }
+
     pub fn param(&self, name: &str) -> &str {
         self.params.get(name).map(String::as_str).unwrap_or("")
     }
@@ -186,6 +204,19 @@ pub trait Ctx: Send + Sync {
     ) -> Result<Value>;
     /// `handle.stop(force)` di un processo avviato con `provider_start`
     fn provider_stop(&self, handle: u64, force: bool);
+    /// `ctx.dataDir()`: cartella dei dati dell'estensione su questo computer (creata se manca)
+    fn data_dir(&self) -> PathBuf {
+        std::env::temp_dir().join("kelbo").join(self.code())
+    }
+    /// `ctx.require(code) != null`: un'estensione in Rust tra le dipendenze del manifest, attiva
+    fn require(&self, _code: &str) -> bool {
+        false
+    }
+    /// Un servizio di un'estensione in Rust (`ctx.require(code)[name](...args)`); gli errori hanno
+    /// già il messaggio del catalogo di quell'estensione
+    fn service_call(&self, code: &str, _name: &str, _args: &[Value]) -> Result<Value> {
+        Err(Error::internal(format!("estensione {code} non attiva")))
+    }
 }
 
 /// Regole di una sezione di config.json di un'estensione (`instance.config[key]` di Kelbo 2)
@@ -280,6 +311,10 @@ pub mod validate {
     /// host:porta o [ipv6]:porta
     pub static REMOTE_RE: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"(?i)^(\[[0-9a-f:.]+\]|[A-Za-z0-9._-]+):(\d{1,5})$").unwrap());
+    /// nome di un pacchetto npm (anche @scope/nome)
+    pub static NPM_NAME_RE: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"(?i)^(@[a-z0-9][a-z0-9._~-]*/)?[a-z0-9][a-z0-9._~-]*$").unwrap()
+    });
     /// host/alias ssh, mai "-" iniziale
     pub static ALIAS_RE: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"^[A-Za-z0-9_.@][A-Za-z0-9_.@-]*$").unwrap());
