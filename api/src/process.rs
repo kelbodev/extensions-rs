@@ -89,6 +89,15 @@ pub struct Options<'a> {
     pub shell: bool,
     /// stderr ignorato (`stdio: [..., 'ignore']`): `output` riceve solo stdout
     pub no_stderr: bool,
+    /// variabili d'ambiente in più (`env: { ...process.env, … }`)
+    pub env: &'a [(&'a str, &'a str)],
+}
+
+/// Da dove arriva un pezzo di output
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Stream {
+    Stdout,
+    Stderr,
 }
 
 fn spawn_error(e: &std::io::Error) -> SpawnError {
@@ -126,6 +135,17 @@ pub fn spawn_with(
     output: impl Fn(String) + Send + Sync + 'static,
     exit: impl FnOnce(Option<Value>) + Send + 'static,
 ) -> Result<Proc, SpawnError> {
+    spawn_streams(cmd, args, opts, move |_, t| output(t), exit)
+}
+
+/// `spawn_with` con stdout e stderr distinti (`proc.stdout.on('data')`, `proc.stderr.on('data')`)
+pub fn spawn_streams(
+    cmd: &str,
+    args: &[String],
+    opts: Options,
+    output: impl Fn(Stream, String) + Send + Sync + 'static,
+    exit: impl FnOnce(Option<Value>) + Send + 'static,
+) -> Result<Proc, SpawnError> {
     let mut c = if opts.shell && cfg!(windows) {
         // come Node con shell: true: cmd.exe /d /s /c "comando argomenti"
         let mut c = Command::new(std::env::var("ComSpec").unwrap_or_else(|_| "cmd.exe".into()));
@@ -150,6 +170,9 @@ pub fn spawn_with(
     if let Some(d) = opts.cwd {
         c.current_dir(d);
     }
+    for (k, v) in opts.env {
+        c.env(k, v);
+    }
     #[cfg(unix)]
     if opts.group {
         use std::os::unix::process::CommandExt;
@@ -170,27 +193,27 @@ pub fn spawn_with(
     };
     let output = Arc::new(output);
     let mut readers = vec![];
-    let streams: Vec<Box<dyn Read + Send>> = [
+    let streams: Vec<(Stream, Box<dyn Read + Send>)> = [
         child
             .stdout
             .take()
-            .map(|s| Box::new(s) as Box<dyn Read + Send>),
+            .map(|s| (Stream::Stdout, Box::new(s) as Box<dyn Read + Send>)),
         child
             .stderr
             .take()
-            .map(|s| Box::new(s) as Box<dyn Read + Send>),
+            .map(|s| (Stream::Stderr, Box::new(s) as Box<dyn Read + Send>)),
     ]
     .into_iter()
     .flatten()
     .collect();
-    for mut s in streams {
+    for (kind, mut s) in streams {
         let out = output.clone();
         readers.push(std::thread::spawn(move || {
             let mut buf = vec![0u8; 65536];
             loop {
                 match s.read(&mut buf) {
                     Ok(0) | Err(_) => break,
-                    Ok(n) => out(String::from_utf8_lossy(&buf[..n]).into_owned()),
+                    Ok(n) => out(kind, String::from_utf8_lossy(&buf[..n]).into_owned()),
                 }
             }
         }));

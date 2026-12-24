@@ -424,6 +424,7 @@ impl Inner {
             group: !cfg!(windows),
             shell: line.shell,
             no_stderr: false,
+            env: &[],
         };
         match process::spawn_with(&line.command, &line.args, opts, output, exit) {
             Ok(proc) => {
@@ -1223,6 +1224,7 @@ fn run_output(c: &kelbo_ext::system::CommandLine, cwd: &Path, timeout: Duration)
         group: false,
         shell: c.shell,
         no_stderr: true,
+        env: &[],
     };
     let proc = process::spawn_with(
         &c.command,

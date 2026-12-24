@@ -33,6 +33,8 @@ pub struct Error {
     pub params: Map<String, Value>,
     pub internal: bool,
     pub body: Option<Map<String, Value>>,
+    /// campi in più nel corpo della risposta (`ctx.error(status, name, params, extra)`)
+    pub extra: Map<String, Value>,
 }
 
 impl Error {
@@ -47,7 +49,16 @@ impl Error {
             },
             internal: false,
             body: None,
+            extra: Map::new(),
         }
+    }
+
+    /// `ctx.error(status, name, params, extra)`: campi in più nel corpo, dopo `params`
+    pub fn with_extra(mut self, extra: Value) -> Self {
+        if let Value::Object(m) = extra {
+            self.extra = m;
+        }
+        self
     }
 
     /// Errore imprevisto (I/O e simili): 500 `core.internal` con il testo
@@ -60,6 +71,7 @@ impl Error {
             params,
             internal: true,
             body: None,
+            extra: Map::new(),
         }
     }
 

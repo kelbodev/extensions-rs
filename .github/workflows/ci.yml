@@ -42,10 +42,18 @@ jobs:
       - name: Kelbo 3
         working-directory: core-rs
         run: |
+          # ogni crate di questo repository usato da core-rs (kelbo-ext → api, kelbo-ext-<x> → <x>)
+          # dal commit sotto test, non da quello fissato in core-rs
           src='patch."https://github.com/kelbodev/extensions-rs"'
-          cargo build --release --no-default-features -p kelbo \
-            --config "$src.kelbo-ext.path=\"$GITHUB_WORKSPACE/extensions-rs/api\"" \
-            --config "$src.kelbo-ext-env.path=\"$GITHUB_WORKSPACE/extensions-rs/env\""
+          args=()
+          for crate in $(grep -o '^kelbo-ext[a-z-]*' Cargo.toml | sort -u); do
+            dir=${crate#kelbo-ext}; dir=${dir#-}; dir=${dir:-api}
+            if [ -f "$GITHUB_WORKSPACE/extensions-rs/$dir/Cargo.toml" ]; then
+              args+=(--config "$src.$crate.path=\"$GITHUB_WORKSPACE/extensions-rs/$dir\"")
+            fi
+          done
+          echo "${args[@]}"
+          cargo build --release --no-default-features -p kelbo "${args[@]}"
           echo "KELBO_SERVER=$PWD/target/release/kelbo" >> "$GITHUB_ENV"
           target/release/kelbo --version
       # i test MySQL avviano un mysqld usa e getta con la cartella dati in /tmp: il profilo

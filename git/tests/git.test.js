@@ -404,3 +404,27 @@ test('modifiche di un commit rispetto al precedente', async () => {
   assert.equal((await diff('--output=x', 'a.txt')).status, 400);
   assert.equal((await srv.request('GET', '/api/ext/git/repos/h/commit/deadbeef')).json.code, 'git.commit_not_found');
 });
+
+test('sorveglianza: "ready" con le cartelle e "changed" quando un file cambia', async () => {
+  const http = require('http');
+  const events = await new Promise((resolve, reject) => {
+    const seen = [];
+    const req = http.get({ host: '127.0.0.1', port: srv.port, path: '/api/ext/git/repos/h/watch' }, res => {
+      assert.equal(res.headers['content-type'].split(';')[0], 'text/event-stream');
+      res.setEncoding('utf8').on('data', d => {
+        for (const m of d.matchAll(/^data: (.*)$/gm)) {
+          const e = JSON.parse(m[1]);
+          seen.push(e);
+          if (e.type === 'ready') fs.writeFileSync(path.join(hist, 'a.txt'), `cambiato ${Date.now()}\n`);
+          if (e.type === 'changed') { req.destroy(); resolve(seen); }
+        }
+      });
+    });
+    req.on('error', () => {});
+    setTimeout(() => { req.destroy(); reject(new Error(`nessun "changed": ${JSON.stringify(seen)}`)); }, 8000);
+  });
+  assert.equal(events[0].type, 'ready');
+  assert.ok(events[0].data.watching >= 2, JSON.stringify(events[0]));
+  git(hist, 'checkout', '--', 'a.txt');
+  assert.equal((await srv.request('GET', '/api/ext/git/repos/zz/watch')).json.code, 'git.repo_not_found');
+});

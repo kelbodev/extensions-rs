@@ -1,0 +1,14 @@
+[package]
+name = "kelbo-ext-git"
+version = "1.0.0"
+description = "Kelbo extension git: status, commits, branches, diffs, merges and remote actions of the projects' repositories"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+kelbo-ext = { path = "../api" }
+serde_json = { version = "1", features = ["preserve_order"] }
+regex = "1"
+notify = { version = "8", default-features = false, features = ["macos_fsevent"] }

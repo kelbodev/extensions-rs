@@ -12,7 +12,7 @@
   "position": "tab",
   "order": 30,
   "backend": {
-    "module": "server.js",
+    "native": true,
     "routes": [
       {
         "method": "GET",
