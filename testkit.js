@@ -26,14 +26,24 @@ cp.spawn = function (command, args, options) {
 };
 
 const kit = require('kelbo/testkit');
+const GIT_IDENTITY = {
+  GIT_AUTHOR_NAME: 'Kelbo Test', GIT_AUTHOR_EMAIL: 'test@example.invalid',
+  GIT_COMMITTER_NAME: 'Kelbo Test', GIT_COMMITTER_EMAIL: 'test@example.invalid',
+};
 const kelbo2 = path.dirname(require.resolve('kelbo/package.json'));
 
 module.exports = {
   ...kit,
   ROOT,
   BUILTIN_DIR: ROOT,
-  // opts.extensions: cartella delle estensioni incluse (default questo repository; null = nessuna)
-  startServer: (config, opts = {}) => kit.startServer(config, { extensions: ROOT, ...opts }),
+  // opts.extensions: cartella delle estensioni incluse (default questo repository; null = nessuna).
+  // Un'identità Git di prova: i commit e i merge fatti da Kelbo nei repository temporanei non
+  // dipendono dalla configurazione di chi lancia i test (in CI non ce n'è)
+  startServer: (config, opts = {}) => kit.startServer(config, {
+    extensions: ROOT,
+    ...opts,
+    env: { ...GIT_IDENTITY, ...opts.env },
+  }),
   // cifratura del vault di Kelbo 2, per i test che preparano connessioni con la password
   vaultCrypto: require(path.join(kelbo2, 'lib', 'vault-crypto')),
   // estensioni di questo repository (cartelle con un setting.json)
