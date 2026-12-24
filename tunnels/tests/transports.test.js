@@ -4,6 +4,7 @@
 // ensureTunnel per le altre estensioni, trasporto spento mentre il tunnel gira, non installato.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('fs');
 const path = require('path');
 const { startServer, tmpDir, manifest, writeExtension } = require('../../testkit');
 
@@ -52,6 +53,9 @@ module.exports = ctx => ({
 
 before(async () => {
   const root = tmpDir('kelbo-transports-');
+  // tunnels tra le incluse (è in Rust, compilata nel core), il trasporto finto tra le installate
+  const builtin = tmpDir('kelbo-transports-builtin-');
+  fs.symlinkSync(path.join(EXT, 'tunnels'), path.join(builtin, 'tunnels'), 'dir');
   writeExtension(root, 'faketp', {
     'setting.json': manifest('faketp', {
       backend: { module: 'server.js', routes: [{ method: 'POST', path: '/crash', handler: 'crash' }] },
@@ -66,7 +70,7 @@ before(async () => {
     // tunnel di un trasporto che non c'è: resta, segnato come non disponibile
     servers: [{ key: 'ghost', label: 'Ghost', port: 46100, type: 'TCP', transport: 'k8s', transportFrom: 'kubectl', params: { context: 'prod' } }],
     projects: [],
-  }, { extensions: null, install: [path.join(EXT, 'tunnels'), path.join(root, 'faketp')] });
+  }, { extensions: builtin, install: [path.join(root, 'faketp')] });
 });
 after(() => srv?.stop());
 

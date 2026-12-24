@@ -3,6 +3,8 @@
 //! configurazione di Kelbo né dagli strumenti MCP. Riscrittura in Rust di `server.js` (Kelbo 2):
 //! stesse rotte, stesse risposte, stessi errori.
 
+#![allow(clippy::result_large_err)]
+
 pub mod dotenv;
 
 use kelbo_ext::{Ctx, Error, Extension, Map, Project, Request, Result, Value, js, json};
@@ -10,6 +12,7 @@ use regex::Regex;
 use sha1::{Digest, Sha1};
 use std::cmp::Ordering;
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::sync::LazyLock;
 
 static FILE_RE: LazyLock<Regex> =
@@ -18,11 +21,13 @@ const TEMPLATES: [&str; 4] = [".env.example", ".env.sample", ".env.template", ".
 const MAX_SIZE: u64 = 256 * 1024;
 
 /// L'estensione avviata (nessuno stato: i file si leggono a ogni richiesta)
-pub fn create() -> Box<dyn Extension> {
-    Box::new(Env)
+pub fn create(ctx: Arc<dyn Ctx>) -> Box<dyn Extension> {
+    Box::new(Env { ctx })
 }
 
-struct Env;
+struct Env {
+    ctx: Arc<dyn Ctx>,
+}
 
 impl Extension for Env {
     fn handlers(&self) -> &'static [&'static str] {
@@ -40,7 +45,8 @@ impl Extension for Env {
         &["check"]
     }
 
-    fn route(&self, ctx: &dyn Ctx, handler: &str, req: &Request) -> Result<Value> {
+    fn route(&self, handler: &str, req: &Request) -> Result<Value> {
+        let ctx = &*self.ctx;
         match handler {
             "projects" => Ok(Value::Array(
                 ctx.projects(&["env"])
@@ -155,7 +161,8 @@ impl Extension for Env {
     }
 
     // chiavi e differenze, mai i valori
-    fn tool(&self, ctx: &dyn Ctx, handler: &str, args: &Value) -> Result<Value> {
+    fn tool(&self, handler: &str, args: &Value) -> Result<Value> {
+        let ctx = &*self.ctx;
         if handler != "check" {
             return Err(Error::internal(format!("strumento sconosciuto: {handler}")));
         }

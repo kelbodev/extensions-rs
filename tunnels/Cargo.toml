@@ -1,0 +1,15 @@
+[package]
+name = "kelbo-ext-tunnels"
+version = "1.0.0"
+description = "Kelbo extension tunnels: port forwarding with ssh, autossh or the transports of other extensions"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+kelbo-ext = { path = "../api" }
+regex = "1"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"

@@ -12,19 +12,23 @@
 //! I valori sono JSON (`serde_json::Value`), con le chiavi nell'ordine di inserimento: le risposte
 //! sono le stesse, byte per byte, di quelle dell'estensione JavaScript che sostituiscono.
 
+#![allow(clippy::result_large_err)] // Error porta il corpo della risposta: non è su percorsi caldi
+
 pub use serde_json::{self, Map, Value, json};
 use std::collections::HashMap;
 use std::path::PathBuf;
 
 /// Errore di un gestore: `status` HTTP, `name` (chiave `errors.<name>` nel catalogo
 /// dell'estensione), parametri del messaggio. `internal`: errore imprevisto (500 `core.internal`,
-/// con il testo in `params.error`), come un'eccezione non gestita in JavaScript.
+/// con il testo in `params.error`), come un'eccezione non gestita in JavaScript. `body`: errore già
+/// fatto da un altro (il core, un'estensione JavaScript), da rimandare così com'è.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Error {
     pub status: u16,
     pub name: String,
     pub params: Map<String, Value>,
     pub internal: bool,
+    pub body: Option<Map<String, Value>>,
 }
 
 impl Error {
@@ -38,6 +42,7 @@ impl Error {
                 _ => Map::new(),
             },
             internal: false,
+            body: None,
         }
     }
 
@@ -50,7 +55,24 @@ impl Error {
             name: "internal".into(),
             params,
             internal: true,
+            body: None,
         }
+    }
+
+    /// Errore già fatto: stato e corpo `{ error, code, params, … }` come arrivano
+    pub fn with_body(status: u16, body: Map<String, Value>) -> Self {
+        let mut e = Error::new(status, "", Value::Null);
+        e.body = Some(body);
+        e
+    }
+
+    /// Il testo dell'errore com'è, quando non viene dal catalogo dell'estensione (`err.message`
+    /// di un errore che arriva da fuori); None per gli errori dell'estensione
+    pub fn foreign_message(&self) -> Option<String> {
+        if let Some(b) = &self.body {
+            return Some(js::string(b.get("error")));
+        }
+        self.internal.then(|| js::string(self.params.get("error")))
     }
 }
 
@@ -91,14 +113,92 @@ pub struct Project {
     pub raw: Value,
 }
 
-/// Quello che il core offre a un'estensione (il `ctx` del backend)
+/// Un provider di una capacità offerto da un'estensione JavaScript (`ctx.providers(capability)`)
+#[derive(Debug, Clone, PartialEq)]
+pub struct Provider {
+    pub id: String,
+    pub title: Value,
+    pub extension: String,
+}
+
+/// Quello che succede a un processo avviato da un provider (`start(…, { onOutput, onReady, onExit })`)
+#[derive(Debug, Clone, PartialEq)]
+pub enum ProviderEvent {
+    Output(String),
+    Ready,
+    /// codice d'uscita (None se il processo è stato ucciso da un segnale)
+    Exit(Option<Value>),
+}
+
+/// Quello che il core offre a un'estensione (il `ctx` del backend). Resta valido finché
+/// l'estensione è avviata: si può tenere e usare da altri thread.
 pub trait Ctx: Send + Sync {
+    /// Codice dell'estensione
+    fn code(&self) -> &str;
     /// `ctx.projects.list({ traits })`: tutti i progetti, o quelli con almeno uno dei tratti
     fn projects(&self, traits: &[&str]) -> Vec<Project>;
     /// `ctx.projects.get(id)`
     fn project(&self, id: &str) -> Option<Project>;
     /// Il messaggio di un errore nella lingua sorgente (`err.message` in JavaScript)
     fn message(&self, error: &Error) -> String;
+    /// `ctx.error.message(name, params)`: testo del catalogo dell'estensione
+    fn text(&self, name: &str, params: &Map<String, Value>) -> String {
+        self.message(&Error::new(400, name, Value::Object(params.clone())))
+    }
+    /// `ctx.config.get(key)`: una sezione dichiarata nel manifest
+    fn config_get(&self, key: &str) -> Value;
+    /// `ctx.config.update(values)`: più sezioni in una scrittura, validate dal core
+    fn config_update(&self, values: Map<String, Value>) -> Result<()>;
+    /// `ctx.events.emit(type, data)`: avviso alle pagine (`<codice>:<type>`)
+    fn emit(&self, kind: &str, data: Value);
+    /// `ctx.providers(capability)` delle estensioni JavaScript avviate
+    fn providers(&self, capability: &str) -> Vec<Provider>;
+    /// Un metodo di un provider con i suoi argomenti: Ok(None) se il provider non ha quel metodo.
+    /// Le Promise sono aspettate; gli errori del provider arrivano come sono.
+    fn provider_call(
+        &self,
+        capability: &str,
+        id: &str,
+        method: &str,
+        args: Vec<Value>,
+    ) -> Result<Option<Value>>;
+    /// `start(args…, callbacks)` di un provider: `handle` lo sceglie l'estensione (gli eventi
+    /// possono arrivare prima che questa chiamata torni) e torna a [`Extension::provider_event`].
+    /// Restituisce il valore di `handle.pid` (o null).
+    fn provider_start(
+        &self,
+        capability: &str,
+        id: &str,
+        handle: u64,
+        args: Vec<Value>,
+    ) -> Result<Value>;
+    /// `handle.stop(force)` di un processo avviato con `provider_start`
+    fn provider_stop(&self, handle: u64, force: bool);
+}
+
+/// Regole di una sezione di config.json di un'estensione (`instance.config[key]` di Kelbo 2)
+#[derive(Clone, Default)]
+pub struct Section {
+    pub key: String,
+    pub empty: Option<Value>,
+    pub id_field: Option<String>,
+    pub local: Option<bool>,
+    /// (valore, config intera dopo la modifica): un errore con `status` 400
+    #[allow(clippy::type_complexity)]
+    pub validate:
+        Option<std::sync::Arc<dyn Fn(&Value, &Map<String, Value>) -> Result<()> + Send + Sync>>,
+    pub normalize: Option<std::sync::Arc<dyn Fn(Value) -> Value + Send + Sync>>,
+    /// (valore attuale, quello che arriva con l'import)
+    #[allow(clippy::type_complexity)]
+    pub merge: Option<std::sync::Arc<dyn Fn(Option<&Value>, Value) -> Result<Value> + Send + Sync>>,
+}
+
+/// Un servizio offerto alle altre estensioni (`instance.services`): `is_async` se in JavaScript
+/// restituisce una Promise
+#[derive(Debug, Clone, Copy)]
+pub struct Service {
+    pub name: &'static str,
+    pub is_async: bool,
 }
 
 /// Il backend di un'estensione. Un valore per estensione avviata: `shutdown` quando si ferma.
@@ -109,19 +209,135 @@ pub trait Extension: Send + Sync {
     fn tools(&self) -> &'static [&'static str] {
         &[]
     }
+    /// Regole delle sezioni di config dichiarate nel manifest
+    fn sections(&self) -> Vec<Section> {
+        vec![]
+    }
+    /// Servizi per le altre estensioni (`ctx.require(code)`)
+    fn services(&self) -> &'static [Service] {
+        &[]
+    }
+    /// Ha `running()` (cose in corso che un riavvio fermerebbe)?
+    fn has_running(&self) -> bool {
+        false
+    }
     /// Una rotta: la risposta JSON (200) o un errore
-    fn route(&self, ctx: &dyn Ctx, handler: &str, req: &Request) -> Result<Value>;
+    fn route(&self, handler: &str, req: &Request) -> Result<Value>;
     /// Uno strumento MCP con i suoi argomenti (`{}` se mancano)
-    fn tool(&self, _ctx: &dyn Ctx, handler: &str, _args: &Value) -> Result<Value> {
+    fn tool(&self, handler: &str, _args: &Value) -> Result<Value> {
         Err(Error::internal(format!("strumento sconosciuto: {handler}")))
     }
+    /// Un servizio chiamato da un'altra estensione, con gli argomenti della chiamata JavaScript
+    fn service(&self, name: &str, _args: &[Value]) -> Result<Value> {
+        Err(Error::internal(format!("servizio sconosciuto: {name}")))
+    }
+    /// `running()`: `[{ key, params }]` con le chiavi nel catalogo dell'estensione
+    fn running(&self) -> Vec<Value> {
+        vec![]
+    }
+    /// Un evento di un processo avviato con [`Ctx::provider_start`]. Arriva dal thread che legge
+    /// node-host: deve tornare subito e non chiamare node-host (provider_*).
+    fn provider_event(&self, _handle: u64, _event: ProviderEvent) {}
     /// L'estensione si ferma (spenta, ricaricata, Kelbo che esce)
     fn shutdown(&self) {}
 }
 
+/// Validatori condivisi (`ctx.lib.validate` di Kelbo 2): i valori finiscono in argomenti di comandi
+pub mod validate {
+    use super::Value;
+    use regex::Regex;
+    use std::sync::LazyLock;
+
+    pub static KEY_RE: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^[A-Za-z0-9_-]{1,64}$").unwrap());
+    pub static COLOR_RE: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"(?i)^#[0-9a-f]{3,8}$").unwrap());
+    /// host:porta o [ipv6]:porta
+    pub static REMOTE_RE: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"(?i)^(\[[0-9a-f:.]+\]|[A-Za-z0-9._-]+):(\d{1,5})$").unwrap());
+    /// host/alias ssh, mai "-" iniziale
+    pub static ALIAS_RE: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^[A-Za-z0-9_.@][A-Za-z0-9_.@-]*$").unwrap());
+
+    /// `Number.isInteger(n) && n >= 1 && n <= 65535`
+    pub fn is_port(v: &Value) -> bool {
+        v.as_f64()
+            .is_some_and(|n| n.fract() == 0.0 && (1.0..=65535.0).contains(&n))
+    }
+
+    /// `typeof v === 'string' && v.trim().length > 0 && v.length <= max`
+    pub fn is_text(v: Option<&Value>, max: usize) -> bool {
+        match v {
+            Some(Value::String(s)) => !s.trim().is_empty() && super::js::length(s) <= max,
+            _ => false,
+        }
+    }
+}
+
+/// `ctx.lib.system.hasCommand`: il comando è nel PATH (`which`, `where` su Windows)?
+pub fn has_command(cmd: &str) -> bool {
+    let finder = if cfg!(windows) { "where" } else { "which" };
+    let mut c = std::process::Command::new(finder);
+    c.arg(cmd)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    #[cfg(windows)]
+    std::os::windows::process::CommandExt::creation_flags(&mut c, 0x0800_0000);
+    c.status().is_ok_and(|s| s.success())
+}
+
+/// Data e ora come `new Date().toISOString()` (UTC, millisecondi)
+pub fn iso_now() -> String {
+    let ms = now_ms();
+    let (secs, millis) = (ms.div_euclid(1000), ms.rem_euclid(1000));
+    let (days, rem) = (secs.div_euclid(86400), secs.rem_euclid(86400));
+    // giorni dal 1970-01-01 → data civile (algoritmo di Howard Hinnant)
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + i64::from(m <= 2);
+    format!(
+        "{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}.{millis:03}Z",
+        rem / 3600,
+        rem % 3600 / 60,
+        rem % 60
+    )
+}
+
+/// `Date.now()`
+pub fn now_ms() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0)
+}
+
+/// `crypto.randomUUID()`
+pub fn random_uuid() -> String {
+    let mut b = [0u8; 16];
+    getrandom::fill(&mut b).expect("numeri casuali");
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    let h: String = b.iter().map(|x| format!("{x:02x}")).collect();
+    format!(
+        "{}-{}-{}-{}-{}",
+        &h[0..8],
+        &h[8..12],
+        &h[12..16],
+        &h[16..20],
+        &h[20..32]
+    )
+}
+
 /// Valori JSON letti come in JavaScript, per tradurre i gestori senza cambiarne il comportamento
 pub mod js {
-    use super::Value;
+    use super::{Map, Value};
 
     /// `String(v ?? '')`
     pub fn string(v: Option<&Value>) -> String {
@@ -153,6 +369,93 @@ pub mod js {
         }
     }
 
+    /// `String(v)` con `undefined` per un valore che manca
+    pub fn string_or_undefined(v: Option<&Value>) -> String {
+        match v {
+            None => "undefined".into(),
+            Some(Value::Null) => "null".into(),
+            other => string(other),
+        }
+    }
+
+    /// Lunghezza di una stringa JavaScript (unità UTF-16)
+    pub fn length(s: &str) -> usize {
+        s.encode_utf16().count()
+    }
+
+    /// `Number(v)` (NaN come None)
+    pub fn number(v: Option<&Value>) -> Option<f64> {
+        let n = match v {
+            None => return None,
+            Some(Value::Null) => 0.0,
+            Some(Value::Bool(b)) => f64::from(u8::from(*b)),
+            Some(Value::Number(n)) => n.as_f64()?,
+            Some(Value::String(s)) => return string_to_number(s),
+            Some(Value::Array(a)) => match a.len() {
+                0 => 0.0,
+                1 => return number(Some(&Value::String(string(Some(&a[0]))))),
+                _ => return None,
+            },
+            Some(Value::Object(_)) => return None,
+        };
+        Some(n)
+    }
+
+    fn string_to_number(s: &str) -> Option<f64> {
+        let t = s.trim_matches(|c: char| c.is_whitespace() || c == '\u{feff}');
+        if t.is_empty() {
+            return Some(0.0);
+        }
+        for (p, radix) in [
+            ("0x", 16),
+            ("0X", 16),
+            ("0o", 8),
+            ("0O", 8),
+            ("0b", 2),
+            ("0B", 2),
+        ] {
+            if let Some(d) = t.strip_prefix(p) {
+                return u128::from_str_radix(d, radix).ok().map(|n| n as f64);
+            }
+        }
+        match t {
+            "Infinity" | "+Infinity" => return Some(f64::INFINITY),
+            "-Infinity" => return Some(f64::NEG_INFINITY),
+            _ => {}
+        }
+        if !t
+            .bytes()
+            .all(|b| b.is_ascii_digit() || matches!(b, b'.' | b'e' | b'E' | b'+' | b'-'))
+        {
+            return None;
+        }
+        t.parse::<f64>().ok()
+    }
+
+    /// Un numero come lo scrive `JSON.stringify` (interi senza ".0", NaN e infiniti come null)
+    pub fn num(n: f64) -> Value {
+        if !n.is_finite() {
+            Value::Null
+        } else if n.fract() == 0.0 && n.abs() < 9_007_199_254_740_992.0 {
+            Value::from(n as i64)
+        } else {
+            serde_json::Number::from_f64(n).map_or(Value::Null, Value::Number)
+        }
+    }
+
+    /// `pick(obj, fields)` di `ctx.lib.config`: i campi presenti, nell'ordine di `fields`
+    pub fn pick(obj: &Value, fields: &[&str]) -> Map<String, Value> {
+        let mut out = Map::new();
+        if let Value::Object(o) = obj {
+            for f in fields {
+                if let Some(v) = o.get(*f) {
+                    out.insert((*f).to_string(), v.clone());
+                }
+            }
+        }
+        out
+    }
+
     /// `String(v || '')`
     pub fn string_or_empty(v: Option<&Value>) -> String {
         if truthy(v) { string(v) } else { String::new() }
@@ -175,5 +478,33 @@ mod tests {
         let e = Error::new(404, "x", json!({ "id": "a" }));
         assert_eq!((e.status, e.params["id"].as_str()), (404, Some("a")));
         assert!(Error::from(std::io::Error::other("no")).internal);
+    }
+
+    #[test]
+    fn numeri_date_e_validatori_come_kelbo2() {
+        let n = |v: Value| js::number(Some(&v));
+        assert_eq!(n(json!(" 12 ")), Some(12.0));
+        assert_eq!(n(json!("0x10")), Some(16.0));
+        assert_eq!(n(json!("")), Some(0.0));
+        assert_eq!(n(json!("abc")), None);
+        assert_eq!(n(json!(["7"])), Some(7.0));
+        assert_eq!(n(json!(true)), Some(1.0));
+        assert_eq!(js::num(3307.0), json!(3307));
+        assert_eq!(js::num(1.5), json!(1.5));
+        assert_eq!(js::num(f64::NAN), Value::Null);
+        assert_eq!(
+            Value::Object(js::pick(
+                &json!({ "b": 1, "a": null, "z": 2 }),
+                &["a", "b", "c"]
+            )),
+            json!({ "a": null, "b": 1 })
+        );
+        let d = iso_now();
+        assert_eq!((d.len(), &d[10..11], &d[23..]), (24, "T", "Z"));
+        let u = random_uuid();
+        assert_eq!((u.len(), &u[14..15]), (36, "4"));
+        assert!(validate::is_port(&json!(3306.0)) && !validate::is_port(&json!(0)));
+        assert!(validate::REMOTE_RE.is_match("[::1]:22") && !validate::ALIAS_RE.is_match("-oX"));
+        assert!(!validate::is_text(Some(&json!("  ")), 10));
     }
 }
