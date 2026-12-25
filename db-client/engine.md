@@ -72,6 +72,10 @@ MySQL/MariaDB is the built-in `db-mysql` (`extensions/db-mysql/engine.js`): read
 | `schema.statements(db, operations)`, `schema.diff(from, to, renames)`, `schema.destructive(operations, before)`, `schema.proposeName(operations)` | The designer's operations (see `db-mysql/ops.js`) as statements, the operations between two structures, the warnings of operations that can lose data, the migration file name |
 | `errorInfo(error)` | `{ message, code }` of a driver error: the host answers `db-client.database` with `params.dbCode` |
 
+## Engines in Rust and in JavaScript
+
+In Kelbo 3 `db-client` and the MySQL engine are compiled into the executable. An engine written in JavaScript (an installed extension, such as the PostgreSQL, SQL Server, SQLite and Oracle engines) works as before: it runs in `node-host`, and `db-client` calls its methods there; the pools, sessions and row streams it returns stay in `node-host` and are used through handles. Its errors keep their meaning: `ctx.error()` answers as it is, `DdlError` becomes `errors.ddl_<key>`, any other error is a database error (`db-client.database`, with `errorInfo`).
+
 ## Shared tools
 
 An engine doesn't have to write its SQL lexer or its schema diff: `db-client` offers both as services (`const host = ctx.require('db-client')`, so the engine's manifest declares `db-client` as a required dependency), and engines build themselves from them in their backend factory.

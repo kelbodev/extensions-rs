@@ -48,7 +48,8 @@
     }
   ],
   "backend": {
-    "module": "server.js",
+    "native": true,
+    "jsServices": "services.js",
     "routes": [
       {
         "method": "GET",
@@ -173,7 +174,8 @@
       {
         "method": "GET",
         "path": "/connections/:id/exports/:exportId",
-        "handler": "downloadExport"
+        "handler": "downloadExport",
+        "download": true
       },
       {
         "method": "POST",

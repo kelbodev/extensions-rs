@@ -1247,33 +1247,7 @@ fn join_path(parts: &[Part]) -> String {
 
 // ---- ordine di localeCompare (collazione ICU di base) ----
 
-const ASCII_ORDER: &[&str] = &[
-    " ", "_", "-", ",", ";", ":", "!", "?", ".", "'", "\"", "«", "»", "(", ")", "[", "]", "{", "}",
-    "@", "*", "/", "\\", "&", "#", "%", "`", "^", "+", "<", "=", ">", "|", "~", "$", "0", "1", "2",
-    "3", "4", "5", "6", "7", "8", "9", "aA", "bB", "cC", "dD", "eE", "fF", "gG", "hH", "iI", "jJ",
-    "kK", "lL", "mM", "nN", "oO", "pP", "qQ", "rR", "sS", "tT", "uU", "vV", "wW", "xX", "yY", "zZ",
-];
-
-fn primary(c: char) -> u32 {
-    for (i, g) in ASCII_ORDER.iter().enumerate() {
-        if g.contains(c) {
-            return i as u32;
-        }
-    }
-    1000 + c as u32
-}
-
-/// `a.localeCompare(b)`: prima le lettere senza distinzione di maiuscole (con l'ordine della
-/// punteggiatura di ICU), poi le minuscole prima delle maiuscole
-pub fn locale_compare(a: &str, b: &str) -> std::cmp::Ordering {
-    let pa: Vec<u32> = a.chars().map(primary).collect();
-    let pb: Vec<u32> = b.chars().map(primary).collect();
-    pa.cmp(&pb).then_with(|| {
-        let ta: Vec<bool> = a.chars().map(|c| c.is_ascii_uppercase()).collect();
-        let tb: Vec<bool> = b.chars().map(|c| c.is_ascii_uppercase()).collect();
-        ta.cmp(&tb)
-    })
-}
+use kelbo_ext::js::locale_compare;
 
 /// Rotte del progetto: { entry, routes, autoloaders, files }
 pub fn discover(root: &Path) -> Value {

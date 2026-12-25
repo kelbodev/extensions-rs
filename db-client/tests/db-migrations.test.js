@@ -5,63 +5,8 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const { startServer, tmpDir, makeRepo, git } = require('../../testkit');
-const mig = require('../migrations');
 
-test('numerazione: numero attuale, larghezza, file fuori formato, duplicati', () => {
-  assert.deepEqual(mig.scan([]), { files: [], ignored: [], current: 0, width: 3, duplicates: [] });
-  const s = mig.scan(['001_users_create.sql', '002_users_add_email.sql', '010_orders_create.sql', 'note.md', 'schema.sql', '7_x.sql', '010_orders_drop.sql']);
-  assert.equal(s.current, 10);
-  assert.equal(s.width, 3);
-  assert.deepEqual(s.ignored, ['schema.sql']);
-  assert.deepEqual(s.duplicates, [10]);
-  assert.equal(s.files[0].name, '001_users_create.sql');
-  assert.equal(s.files.find(f => f.name === '7_x.sql').number, 7);
-  // larghezza cresciuta oltre 999: si mantiene quella più lunga
-  assert.equal(mig.scan(['0999_a_b.sql', '1000_a_b.sql']).width, 4);
-  assert.equal(mig.pad(1, 3), '001');
-  assert.equal(mig.pad(1000, 3), '1000');
-});
-
-test('nome del file: slug di tabella e operazione', () => {
-  assert.equal(mig.fileName(12, 3, 'Ordini', 'add status'), '012_ordini_add_status.sql');
-  assert.equal(mig.fileName(1, 4, 'user-roles', 'create'), '0001_user_roles_create.sql');
-  assert.throws(() => mig.fileName(1, 3, '!!!', 'create'), mig.MigrationError);
-  assert.throws(() => mig.fileName(1, 3, 'users', ''), mig.MigrationError);
-});
-
-test('cartelle: solo dentro il repository', () => {
-  const root = tmpDir();
-  fs.mkdirSync(path.join(root, 'db/migrations'), { recursive: true });
-  fs.mkdirSync(path.join(root, 'node_modules'));
-  fs.mkdirSync(path.join(root, '.git'));
-  fs.symlinkSync(tmpDir(), path.join(root, 'fuori'));
-  for (const bad of ['..', '../x', '/etc', 'db/../..', '.git', 'db//x', 'a\\b']) assert.equal(mig.isValidDir(bad), false, bad);
-  assert.equal(mig.resolveInside(root, 'fuori'), null, 'link che esce dal repository');
-  assert.deepEqual(mig.listFolders(root, '').folders, ['db']);
-  assert.deepEqual(mig.listFolders(root, 'db').folders, ['migrations']);
-  assert.equal(mig.createFolder(root, 'db', 'seeds'), 'db/seeds');
-  assert.throws(() => mig.createFolder(root, 'db', 'seeds'), /folder_exists/);
-  assert.throws(() => mig.createFolder(root, 'db', '..'), /folder_name_invalid/);
-});
-
-test('scrittura: mai sovrascrivere, contenuto con intestazione', () => {
-  const dir = tmpDir();
-  mig.writeExclusive(dir, '001_a_create.sql', 'uno');
-  assert.throws(() => mig.writeExclusive(dir, '001_a_create.sql', 'due'), /file_exists/);
-  assert.equal(fs.readFileSync(path.join(dir, '001_a_create.sql'), 'utf8'), 'uno');
-  assert.deepEqual(fs.readdirSync(dir), ['001_a_create.sql'], 'nessun file temporaneo rimasto');
-  const content = mig.migrationContent('002_a_alter.sql', { connection: 'Locale', qualifier: '`app`', date: new Date('2026-01-02T03:04:05Z') },
-    ['ALTER TABLE `app`.`a` ADD b INT', 'CREATE INDEX i ON `app`.`a` (b)']);
-  assert.equal(content, '-- 002_a_alter.sql\n-- Kelbo · Locale · 2026-01-02T03:04:05.000Z\n\nALTER TABLE `a` ADD b INT;\n\nCREATE INDEX i ON `a` (b);\n');
-  // nome del database tolto davanti alle tabelle (anche nei riferimenti e nei rename), non nelle stringhe;
-  // con le virgolette di PostgreSQL/Oracle e le quadre di SQL Server
-  assert.equal(mig.unqualify("ALTER TABLE `app`.`o` ADD CONSTRAINT f FOREIGN KEY (c) REFERENCES `app`.`c` (id), COMMENT = 'da `app`.`o` a ''x'''", '`app`'),
-    "ALTER TABLE `o` ADD CONSTRAINT f FOREIGN KEY (c) REFERENCES `c` (id), COMMENT = 'da `app`.`o` a ''x'''");
-  assert.equal(mig.unqualify('RENAME TABLE `app`.`a` TO `app`.`b`', '`app`'), 'RENAME TABLE `a` TO `b`');
-  assert.equal(mig.unqualify('ALTER TABLE "public"."t" ADD "x" int', '"public"'), 'ALTER TABLE "t" ADD "x" int');
-  assert.equal(mig.unqualify('ALTER TABLE [dbo].[t] ADD [x] int', '[dbo]'), 'ALTER TABLE [t] ADD [x] int');
-  assert.equal(mig.unqualify('ALTER TABLE `apps`.`t`', '`app`'), 'ALTER TABLE `apps`.`t`', 'solo il nome esatto');
-});
+// numerazione, nomi, cartelle e scrittura: tests/migrations.rs
 
 let srv, repo, base;
 before(async () => {

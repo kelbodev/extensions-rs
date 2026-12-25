@@ -97,53 +97,9 @@ pub fn string(v: Option<&Value>) -> String {
     js::string_or_undefined(v)
 }
 
-/// `String(n)` di JavaScript (Number::toString): cifre più brevi, notazione esponenziale
-/// sotto 1e-6 e da 1e21 in su ("1e+21")
+/// `String(n)` di JavaScript (Number::toString)
 pub fn num_to_string(n: f64) -> String {
-    if n.is_nan() {
-        return "NaN".into();
-    }
-    if n.is_infinite() {
-        return if n > 0.0 {
-            "Infinity".into()
-        } else {
-            "-Infinity".into()
-        };
-    }
-    if n == 0.0 {
-        return "0".into();
-    }
-    let sign = if n < 0.0 { "-" } else { "" };
-    // cifre più brevi che rileggono lo stesso numero: "d.ddddde±x"
-    let e = format!("{:e}", n.abs());
-    let (mantissa, exp) = e.split_once('e').unwrap_or((&e, "0"));
-    let digits: String = mantissa.chars().filter(|c| *c != '.').collect();
-    let k = digits.len() as i64;
-    let n_exp = exp.parse::<i64>().unwrap_or(0) + 1; // posizione del punto decimale
-    let body = if k <= n_exp && n_exp <= 21 {
-        format!("{digits}{}", "0".repeat((n_exp - k) as usize))
-    } else if 0 < n_exp && n_exp <= 21 {
-        format!(
-            "{}.{}",
-            &digits[..n_exp as usize],
-            &digits[n_exp as usize..]
-        )
-    } else if -6 < n_exp && n_exp <= 0 {
-        format!("0.{}{digits}", "0".repeat((-n_exp) as usize))
-    } else {
-        let e = n_exp - 1;
-        let es = if e >= 0 {
-            format!("+{e}")
-        } else {
-            e.to_string()
-        };
-        if k == 1 {
-            format!("{digits}e{es}")
-        } else {
-            format!("{}.{}e{es}", &digits[..1], &digits[1..])
-        }
-    };
-    format!("{sign}{body}")
+    kelbo_ext::js::number_to_string(n)
 }
 
 /// Chiave che JavaScript mette per prima negli oggetti (indice di array: intero canonico < 2³²−1)

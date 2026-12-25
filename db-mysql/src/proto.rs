@@ -1090,6 +1090,24 @@ impl Conn {
         self.close();
     }
 
+    /// La connessione ferma nel pool è ancora aperta (il server non l'ha chiusa, es. wait_timeout)
+    pub fn alive(&mut self) -> bool {
+        if self.broken || self.reading.is_some() {
+            return false;
+        }
+        if self.stream.set_nonblocking(true).is_err() {
+            return false;
+        }
+        let mut b = [0u8; 1];
+        let out = match self.stream.peek(&mut b) {
+            Ok(0) => false,
+            Ok(_) => false, // dati inattesi: meglio una connessione nuova
+            Err(e) => e.kind() == std::io::ErrorKind::WouldBlock,
+        };
+        let _ = self.stream.set_nonblocking(false);
+        out
+    }
+
     pub fn is_reading(&self) -> bool {
         self.reading.is_some()
     }

@@ -8,8 +8,8 @@
   "kelbo": "^2.29",
   "devdock": "^2.29",
   "description": {
-    "it": "Motore MySQL e MariaDB per la sezione Database (driver mysql2)",
-    "en": "MySQL and MariaDB engine for the Database section (mysql2 driver)"
+    "it": "Motore MySQL e MariaDB per la sezione Database (driver nativo)",
+    "en": "MySQL and MariaDB engine for the Database section (native driver)"
   },
   "color": "#d29922",
   "icon": "database",
@@ -29,6 +29,6 @@
     }
   ],
   "backend": {
-    "module": "server.js"
+    "native": true
   }
 }

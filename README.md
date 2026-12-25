@@ -9,8 +9,8 @@ The built-in extensions of [Kelbo 3](https://github.com/kelbodev/core-rs): the o
 | `npm` | npm scripts of the projects, processes and logs (**Rust**) |
 | `git` | Status, diff, commits, branches, push of the projects' repositories (**Rust**) |
 | `env` | `.env` files of the projects (**Rust**) |
-| `db-client` | Database client: connections (also through tunnels), queries, data, migrations; hosts the engines |
-| `db-mysql` | MySQL/MariaDB engine of `db-client` |
+| `db-client` | Database client: connections (also through tunnels), queries, data, migrations; hosts the engines (**Rust**) |
+| `db-mysql` | MySQL/MariaDB engine of `db-client`, with its own client of the MySQL protocol (**Rust**) |
 | `http-client` | HTTP client: collections, environments, OAuth users, `.http` files (**Rust**) |
 | `mock-server` | Local mock HTTP servers (**Rust**) |
 
@@ -25,7 +25,11 @@ An extension rewritten in Rust is a crate in its folder (`Cargo.toml`, `src/`), 
 - core-rs depends on the crates by git at the commit in its `EXTENSIONS_SOURCE`, so the compiled code and the folders in the release come from the same commit.
 - A rewrite must answer exactly as the JavaScript it replaces: same JSON (key order included), same errors, same files written. The extension's JavaScript tests run unchanged against the Rust version; the parser and other pure code get Rust unit tests.
 
-Done: `env`, `tunnels`, `dashboard`, `mock-server`, `npm`, `git`, `http-client`.
+Done: `env`, `tunnels`, `dashboard`, `mock-server`, `npm`, `git`, `http-client`, `db-client`, `db-mysql`.
+
+- A Rust extension can still offer services to JavaScript extensions from a module of its own: `"jsServices": "services.js"` in `backend`, loaded by `node-host` (`db-client` gives the engines written in JavaScript its SQL lexer and schema diff this way).
+- A provider can be Rust or JavaScript: `Ctx::provider_object` gives the object of a Rust provider (an `Arc<dyn Any>` to downcast), `Ctx::provider_invoke` and `provider_handle` call the methods of a JavaScript one in `node-host` (results, errors, iterators and objects kept there by handle). `db-client` uses both for its engines.
+- A route with `"download": true` writes its body in pieces (`Extension::download`, `Body`), with the status and headers chosen by the handler.
 
 The extension contract is `docs/EXTENSIONS.md` of Kelbo 2; extensions that are installed rather than built in are in [kelbo-extensions](https://github.com/kelbodev/kelbo-extensions).
 
@@ -50,7 +54,9 @@ cargo build --release --no-default-features \
   --config 'patch."https://github.com/kelbodev/extensions-rs".kelbo-ext-mock-server.path="../extensions-rs/mock-server"' \
   --config 'patch."https://github.com/kelbodev/extensions-rs".kelbo-ext-npm.path="../extensions-rs/npm"' \
   --config 'patch."https://github.com/kelbodev/extensions-rs".kelbo-ext-git.path="../extensions-rs/git"' \
-  --config 'patch."https://github.com/kelbodev/extensions-rs".kelbo-ext-http-client.path="../extensions-rs/http-client"'
+  --config 'patch."https://github.com/kelbodev/extensions-rs".kelbo-ext-http-client.path="../extensions-rs/http-client"' \
+  --config 'patch."https://github.com/kelbodev/extensions-rs".kelbo-ext-db-client.path="../extensions-rs/db-client"' \
+  --config 'patch."https://github.com/kelbodev/extensions-rs".kelbo-ext-db-mysql.path="../extensions-rs/db-mysql"'
 ```
 
 `tests/i18n.test.js` checks every manifest and catalog, and that every error a Rust backend raises (`Error::new(status, "name", …)`) is in the source catalog. The MySQL tests run when `mysqld` is installed (they start a throw-away server with a temporary data folder); otherwise they are skipped.

@@ -35,6 +35,8 @@ pub struct Error {
     pub body: Option<Map<String, Value>>,
     /// campi in più nel corpo della risposta (`ctx.error(status, name, params, extra)`)
     pub extra: Map<String, Value>,
+    /// risposta che non è un errore del catalogo (`res.status(428).json({...})`): `body` così com'è
+    pub raw: bool,
 }
 
 impl Error {
@@ -50,6 +52,7 @@ impl Error {
             internal: false,
             body: None,
             extra: Map::new(),
+            raw: false,
         }
     }
 
@@ -72,10 +75,22 @@ impl Error {
             internal: true,
             body: None,
             extra: Map::new(),
+            raw: false,
         }
     }
 
     /// Errore già fatto: stato e corpo `{ error, code, params, … }` come arrivano
+    /// `res.status(status).json(body)`: una risposta qualsiasi da un gestore (conferme 428 e simili)
+    pub fn reply(status: u16, body: Value) -> Self {
+        let mut e = Error::new(status, "", Value::Null);
+        e.body = Some(match body {
+            Value::Object(m) => m,
+            _ => Map::new(),
+        });
+        e.raw = true;
+        e
+    }
+
     pub fn with_body(status: u16, body: Map<String, Value>) -> Self {
         let mut e = Error::new(status, "", Value::Null);
         e.body = Some(body);
@@ -155,12 +170,25 @@ pub struct Project {
     pub raw: Value,
 }
 
-/// Un provider di una capacità offerto da un'estensione JavaScript (`ctx.providers(capability)`)
+/// Un provider di una capacità (`ctx.providers(capability)`): di un'estensione JavaScript, o in
+/// Rust (`native`, l'oggetto con [`Ctx::provider_object`])
 #[derive(Debug, Clone, PartialEq)]
 pub struct Provider {
     pub id: String,
     pub title: Value,
     pub extension: String,
+    pub native: bool,
+}
+
+/// Il corpo di una rotta di download (`"download": true` nel manifest), scritto a pezzi come
+/// `res.write` di Express: `head` prima del primo pezzo; `write` aspetta se il client è lento
+/// (backpressure) e torna false se il client se n'è andato. La risposta finisce quando il
+/// gestore torna: con un errore prima di `head` è la solita risposta di errore, dopo la
+/// connessione si chiude (`res.destroy`).
+pub trait Body: Send + Sync {
+    fn head(&self, status: u16, headers: Vec<(String, String)>);
+    fn write(&self, chunk: &[u8]) -> bool;
+    fn closed(&self) -> bool;
 }
 
 /// Quello che succede a un processo avviato da un provider (`start(…, { onOutput, onReady, onExit })`)
@@ -245,6 +273,48 @@ pub trait Ctx: Send + Sync {
     fn vault_decrypt(&self, _bx: &Value) -> Result<String> {
         Err(Error::internal("vault non disponibile"))
     }
+    /// `ctx.vault.isRecord(v)`: il record di un vault (sezione `vault` di un file esportato)
+    fn vault_is_record(&self, _v: &Value) -> bool {
+        false
+    }
+    /// `ctx.vault.openForeign(record, password)`: il vault di un file da importare, None se la
+    /// password è sbagliata (conta come tentativo fallito). La chiave resta nel core: si usa con
+    /// [`Ctx::vault_foreign_decrypt`]
+    fn vault_open_foreign(
+        &self,
+        _record: &Value,
+        _password: Option<&Value>,
+    ) -> Result<Option<u64>> {
+        Ok(None)
+    }
+    /// `decrypt(box)` del vault aperto con [`Ctx::vault_open_foreign`]
+    fn vault_foreign_decrypt(&self, _handle: u64, _bx: &Value) -> Result<String> {
+        Err(Error::internal("vault non disponibile"))
+    }
+    /// Un provider JavaScript usato da Rust (`provider.invoke` di node-host): `request` è
+    /// `{ path, args?, handle? }`; risposta `{ ok }`, `{ error }` o `{ missing }` (NODE-HOST.md)
+    fn provider_invoke(&self, _capability: &str, _id: &str, _request: Value) -> Result<Value> {
+        Err(Error::internal("node-host non è attivo"))
+    }
+    /// Un oggetto tenuto da node-host con un handle: `op` "next" (generatori) o "drop"
+    fn provider_handle(
+        &self,
+        _capability: &str,
+        _id: &str,
+        _op: &str,
+        _handle: u64,
+    ) -> Result<Value> {
+        Err(Error::internal("node-host non è attivo"))
+    }
+    /// L'oggetto di un provider in Rust (`instance.providers[handler]`), da convertire con
+    /// `downcast_ref` nel tipo che la capacità stabilisce; None per i provider JavaScript
+    fn provider_object(
+        &self,
+        _capability: &str,
+        _id: &str,
+    ) -> Option<Arc<dyn std::any::Any + Send + Sync>> {
+        None
+    }
 }
 
 /// `ctx.vault.isBox(v)`: un valore cifrato dal vault
@@ -313,6 +383,14 @@ pub trait Extension: Send + Sync {
     /// dopo, da altri thread); un errore prima di tornare è una risposta di errore normale
     fn stream(&self, handler: &str, _req: &Request, _sse: Arc<dyn Sse>) -> Result<()> {
         Err(Error::internal(format!("gestore sconosciuto: {handler}")))
+    }
+    /// Una rotta di download (`"download": true`): il corpo va scritto in `body`
+    fn download(&self, handler: &str, _req: &Request, _body: Arc<dyn Body>) -> Result<()> {
+        Err(Error::internal(format!("gestore sconosciuto: {handler}")))
+    }
+    /// L'oggetto di un provider dichiarato nel manifest (`provides[].handler`)
+    fn provider_object(&self, _handler: &str) -> Option<Arc<dyn std::any::Any + Send + Sync>> {
+        None
     }
     /// Uno strumento MCP con i suoi argomenti (`{}` se mancano)
     fn tool(&self, handler: &str, _args: &Value) -> Result<Value> {
@@ -449,12 +527,92 @@ pub fn random_uuid() -> String {
 pub mod js {
     use super::{Map, Value};
 
+    const ASCII_ORDER: &[&str] = &[
+        " ", "_", "-", ",", ";", ":", "!", "?", ".", "'", "\"", "«", "»", "(", ")", "[", "]", "{",
+        "}", "@", "*", "/", "\\", "&", "#", "%", "`", "^", "+", "<", "=", ">", "|", "~", "$", "0",
+        "1", "2", "3", "4", "5", "6", "7", "8", "9", "aA", "bB", "cC", "dD", "eE", "fF", "gG",
+        "hH", "iI", "jJ", "kK", "lL", "mM", "nN", "oO", "pP", "qQ", "rR", "sS", "tT", "uU", "vV",
+        "wW", "xX", "yY", "zZ",
+    ];
+
+    fn primary(c: char) -> u32 {
+        for (i, g) in ASCII_ORDER.iter().enumerate() {
+            if g.contains(c) {
+                return i as u32;
+            }
+        }
+        1000 + c as u32
+    }
+
+    /// `a.localeCompare(b)`: prima le lettere senza distinzione di maiuscole (con l'ordine della
+    /// punteggiatura di ICU), poi le minuscole prima delle maiuscole
+    pub fn locale_compare(a: &str, b: &str) -> std::cmp::Ordering {
+        let pa: Vec<u32> = a.chars().map(primary).collect();
+        let pb: Vec<u32> = b.chars().map(primary).collect();
+        pa.cmp(&pb).then_with(|| {
+            let ta: Vec<bool> = a.chars().map(|c| c.is_ascii_uppercase()).collect();
+            let tb: Vec<bool> = b.chars().map(|c| c.is_ascii_uppercase()).collect();
+            ta.cmp(&tb)
+        })
+    }
+
+    /// `String(n)` di JavaScript (Number::toString): cifre più brevi, notazione esponenziale
+    /// sotto 1e-6 e da 1e21 in su ("1e+21")
+    pub fn number_to_string(n: f64) -> String {
+        if n.is_nan() {
+            return "NaN".into();
+        }
+        if n.is_infinite() {
+            return if n > 0.0 {
+                "Infinity".into()
+            } else {
+                "-Infinity".into()
+            };
+        }
+        if n == 0.0 {
+            return "0".into();
+        }
+        let sign = if n < 0.0 { "-" } else { "" };
+        // cifre più brevi che rileggono lo stesso numero: "d.ddddde±x"
+        let e = format!("{:e}", n.abs());
+        let (mantissa, exp) = e.split_once('e').unwrap_or((&e, "0"));
+        let digits: String = mantissa.chars().filter(|c| *c != '.').collect();
+        let k = digits.len() as i64;
+        let n_exp = exp.parse::<i64>().unwrap_or(0) + 1; // posizione del punto decimale
+        let body = if k <= n_exp && n_exp <= 21 {
+            format!("{digits}{}", "0".repeat((n_exp - k) as usize))
+        } else if 0 < n_exp && n_exp <= 21 {
+            format!(
+                "{}.{}",
+                &digits[..n_exp as usize],
+                &digits[n_exp as usize..]
+            )
+        } else if -6 < n_exp && n_exp <= 0 {
+            format!("0.{}{digits}", "0".repeat((-n_exp) as usize))
+        } else {
+            let e = n_exp - 1;
+            let es = if e >= 0 {
+                format!("+{e}")
+            } else {
+                e.to_string()
+            };
+            if k == 1 {
+                format!("{digits}e{es}")
+            } else {
+                format!("{}.{}e{es}", &digits[..1], &digits[1..])
+            }
+        };
+        format!("{sign}{body}")
+    }
+
     /// `String(v ?? '')`
     pub fn string(v: Option<&Value>) -> String {
         match v {
             None | Some(Value::Null) => String::new(),
             Some(Value::String(s)) => s.clone(),
             Some(Value::Bool(b)) => b.to_string(),
+            // interi come sono (anche oltre 2^53), decimali come Number#toString
+            Some(Value::Number(n)) if n.is_f64() => number_to_string(n.as_f64().unwrap_or(0.0)),
             Some(Value::Number(n)) => n.to_string(),
             Some(Value::Array(a)) => a
                 .iter()

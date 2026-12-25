@@ -21,7 +21,7 @@ test('motori disponibili: MySQL da db-mysql, con campi e dialetto', async () => 
   assert.ok(mysql.dialect.keywords.includes('SELECT'));
   assert.ok(mysql.dialect.ddl.types.includes('VARCHAR'));
   // campi di prima, per chi li legge ancora
-  assert.equal(info.driver, 'mysql2');
+  assert.equal(info.driver, 'kelbo-mysql');
   assert.deepEqual(info.ddl, mysql.dialect.ddl);
   const exts = (await srv.request('GET', '/api/core/extensions')).json;
   assert.deepEqual(exts.find(e => e.code === 'db-mysql').kinds, ['provider']);
