@@ -1,0 +1,12 @@
+[package]
+name = "kelbo-ext-process"
+version = "0.1.0"
+description = "Runs a Kelbo extension written in Rust as an executable of its own (installed extensions)"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+kelbo-ext = { path = "../api" }
+serde_json = { version = "1", features = ["preserve_order"] }

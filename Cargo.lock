@@ -578,6 +578,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "kelbo-ext-process"
+version = "0.1.0"
+dependencies = [
+ "kelbo-ext",
+ "serde_json",
+]
+
+[[package]]
 name = "kelbo-ext-tunnels"
 version = "1.0.0"
 dependencies = [

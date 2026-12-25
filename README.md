@@ -31,6 +31,10 @@ Done: `env`, `tunnels`, `dashboard`, `mock-server`, `npm`, `git`, `http-client`,
 - A provider can be Rust or JavaScript: `Ctx::provider_object` gives the object of a Rust provider (an `Arc<dyn Any>` to downcast), `Ctx::provider_invoke` and `provider_handle` call the methods of a JavaScript one in `node-host` (results, errors, iterators and objects kept there by handle). `db-client` uses both for its engines.
 - A route with `"download": true` writes its body in pieces (`Extension::download`, `Body`), with the status and headers chosen by the handler.
 
+### Installed extensions as executables
+
+An extension that is installed rather than built in (kelbo-extensions) can use the same crate code as its own executable: `runtime/` is the crate `kelbo-ext-process`, whose `run(create)` connects to Kelbo 3 (`KELBO_EXT_RPC`, `KELBO_EXT_SECRET`), gives the extension a `Ctx` that calls the core over JSON-RPC (`api/src/wire.rs`, one message per line, requests both ways) and serves the core's calls to `Extension`. The manifest says `"backend": { "executable": "<name>", "routes": [...] }` and `"kelbo": ">=3", "kelbo3": "<range>"`; the executable is `bin/<name>` (`.exe` on Windows) in the extension folder. Everything works as for a compiled-in extension except `provider_object`. `runtime/examples/demo.rs` is an example covering the whole contract, tested by `runtime/tests/process.test.js` (built with `cargo build -p kelbo-ext-process --example demo`). Protocol and lifetime: docs/ARCHITECTURE.md of core-rs.
+
 The extension contract is `docs/EXTENSIONS.md` of Kelbo 2; extensions that are installed rather than built in are in [kelbo-extensions](https://github.com/kelbodev/kelbo-extensions).
 
 ## Tests

@@ -18,6 +18,7 @@ pub use serde_json::{self, Map, Value, json};
 pub mod ports;
 pub mod process;
 pub mod system;
+pub mod wire;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;

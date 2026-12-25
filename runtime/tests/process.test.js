@@ -1,0 +1,169 @@
+// Contratto di processo (M7 di core-rs): un'estensione installata scritta in Rust, eseguibile a
+// parte (runtime/examples/demo.rs), avviata da Kelbo 3. Rotte, errori dal catalogo, risposte del
+// gestore, sezione di config con le sue regole, progetti, eventi, stream SSE, download (anche
+// interrotto), strumento MCP, servizio usato da un'estensione JavaScript, crash e riavvio.
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const cp = require('child_process');
+const fs = require('fs');
+const http = require('http');
+const path = require('path');
+const { startServer, tmpDir, manifest, writeExtension, mcpClient } = require('../../testkit');
+
+const ROOT = path.join(__dirname, '..', '..');
+const EXE = process.platform === 'win32' ? 'kelbo-demo.exe' : 'kelbo-demo';
+let srv, demoDir;
+const api = (m, p, body) => srv.request(m, `/api/ext/demo-proc${p}`, body !== undefined ? { body } : {});
+
+before(async () => {
+  cp.execFileSync('cargo', ['build', '-q', '-p', 'kelbo-ext-process', '--example', 'demo'], { cwd: ROOT, stdio: 'inherit' });
+  const built = path.join(ROOT, 'target', 'debug', 'examples', process.platform === 'win32' ? 'demo.exe' : 'demo');
+  const root = tmpDir('kelbo-proc-');
+  const r = (method, p, handler, extra = {}) => ({ method, path: p, handler, ...extra });
+  demoDir = writeExtension(root, 'demo-proc', {
+    'setting.json': manifest('demo-proc', {
+      kelbo: '>=3', kelbo3: '>=3.0.0-alpha.4',
+      config: ['demoItems'],
+      backend: {
+        executable: 'kelbo-demo',
+        routes: [
+          r('GET', '/info', 'info'), r('POST', '/echo/:id', 'echo'), r('GET', '/items/:id', 'fail'),
+          r('POST', '/confirm', 'confirm'), r('GET', '/items', 'items'), r('PUT', '/items', 'setItems'),
+          r('POST', '/emit', 'emit'), r('POST', '/crash', 'crash'), r('GET', '/projects', 'projects'),
+          r('GET', '/events', 'events', { stream: true }), r('GET', '/file', 'file', { download: true }),
+        ],
+      },
+      mcp: { tools: [{ name: 'twice', handler: 'twice', description: 'Double a number', inputSchema: { type: 'object', properties: { n: { type: 'number' } } } }] },
+    }),
+    'i18n/it.json': { 'errors.items_invalid': 'Elenco non valido', 'errors.item_missing': 'Elemento {id} mancante' },
+    'i18n/en.json': { 'errors.items_invalid': 'Invalid list', 'errors.item_missing': 'Item {id} missing' },
+  });
+  fs.mkdirSync(path.join(demoDir, 'bin'));
+  fs.copyFileSync(built, path.join(demoDir, 'bin', EXE));
+  fs.chmodSync(path.join(demoDir, 'bin', EXE), 0o755);
+  // un'estensione JavaScript che usa il servizio di quella in Rust
+  writeExtension(root, 'demo-user', {
+    'setting.json': manifest('demo-user', {
+      position: undefined, dependencies: [{ code: 'demo-proc', required: true }],
+      backend: { module: 'server.js', routes: [{ method: 'GET', path: '/twice/:n', handler: 'twice' }] },
+    }),
+    'server.js': `module.exports = ctx => ({ handlers: { async twice(req, res) { res.json({ v: await ctx.require('demo-proc').twice(Number(req.params.n)) }); } } });`,
+  });
+  const project = tmpDir('kelbo-proc-project-');
+  srv = await startServer({ projects: [{ id: 'p1', label: 'P1', path: project }] }, { install: [demoDir, path.join(root, 'demo-user')] });
+});
+after(() => srv?.stop());
+
+test('avvio: lo stato dell\'estensione e il suo ctx', async () => {
+  const ext = (await srv.request('GET', '/api/core/extensions')).json.find(e => e.code === 'demo-proc');
+  assert.equal(ext.state, 'ok', JSON.stringify(ext));
+  const r = await api('GET', '/info');
+  assert.equal(r.status, 200, r.text);
+  assert.equal(r.json.code, 'demo-proc');
+  assert.equal(r.json.dir, true, 'ctx.dir è la cartella dell\'estensione');
+  assert.equal(r.json.dataDir, true);
+  assert.equal(r.json.message, 'Elenco non valido', 'messaggi dal catalogo dell\'estensione');
+  assert.deepEqual((await api('GET', '/projects')).json, ['p1']);
+});
+
+test('rotte: parametri, errori dal catalogo, risposte del gestore', async () => {
+  let r = await api('POST', '/echo/a%20b?x=1', { y: [1, 2] });
+  assert.deepEqual(r.json, { params: { id: 'a b' }, query: { x: '1' }, body: { y: [1, 2] } });
+  r = await api('GET', '/items/7');
+  assert.equal(r.status, 404);
+  assert.deepEqual(r.json, { error: 'Elemento 7 mancante', code: 'demo-proc.item_missing', params: { id: '7' }, hint: 'x' });
+  r = await api('POST', '/confirm', {});
+  assert.equal(r.status, 428);
+  assert.deepEqual(r.json, { needsConfirmation: true, token: 't' });
+});
+
+test('config: sezione dell\'estensione validata e normalizzata dal processo', async () => {
+  assert.deepEqual((await api('GET', '/items')).json, []);
+  let r = await api('PUT', '/items', { items: ['a', 'b'] });
+  assert.equal(r.status, 200, r.text);
+  assert.deepEqual(r.json, ['a', 'b']);
+  r = await api('PUT', '/items', { items: 'no' });
+  assert.equal(r.status, 400);
+  assert.equal(r.json.code, 'demo-proc.items_invalid');
+  assert.deepEqual(JSON.parse(fs.readFileSync(srv.configPath, 'utf8')).demoItems, ['a', 'b']);
+  // import: la normalizzazione del processo (spazi tolti), poi l'unione predefinita
+  r = await srv.request('POST', '/api/core/config/import', { body: { mode: 'replace', config: { demoItems: [' c ', 'd'] } } });
+  assert.equal(r.status, 200, r.text);
+  assert.deepEqual((await api('GET', '/items')).json, ['c', 'd']);
+  r = await srv.request('POST', '/api/core/config/import', { body: { mode: 'replace', config: { demoItems: 'x' } } });
+  assert.equal(r.status, 400, r.text);
+  await api('PUT', '/items', { items: ['a', 'b'] });
+});
+
+test('eventi, stream SSE e download', async () => {
+  const seen = [];
+  const req = await new Promise(ok => {
+    const q = http.get({ host: '127.0.0.1', port: srv.port, path: '/api/core/events', headers: { Host: `127.0.0.1:${srv.port}` } }, res => {
+      res.setEncoding('utf8').on('data', d => { for (const l of d.split('\n')) if (l.startsWith('data: ')) { const ev = JSON.parse(l.slice(6)); seen.push(ev); if (ev.type === 'core:ready') ok(q); } });
+    });
+  });
+  await api('POST', '/emit', {});
+  for (let i = 0; i < 50 && !seen.some(e => e.type === 'demo-proc:ping'); i++) await new Promise(r => setTimeout(r, 50));
+  req.destroy();
+  assert.deepEqual(seen.find(e => e.type === 'demo-proc:ping')?.data, { n: 1 }, JSON.stringify(seen.map(e => e.type)));
+
+  const s = await api('GET', '/events');
+  assert.match(s.headers['content-type'], /text\/event-stream/);
+  assert.deepEqual(s.events.map(e => e.data), [{ i: 0 }, { i: 1 }, { i: 2 }]);
+  assert.match(s.text, /id: e2\n/);
+
+  const f = await api('GET', '/file');
+  assert.equal(f.status, 200);
+  assert.match(f.headers['content-disposition'], /demo\.txt/);
+  assert.equal(f.text, 'riga 0\nriga 1\nriga 2\n');
+  const broken = await new Promise(resolve => {
+    http.get({ host: '127.0.0.1', port: srv.port, path: '/api/ext/demo-proc/file?broken=1', headers: { Host: `127.0.0.1:${srv.port}` } }, res => {
+      res.on('data', () => {});
+      res.on('end', () => resolve('complete'));
+      res.on('error', () => resolve('aborted'));
+      res.on('aborted', () => resolve('aborted'));
+    }).on('error', () => resolve('aborted'));
+  });
+  assert.equal(broken, 'aborted');
+});
+
+test('strumento MCP e servizio per un\'estensione JavaScript', async () => {
+  const client = await mcpClient(srv);
+  try {
+    const r = await client.callTool({ name: 'demo_proc_twice', arguments: { n: 21 } });
+    assert.deepEqual(r.structuredContent, { value: 42 });
+  } finally {
+    await client.close();
+  }
+  const r = await srv.request('GET', '/api/ext/demo-user/twice/8');
+  assert.equal(r.status, 200, r.text);
+  assert.deepEqual(r.json, { v: 16 });
+});
+
+test('crash: le rotte rispondono 502, poi il processo riparte', async () => {
+  const before = (await api('GET', '/info')).json.pid;
+  await api('POST', '/crash', {}).catch(() => {});
+  let r, again;
+  for (let i = 0; i < 100; i++) {
+    r = await api('GET', '/info');
+    if (r.status === 200 && r.json.pid !== before) { again = r.json.pid; break; }
+    assert.ok([200, 502].includes(r.status), r.text);
+    await new Promise(res => setTimeout(res, 100));
+  }
+  assert.ok(again, 'riavviato');
+  assert.deepEqual((await api('GET', '/items')).json, ['a', 'b']);
+});
+
+test('disattivata e riattivata: il processo si ferma e riparte', async () => {
+  const pid = (await api('GET', '/info')).json.pid;
+  let r = await srv.request('POST', '/api/core/extensions-admin/demo-proc/enabled', { body: { enabled: false } });
+  assert.equal(r.status, 200, r.text);
+  const alive = p => { try { process.kill(p, 0); return true; } catch { return false; } };
+  for (let i = 0; i < 50 && alive(pid); i++) await new Promise(res => setTimeout(res, 100));
+  assert.equal(alive(pid), false, 'processo fermato');
+  r = await srv.request('POST', '/api/core/extensions-admin/demo-proc/enabled', { body: { enabled: true } });
+  assert.equal(r.status, 200, r.text);
+  r = await api('GET', '/info');
+  assert.equal(r.status, 200, r.text);
+  assert.notEqual(r.json.pid, pid);
+});
