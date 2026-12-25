@@ -468,6 +468,21 @@ test('export CSV, JSON e SQL di tabelle (con filtri) e di SELECT', MYSQL_ONLY, a
     assert.equal(r.status, 400);
     assert.equal((await api('POST', '/connections/c/exports', { format: 'xml', source: { type: 'table', db: 'app', table: 'clienti' } })).status, 400);
     assert.equal((await api('POST', '/connections/c/exports', { format: 'csv', source: { type: 'table', db: 'app', table: 'nope' } })).status, 404);
+
+    // errore del database a metà file: la risposta si interrompe, non sembra un file completo
+    // (la sottoquery dà più di una riga dalla seconda riga in poi)
+    const broken = await api('POST', '/connections/c/exports', { format: 'csv', source: { type: 'query', sql: 'SELECT id, (SELECT 1 UNION SELECT id) AS x FROM clienti ORDER BY id' } });
+    assert.equal(broken.status, 200, broken.text);
+    const outcome = await new Promise(resolve => {
+      require('http').get({ host: '127.0.0.1', port: s.port, path: `/api/ext/db-client/connections/c/exports/${broken.json.id}` }, res => {
+        let text = '';
+        res.on('data', d => text += d);
+        res.on('end', () => resolve({ complete: true, status: res.statusCode, text }));
+        res.on('error', () => resolve({ complete: false, status: res.statusCode, text }));
+        res.on('aborted', () => resolve({ complete: false, status: res.statusCode, text }));
+      }).on('error', e => resolve({ complete: false, error: e.code }));
+    });
+    assert.equal(outcome.complete, false, JSON.stringify(outcome));
   } finally {
     await s.stop();
     await mysqlDb.stop();
