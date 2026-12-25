@@ -37,6 +37,7 @@ before(async () => {
         ],
       },
       provides: [{ capability: 'demo-cap', id: 'demo', title: { it: 'Prova', en: 'Demo' }, handler: 'demo' }],
+      projectTraits: [{ id: 'demo-trait', label: { it: 'Prova', en: 'Demo' }, files: ['demo.txt'], detect: true }],
       mcp: { tools: [{ name: 'twice', handler: 'twice', description: 'Double a number', inputSchema: { type: 'object', properties: { n: { type: 'number' } } } }] },
     }),
     'i18n/it.json': { 'errors.items_invalid': 'Elenco non valido', 'errors.item_missing': 'Elemento {id} mancante' },
@@ -54,7 +55,11 @@ before(async () => {
     'server.js': `module.exports = ctx => ({ handlers: { async twice(req, res) { res.json({ v: await ctx.require('demo-proc').twice(Number(req.params.n)) }); } } });`,
   });
   const project = tmpDir('kelbo-proc-project-');
-  srv = await startServer({ projects: [{ id: 'p1', label: 'P1', path: project }] }, { install: [demoDir, path.join(root, 'demo-user')] });
+  // demo.txt c'è in p2 (tratto rilevato) e in p3 come cartella (detectTrait dice di no)
+  const p2 = tmpDir('kelbo-proc-p2-'), p3 = tmpDir('kelbo-proc-p3-');
+  fs.writeFileSync(path.join(p2, 'demo.txt'), 'x');
+  fs.mkdirSync(path.join(p3, 'demo.txt'));
+  srv = await startServer({ projects: [{ id: 'p1', label: 'P1', path: project }, { id: 'p2', label: 'P2', path: p2 }, { id: 'p3', label: 'P3', path: p3 }] }, { install: [demoDir, path.join(root, 'demo-user')] });
 });
 after(() => srv?.stop());
 
@@ -67,7 +72,15 @@ test('avvio: lo stato dell\'estensione e il suo ctx', async () => {
   assert.equal(r.json.dir, true, 'ctx.dir è la cartella dell\'estensione');
   assert.equal(r.json.dataDir, true);
   assert.equal(r.json.message, 'Elenco non valido', 'messaggi dal catalogo dell\'estensione');
-  assert.deepEqual((await api('GET', '/projects')).json, ['p1']);
+  assert.deepEqual((await api('GET', '/projects')).json, ['p1', 'p2', 'p3']);
+});
+
+test('tratto rilevato dall\'eseguibile (detectTrait)', async () => {
+  const list = (await srv.request('GET', '/api/core/projects')).json;
+  const traits = id => list.projects.find(p => p.id === id).traitsFound;
+  assert.ok(traits('p2').includes('demo-trait'), JSON.stringify(traits('p2')));
+  assert.ok(!traits('p3').includes('demo-trait'));
+  assert.ok(!traits('p1').includes('demo-trait'));
 });
 
 test('provider servito dall\'eseguibile: elenco, call, invoke con oggetti tenuti, errori', async () => {

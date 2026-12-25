@@ -216,6 +216,9 @@ fn request(rpc: &Arc<Rpc>, st: &State, method: &str, p: &Value) -> Result<Value>
         "ext.tool" => ext.tool(s(p, "handler"), &p["args"]),
         "ext.service" => ext.service(s(p, "name"), &args(p)),
         "ext.running" => Ok(json!(ext.running())),
+        "ext.detectTrait" => Ok(json!(
+            ext.detect_trait(s(p, "id"), std::path::Path::new(s(p, "dir")))
+        )),
         "ext.projectLinks" => Ok(json!(ext.project_links(&p["project"]))),
         "ext.shutdown" => {
             ext.shutdown();

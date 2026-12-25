@@ -415,6 +415,11 @@ pub trait Extension: Send + Sync {
     /// Un evento di un processo avviato con [`Ctx::provider_start`]. Arriva dal thread che legge
     /// node-host: deve tornare subito e non chiamare node-host (provider_*).
     fn provider_event(&self, _handle: u64, _event: ProviderEvent) {}
+    /// `detectTrait(id, cartella)`: l'ultima parola su un tratto del manifest con `"detect": true`
+    /// (la cartella ha già i file del tratto)
+    fn detect_trait(&self, _id: &str, _dir: &std::path::Path) -> bool {
+        false
+    }
     /// I provider dichiarati nel manifest serviti come quelli JavaScript, con le chiamate `served_*`
     /// (valori JSON): così un'estensione in un processo a parte li offre attraverso il core.
     /// Chi li usa li vede con `native: false` e li chiama con `provider_call`, `provider_invoke`,
@@ -577,7 +582,49 @@ pub mod js {
         "wW", "xX", "yY", "zZ",
     ];
 
+    /// Lettere latine accentate → (lettera base, accento): ICU le ordina con la lettera base, e
+    /// a parità di lettere senza accento prima
+    const ACCENTED: &[(&str, char)] = &[
+        ("àáâãäåāăą", 'a'),
+        ("ÀÁÂÃÄÅĀĂĄ", 'A'),
+        ("çćĉċč", 'c'),
+        ("ÇĆĈĊČ", 'C'),
+        ("ďđ", 'd'),
+        ("ĎĐ", 'D'),
+        ("èéêëēĕėęě", 'e'),
+        ("ÈÉÊËĒĔĖĘĚ", 'E'),
+        ("ĝğġģ", 'g'),
+        ("ĜĞĠĢ", 'G'),
+        ("ìíîïĩīĭįı", 'i'),
+        ("ÌÍÎÏĨĪĬĮİ", 'I'),
+        ("ñńņňŉ", 'n'),
+        ("ÑŃŅŇ", 'N'),
+        ("òóôõöøōŏő", 'o'),
+        ("ÒÓÔÕÖØŌŎŐ", 'O'),
+        ("śŝşš", 's'),
+        ("ŚŜŞŠ", 'S'),
+        ("ţťŧ", 't'),
+        ("ŢŤŦ", 'T'),
+        ("ùúûüũūŭůűų", 'u'),
+        ("ÙÚÛÜŨŪŬŮŰŲ", 'U'),
+        ("ýÿŷ", 'y'),
+        ("ÝŸŶ", 'Y'),
+        ("źżž", 'z'),
+        ("ŹŻŽ", 'Z'),
+    ];
+
+    /// (lettera base, accento: 0 se non ne ha)
+    fn base(c: char) -> (char, u32) {
+        for (group, b) in ACCENTED {
+            if let Some(i) = group.chars().position(|x| x == c) {
+                return (*b, i as u32 + 1);
+            }
+        }
+        (c, 0)
+    }
+
     fn primary(c: char) -> u32 {
+        let c = base(c).0;
         for (i, g) in ASCII_ORDER.iter().enumerate() {
             if g.contains(c) {
                 return i as u32;
@@ -586,16 +633,21 @@ pub mod js {
         1000 + c as u32
     }
 
-    /// `a.localeCompare(b)`: prima le lettere senza distinzione di maiuscole (con l'ordine della
-    /// punteggiatura di ICU), poi le minuscole prima delle maiuscole
+    /// `a.localeCompare(b)`: prima le lettere senza distinzione di maiuscole e di accenti (con
+    /// l'ordine della punteggiatura di ICU), poi senza accento prima che con, poi le minuscole
+    /// prima delle maiuscole
     pub fn locale_compare(a: &str, b: &str) -> std::cmp::Ordering {
         let pa: Vec<u32> = a.chars().map(primary).collect();
         let pb: Vec<u32> = b.chars().map(primary).collect();
-        pa.cmp(&pb).then_with(|| {
-            let ta: Vec<bool> = a.chars().map(|c| c.is_ascii_uppercase()).collect();
-            let tb: Vec<bool> = b.chars().map(|c| c.is_ascii_uppercase()).collect();
-            ta.cmp(&tb)
-        })
+        let accents = |s: &str| s.chars().map(|c| base(c).1).collect::<Vec<_>>();
+        let upper = |s: &str| {
+            s.chars()
+                .map(|c| base(c).0.is_ascii_uppercase())
+                .collect::<Vec<_>>()
+        };
+        pa.cmp(&pb)
+            .then_with(|| accents(a).cmp(&accents(b)))
+            .then_with(|| upper(a).cmp(&upper(b)))
     }
 
     /// `String(n)` di JavaScript (Number::toString): cifre più brevi, notazione esponenziale
@@ -804,6 +856,51 @@ pub mod js {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ordine_come_localecompare() {
+        let mut l = vec![
+            "é-accent.sh",
+            "e.sh",
+            "f.sh",
+            "Éa",
+            "ea",
+            "eb",
+            "Upper.sh",
+            "_under.sh",
+            "a",
+            "b",
+            "ñ",
+            "n",
+            "o",
+            "zz",
+            "Ö",
+            "oe",
+        ];
+        l.sort_by(|a, b| js::locale_compare(a, b));
+        // l'ordine di Node (ICU)
+        assert_eq!(
+            l,
+            [
+                "_under.sh",
+                "a",
+                "b",
+                "é-accent.sh",
+                "e.sh",
+                "ea",
+                "Éa",
+                "eb",
+                "f.sh",
+                "n",
+                "ñ",
+                "o",
+                "Ö",
+                "oe",
+                "Upper.sh",
+                "zz"
+            ]
+        );
+    }
 
     #[test]
     fn valori_come_in_javascript() {

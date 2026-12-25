@@ -185,6 +185,9 @@ impl Extension for Demo {
         };
         self.seen.lock().expect("seen").push(ev);
     }
+    fn detect_trait(&self, id: &str, dir: &std::path::Path) -> bool {
+        id == "demo-trait" && dir.join("demo.txt").is_file()
+    }
     fn serves_providers(&self) -> bool {
         true
     }

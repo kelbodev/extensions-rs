@@ -3,6 +3,8 @@
 Changes to the built-in extensions of Kelbo 3, with the extension's code. A release of Kelbo 3 bundles the commit recorded in its `EXTENSIONS_SOURCE`.
 
 ## [Unreleased]
+- `kelbo-ext`: `Extension::detect_trait(id, dir)`, the `detectTrait` of a JavaScript backend for project traits with `"detect": true` (served by `kelbo-ext-process` as `ext.detectTrait`; needs core-rs with the matching change). Covered by the example extension and its tests.
+- `kelbo-ext`: `js::locale_compare` sorts accented Latin letters with their base letter, as ICU does (`é` next to `e`, unaccented first), instead of after every ASCII letter.
 
 - `kelbo-ext-process`: an installed extension serves its providers to the others (tunnel transports, database engines) through the core: `Extension::serves_providers` and `served_call`, `served_invoke`, `served_handle`, `served_start`, `served_stop` (`ProviderEvents` for the events of a started process), with the same JSON shapes as the JavaScript providers. Whoever uses them sees them with `native: false` and calls them with the usual `provider_*` methods of `Ctx` (needs core-rs with the matching change). Covered by the example extension and its tests.
 - `kelbo-ext-process`: an SSE stream stays open after `Extension::stream` returns, as `ctx.sse(res)` of Kelbo 2: the extension keeps the `Sse` and writes to it later, until it calls `end()` or the client leaves (needs core-rs with the matching change). Before, the stream of an installed extension closed when the handler returned, so a long-lived stream (a terminal's output) was impossible.
