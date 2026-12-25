@@ -1,6 +1,6 @@
 # extensions-rs — notes for Claude Code
 
-The built-in extensions of Kelbo 3 (core in `kelbodev/core-rs`). Moved from Kelbo 2 (`SOURCE`); each one is rewritten in Rust in its folder (a crate compiled into Kelbo 3, interface in `api/`, see README "Extensions in Rust"). Done: `env`, `tunnels`, `dashboard`, `mock-server`, `npm`, `git`.
+The built-in extensions of Kelbo 3 (core in `kelbodev/core-rs`). Moved from Kelbo 2 (`SOURCE`); each one is rewritten in Rust in its folder (a crate compiled into Kelbo 3, interface in `api/`, see README "Extensions in Rust"). Done: `env`, `tunnels`, `dashboard`, `mock-server`, `npm`, `git`, `http-client`.
 
 - Commit messages in Italian; README, CHANGELOG and docs in English. UI text only in the catalogs (`<code>/i18n/<lang>.json`, Italian is the source and must be complete).
 - The extension contract is `docs/EXTENSIONS.md` of Kelbo 2: an extension keeps its HTTP API, its `config.json` sections and its translations, so Kelbo 2 and the frontend keep working with the same data.

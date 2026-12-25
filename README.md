@@ -11,7 +11,7 @@ The built-in extensions of [Kelbo 3](https://github.com/kelbodev/core-rs): the o
 | `env` | `.env` files of the projects (**Rust**) |
 | `db-client` | Database client: connections (also through tunnels), queries, data, migrations; hosts the engines |
 | `db-mysql` | MySQL/MariaDB engine of `db-client` |
-| `http-client` | HTTP client: collections, environments, OAuth users, `.http` files |
+| `http-client` | HTTP client: collections, environments, OAuth users, `.http` files (**Rust**) |
 | `mock-server` | Local mock HTTP servers (**Rust**) |
 
 **Status: being rewritten in Rust, one at a time.** They were moved here from Kelbo 2 (`kelbodev/kelbo`, `extensions/` at the commit in [SOURCE](SOURCE), version 2.59.0). The JavaScript ones run in Kelbo 3's `node-host`, so Node.js is still needed for them. Each one is rewritten in Rust in its folder, keeping its HTTP API, its `config.json` sections and its translations, so that the frontend and Kelbo 2 keep working with the same data. Kelbo 2 keeps its own copy and does not change.
@@ -20,12 +20,12 @@ The built-in extensions of [Kelbo 3](https://github.com/kelbodev/core-rs): the o
 
 An extension rewritten in Rust is a crate in its folder (`Cargo.toml`, `src/`), next to its manifest, frontend and translations, which stay as they are. Kelbo 3 compiles it into the executable: no `node-host`, no Node.js.
 
-- `api/` is the crate `kelbo-ext`, the interface between the core and the extensions: the trait `Extension` (route handlers by name, streaming routes, MCP tools, config sections, services, `running`, `projectLinks`, `shutdown`), `Ctx` (what the core offers: projects, messages, config, events, data folder, the services of other Rust extensions, JavaScript providers), `Error` (a name from the extension's catalog, `errors.<name>`, and its parameters, as `ctx.error()`), `Request` (path parameters, query, JSON body, headers), and what `ctx.lib` offered: `validate`, `ports`, `process` (Node-like `spawn`, process groups), `system` (`commandLine`).
+- `api/` is the crate `kelbo-ext`, the interface between the core and the extensions: the trait `Extension` (route handlers by name, streaming routes, MCP tools, config sections, services, `running`, `projectLinks`, `shutdown`, vault lock and reset), `Ctx` (what the core offers: projects, messages, config, events, data folder, extension folder, the vault, the services of other Rust extensions, JavaScript providers), `Error` (a name from the extension's catalog, `errors.<name>`, and its parameters, as `ctx.error()`), `Request` (path parameters, query, JSON body, headers), and what `ctx.lib` offered: `validate`, `ports`, `process` (Node-like `spawn`, process groups), `system` (`commandLine`).
 - The manifest declares `"backend": { "native": true, "routes": [...] }` instead of `"module"`. The core matches the routes as Express does (`/projects/:id`, decoded parameters, case-insensitive, optional trailing slash) and calls the handler with that name; every handler named in the manifest (routes and `mcp.tools`) must exist, or the extension does not start. Only a built-in extension can use the compiled code (an installed extension with the same code cannot).
 - core-rs depends on the crates by git at the commit in its `EXTENSIONS_SOURCE`, so the compiled code and the folders in the release come from the same commit.
 - A rewrite must answer exactly as the JavaScript it replaces: same JSON (key order included), same errors, same files written. The extension's JavaScript tests run unchanged against the Rust version; the parser and other pure code get Rust unit tests.
 
-Done: `env`, `tunnels`, `dashboard`, `mock-server`, `npm`, `git`.
+Done: `env`, `tunnels`, `dashboard`, `mock-server`, `npm`, `git`, `http-client`.
 
 The extension contract is `docs/EXTENSIONS.md` of Kelbo 2; extensions that are installed rather than built in are in [kelbo-extensions](https://github.com/kelbodev/kelbo-extensions).
 
@@ -49,7 +49,8 @@ cargo build --release --no-default-features \
   --config 'patch."https://github.com/kelbodev/extensions-rs".kelbo-ext-dashboard.path="../extensions-rs/dashboard"' \
   --config 'patch."https://github.com/kelbodev/extensions-rs".kelbo-ext-mock-server.path="../extensions-rs/mock-server"' \
   --config 'patch."https://github.com/kelbodev/extensions-rs".kelbo-ext-npm.path="../extensions-rs/npm"' \
-  --config 'patch."https://github.com/kelbodev/extensions-rs".kelbo-ext-git.path="../extensions-rs/git"'
+  --config 'patch."https://github.com/kelbodev/extensions-rs".kelbo-ext-git.path="../extensions-rs/git"' \
+  --config 'patch."https://github.com/kelbodev/extensions-rs".kelbo-ext-http-client.path="../extensions-rs/http-client"'
 ```
 
 `tests/i18n.test.js` checks every manifest and catalog, and that every error a Rust backend raises (`Error::new(status, "name", …)`) is in the source catalog. The MySQL tests run when `mysqld` is installed (they start a throw-away server with a temporary data folder); otherwise they are skipped.

@@ -229,6 +229,33 @@ pub trait Ctx: Send + Sync {
     fn service_call(&self, code: &str, _name: &str, _args: &[Value]) -> Result<Value> {
         Err(Error::internal(format!("estensione {code} non attiva")))
     }
+    /// `ctx.dir`: cartella dell'estensione (manifest, cataloghi)
+    fn dir(&self) -> PathBuf {
+        PathBuf::new()
+    }
+    /// `ctx.vault.state()`: "none" (da creare), "locked" o "unlocked"
+    fn vault_state(&self) -> Result<String> {
+        Ok("none".into())
+    }
+    /// `ctx.vault.encrypt(text)`: `{ iv, tag, data }`; vault bloccato o mancante: l'errore 423 del core
+    fn vault_encrypt(&self, _plaintext: &str) -> Result<Value> {
+        Err(Error::internal("vault non disponibile"))
+    }
+    /// `ctx.vault.decrypt(box)`
+    fn vault_decrypt(&self, _bx: &Value) -> Result<String> {
+        Err(Error::internal("vault non disponibile"))
+    }
+}
+
+/// `ctx.vault.isBox(v)`: un valore cifrato dal vault
+pub fn is_box(v: &Value) -> bool {
+    v.as_object().is_some_and(|m| {
+        ["iv", "tag", "data"].iter().all(|k| {
+            m.get(*k)
+                .and_then(Value::as_str)
+                .is_some_and(|s| !s.is_empty())
+        })
+    })
 }
 
 /// Regole di una sezione di config.json di un'estensione (`instance.config[key]` di Kelbo 2)
@@ -308,6 +335,13 @@ pub trait Extension: Send + Sync {
     fn provider_event(&self, _handle: u64, _event: ProviderEvent) {}
     /// L'estensione si ferma (spenta, ricaricata, Kelbo che esce)
     fn shutdown(&self) {}
+    /// Il vault si è bloccato (`vault.register({ lock })`): via i segreti tenuti in memoria
+    fn vault_lock(&self) {}
+    /// Reset del vault (`vault.register({ reset })`): le sezioni dell'estensione da scrivere
+    /// insieme, senza i valori cifrati. `cfg`: la configurazione intera
+    fn vault_reset(&self, _cfg: &Map<String, Value>) -> Result<Map<String, Value>> {
+        Ok(Map::new())
+    }
 }
 
 /// Validatori condivisi (`ctx.lib.validate` di Kelbo 2): i valori finiscono in argomenti di comandi
@@ -361,7 +395,11 @@ pub fn has_command(cmd: &str) -> bool {
 
 /// Data e ora come `new Date().toISOString()` (UTC, millisecondi)
 pub fn iso_now() -> String {
-    let ms = now_ms();
+    iso_from_ms(now_ms())
+}
+
+/// `new Date(ms).toISOString()`
+pub fn iso_from_ms(ms: i64) -> String {
     let (secs, millis) = (ms.div_euclid(1000), ms.rem_euclid(1000));
     let (days, rem) = (secs.div_euclid(86400), secs.rem_euclid(86400));
     // giorni dal 1970-01-01 → data civile (algoritmo di Howard Hinnant)

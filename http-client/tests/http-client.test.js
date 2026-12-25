@@ -9,8 +9,6 @@ const http = require('http');
 const net = require('net');
 const path = require('path');
 const { startServer, tmpDir } = require('../../testkit');
-const { discover, stripComments } = require('../discover');
-const { jwtExpiry } = require('../auth');
 const vaultLib = require('../../testkit').vaultCrypto;
 
 const freePort = () => new Promise(resolve => {
@@ -149,9 +147,9 @@ module.exports = router;
   'tests/app.test.js': "const app = require('express')();\napp.get('/only-in-tests', h);\n",
 };
 
-test('rotte Express: prefissi composti tra file, costanti, TS, factory, parti da completare', () => {
-  const root = writeProject(tmpDir(), EXPRESS_APP);
-  const r = discover(root);
+test('rotte Express: prefissi composti tra file, costanti, TS, factory, parti da completare', async () => {
+  const section = (await call('POST', '/sections', { label: 'Rotte', projectId: 'app' })).json;
+  const r = (await call('GET', `/sections/${section.id}/routes`)).json;
   assert.deepEqual(r.entry, { file: 'src/server.js', from: 'start' });
   const list = r.routes.map(x => `${x.method} ${x.path}${x.complete ? '' : ' ?'}`).sort();
   assert.deepEqual(list, [
@@ -169,19 +167,7 @@ test('rotte Express: prefissi composti tra file, costanti, TS, factory, parti da
   assert.deepEqual(r.autoloaders, ['src/auto/index.js']);
   const cache = r.routes.find(x => x.path.endsWith('/cache'));
   assert.deepEqual([cache.file, cache.line, cache.unresolved], ['src/routes/admin.js', 3, ['config.prefix']]);
-  // main di package.json, import ESM con estensione
-  const esm = writeProject(tmpDir(), {
-    'package.json': JSON.stringify({ main: 'app.mjs' }),
-    'app.mjs': "import express from 'express';\nimport * as routes from './routes.mjs';\nconst app = express();\napp.use('/v1', routes.api);\n",
-    'routes.mjs': "import { Router } from 'express';\nexport const PREFIX = '/items';\nexport const api = Router();\napi.get(PREFIX, h);\napi.post(`${PREFIX}/:id/tags`, h);\n",
-  });
-  assert.deepEqual(discover(esm).routes.map(x => `${x.method} ${x.path}`), ['GET /v1/items', 'POST /v1/items/:id/tags']);
-  assert.equal(stripComments("a // b\n'//c' /* d\ne */ f").split('\n').length, 3);
-});
-
-test('scadenza dai JWT', () => {
-  assert.equal(jwtExpiry(jwt({ exp: 2000000000 })), 2000000000 * 1000);
-  assert.equal(jwtExpiry('opaco'), null);
+  await call('DELETE', `/sections/${section.id}`);
 });
 
 let srv, project, redirectPort;
@@ -294,6 +280,17 @@ test('nessuna autorizzazione e token incollato con scadenza', async () => {
   r = await call('POST', `${userBase(manual.id)}/token`, { token: 'k2' });
   assert.deepEqual([r.status, r.json.code], [423, 'core.vault_locked']);
   await srv.request('POST', '/api/core/vault/unlock', { body: { password: 'master-password-1' } });
+});
+
+test('scadenza dai JWT', async () => {
+  // utenza con token incollato: la scadenza viene dal claim exp, nessuna per un token opaco
+  const section = (await call('POST', '/sections', { label: 'JWT' })).json;
+  const user = (await call('POST', `/sections/${section.id}/users`, { label: 'Manuale', auth: { type: 'manual' } })).json;
+  let st = (await call('POST', `/sections/${section.id}/users/${user.id}/token`, { token: jwt({ exp: 2000000000 }) })).json;
+  assert.equal(st.expiresAt, new Date(2000000000 * 1000).toISOString());
+  st = (await call('POST', `/sections/${section.id}/users/${user.id}/token`, { token: 'opaco' })).json;
+  assert.equal(st.expiresAt, null);
+  await call('DELETE', `/sections/${section.id}`);
 });
 
 test('segreti: senza master password rifiutati, poi cifrati e mai in chiaro nel config', async () => {
