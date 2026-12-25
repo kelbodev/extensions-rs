@@ -1,0 +1,9 @@
+{
+  "sidebar.title": "Swagger Preview",
+  "sidebar.load": "Load YAML file",
+  "empty": "Load a .yml, .yaml or .json file to see the Swagger preview",
+  "error.load": "Loading error: {error}",
+  "error.script": "unable to load {url}",
+  "preview.label": "OpenAPI preview",
+  "preview.loading": "Loading Swagger UI…"
+}

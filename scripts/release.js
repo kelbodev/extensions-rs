@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Rilascio di un'estensione installabile (installable/<codice>): versione nel manifest e nel crate,
-// Cargo.lock, sezione [Unreleased] del CHANGELOG che diventa la versione, commit e tag
+// Rilascio di un'estensione installabile (installable/<codice>): versione nel manifest (e nel
+// package.json, o nel crate e in Cargo.lock), sezione [Unreleased] del CHANGELOG che diventa la versione, commit e tag
 // "<codice>@<versione>" (il push del tag fa costruire gli eseguibili, workflow Release), catalogo
 // rigenerato. La pubblicazione resta un comando esplicito (git push).
 //   npm run release <codice> <patch|minor|major> [--push]
@@ -38,13 +38,18 @@ fs.writeFileSync(changelogFile, changelog.replace('## [Unreleased]\n', `## [Unre
 
 // versione con lo stesso formato del file (rientro di 2 spazi)
 fs.writeFileSync(settingFile, fs.readFileSync(settingFile, 'utf8').replace(/("version"\s*:\s*")[^"]+(")/, `$1${version}$2`));
-// versione del crate e Cargo.lock (la release del tag compila con --locked)
+const pkgFile = path.join(dir, 'package.json');
+if (fs.existsSync(pkgFile)) fs.writeFileSync(pkgFile, fs.readFileSync(pkgFile, 'utf8').replace(/("version"\s*:\s*")[^"]+(")/, `$1${version}$2`));
+// estensione in Rust: versione del crate e Cargo.lock (la release del tag compila con --locked)
 const cargoFile = path.join(dir, 'Cargo.toml');
-fs.writeFileSync(cargoFile, fs.readFileSync(cargoFile, 'utf8').replace(/^(version\s*=\s*")[^"]+(")/m, `$1${version}$2`));
-execFileSync('cargo', ['update', '--workspace', '--offline'], { cwd: ROOT, stdio: 'inherit' });
+const rust = fs.existsSync(cargoFile);
+if (rust) {
+  fs.writeFileSync(cargoFile, fs.readFileSync(cargoFile, 'utf8').replace(/^(version\s*=\s*")[^"]+(")/m, `$1${version}$2`));
+  execFileSync('cargo', ['update', '--workspace', '--offline'], { cwd: ROOT, stdio: 'inherit' });
+}
 
 execFileSync(process.execPath, [path.join(__dirname, 'catalog.js')], { cwd: ROOT, stdio: 'inherit' });
-git('add', '-A', path.join('installable', code), 'Cargo.lock', 'index.json');
+git('add', '-A', path.join('installable', code), 'index.json', ...(rust ? ['Cargo.lock'] : []));
 git('commit', '-m', `${code} ${version}`);
 git('tag', '-a', tag, '-m', `${code} ${version}`);
 console.log(`Creato il tag ${tag}`);

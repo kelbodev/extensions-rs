@@ -1,0 +1,6 @@
+/* anteprima OpenAPI nell'editor: Swagger UI è chiaro, su fondo bianco */
+.swagger-preview{background:#fff;color:#3b4151}
+.swagger-preview .swagger-ui .wrapper{padding:0 16px}
+.swagger-preview .swagger-ui .info{margin:16px 0}
+.swagger-preview-msg{padding:16px;color:#6b7280}
+.swagger-preview .swagger-error{padding:16px;color:#b91c1c}

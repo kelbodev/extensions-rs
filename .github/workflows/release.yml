@@ -1,8 +1,8 @@
 name: Release
 
-# Tag "<codice>@<versione>" di un'estensione installabile (installable/<codice>): l'eseguibile per
-# ogni target, allegato alla release del tag con SHA256SUMS; Kelbo 3 lo scarica installando quella
-# versione.
+# Tag "<codice>@<versione>" di un'estensione installabile (installable/<codice>) in Rust: l'eseguibile
+# per ogni target, allegato alla release del tag con SHA256SUMS; Kelbo 3 lo scarica installando
+# quella versione. I tag delle estensioni JavaScript non hanno bisogno di release.
 on:
   push:
     tags: ['*@*']
@@ -14,6 +14,7 @@ jobs:
   meta:
     runs-on: ubuntu-latest
     outputs:
+      rust: ${{ steps.m.outputs.rust }}
       name: ${{ steps.m.outputs.name }}
     steps:
       - uses: actions/checkout@v4
@@ -21,13 +22,19 @@ jobs:
         run: |
           code=${GITHUB_REF_NAME%@*}
           case "$code" in *[!a-z0-9-]*|'') echo "codice non valido: $code"; exit 1;; esac
-          test -f "installable/$code/Cargo.toml" || { echo "estensione non trovata: installable/$code"; exit 1; }
-          name=$(node -p "require('./installable/$code/setting.json').backend.executable")
-          case "$name" in *[!A-Za-z0-9._-]*|''|.*) echo "eseguibile non valido: $name"; exit 1;; esac
-          echo "name=$name" >> "$GITHUB_OUTPUT"
+          test -f "installable/$code/setting.json" || { echo "estensione non trovata: installable/$code"; exit 1; }
+          if [ -f "installable/$code/Cargo.toml" ]; then
+            name=$(node -p "require('./installable/$code/setting.json').backend.executable")
+            case "$name" in *[!A-Za-z0-9._-]*|''|.*) echo "eseguibile non valido: $name"; exit 1;; esac
+            echo "rust=true" >> "$GITHUB_OUTPUT"
+            echo "name=$name" >> "$GITHUB_OUTPUT"
+          else
+            echo "rust=false" >> "$GITHUB_OUTPUT"
+          fi
 
   build:
     needs: meta
+    if: needs.meta.outputs.rust == 'true'
     strategy:
       fail-fast: false
       matrix:

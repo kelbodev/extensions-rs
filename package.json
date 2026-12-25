@@ -3,19 +3,32 @@
   "private": true,
   "description": "Extensions of Kelbo 3 in Rust: the built-in ones, compiled into Kelbo 3, and the installable ones (installable/), executables of their own",
   "license": "Apache-2.0",
+  "workspaces": [
+    "installable/db-oracle",
+    "installable/docker",
+    "installable/lsp-angular",
+    "installable/lsp-php",
+    "installable/lsp-typescript"
+  ],
   "scripts": {
     "test": "node --test",
     "release": "node scripts/release.js",
-    "catalog": "node scripts/catalog.js"
+    "catalog": "node scripts/catalog.js",
+    "vendor:codemirror": "node scripts/codemirror/build.js"
   },
   "engines": {
     "node": ">=18"
   },
   "devDependencies": {
+    "@angular/common": "22.3.4",
+    "@angular/core": "22.3.4",
     "express": "^4.18.2",
     "kelbo": "github:kelbodev/kelbo#83adac20a30185c61ed09d1d8bb820121c95cc81",
     "mongodb-memory-server": "^11.6.0",
     "mysql2": "^3.11.0",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "rxjs": "7.8.2",
+    "typescript": "5.9.3",
+    "typescript-7": "npm:typescript@7.1.2"
   }
 }

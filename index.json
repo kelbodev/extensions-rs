@@ -22,6 +22,25 @@
       "path": "installable/angular-cli"
     },
     {
+      "code": "calculator",
+      "name": {
+        "it": "Calcolatrice",
+        "en": "Calculator"
+      },
+      "description": {
+        "it": "Calcolatrice in una finestra mobile che non blocca la pagina, da aprire al volo dalla barra di destra, dall'intestazione degli output e dalla barra del database; i numeri degli output, delle risposte HTTP e delle celle si mandano alla calcolatrice con un clic. Espressioni con parentesi, potenze, funzioni, esadecimale e binario, cronologia",
+        "en": "Calculator in a floating window that does not block the page, opened on the fly from the right bar, the header of the outputs and the database toolbar; numbers in the outputs, the HTTP responses and the cells go to the calculator with a click. Expressions with parentheses, powers, functions, hex and binary, history"
+      },
+      "icon": "calculator",
+      "version": "1.1.0",
+      "kelbo": "^2.54",
+      "kinds": [
+        "addon"
+      ],
+      "repo": "https://github.com/kelbodev/extensions-rs.git",
+      "path": "installable/calculator"
+    },
+    {
       "code": "color-picker",
       "name": {
         "it": "Color picker",
@@ -86,6 +105,25 @@
       "path": "installable/db-mssql"
     },
     {
+      "code": "db-oracle",
+      "name": {
+        "it": "Oracle",
+        "en": "Oracle"
+      },
+      "description": {
+        "it": "Motore Oracle Database per la sezione Database: schemi, query, blocchi PL/SQL, dati, designer delle tabelle e migration (driver oracledb in modalità Thin, senza Instant Client)",
+        "en": "Oracle Database engine for the Database section: schemas, queries, PL/SQL blocks, data, table designer and migrations (oracledb driver in Thin mode, no Instant Client)"
+      },
+      "icon": "database",
+      "version": "1.0.0",
+      "kelbo": "^2.30",
+      "kinds": [
+        "provider"
+      ],
+      "repo": "https://github.com/kelbodev/extensions-rs.git",
+      "path": "installable/db-oracle"
+    },
+    {
       "code": "db-postgres",
       "name": {
         "it": "PostgreSQL",
@@ -124,6 +162,26 @@
       ],
       "repo": "https://github.com/kelbodev/extensions-rs.git",
       "path": "installable/db-sqlite"
+    },
+    {
+      "code": "docker",
+      "name": {
+        "it": "Docker",
+        "en": "Docker"
+      },
+      "description": {
+        "it": "Container e progetti Docker Compose in diretta, con comandi, log e statistiche; analisi dei file compose (porte occupate, dipendenze, volumi, variabili) con correzioni, grafo dei servizi e costruzione visuale; tunnel verso le porte dei container e connessioni ai database nei container",
+        "en": "Docker containers and Compose projects live, with commands, logs and stats; analysis of compose files (ports in use, dependencies, volumes, variables) with fixes, a graph of the services and visual building; tunnels to container ports and connections to the databases in containers"
+      },
+      "icon": "container",
+      "version": "1.0.0",
+      "kelbo": "^2.36",
+      "kinds": [
+        "component",
+        "provider"
+      ],
+      "repo": "https://github.com/kelbodev/extensions-rs.git",
+      "path": "installable/docker"
     },
     {
       "code": "editor",
@@ -171,6 +229,63 @@
       ],
       "repo": "https://github.com/kelbodev/extensions-rs.git",
       "path": "installable/kubectl"
+    },
+    {
+      "code": "lsp-angular",
+      "name": {
+        "it": "Angular per l'editor",
+        "en": "Angular for the editor"
+      },
+      "description": {
+        "it": "Language service di Angular per l'Editor, nei template (.html dei componenti e template inline): errori dei template mentre scrivi, completamento di proprietà, input, output, pipe e blocchi @if/@for, tipo al passaggio del mouse, vai alla definizione dal template al componente, riferimenti e rinomina che comprendono i template",
+        "en": "Angular language service for the Editor, in the templates (component .html files and inline templates): template errors while you type, completion of properties, inputs, outputs, pipes and @if/@for blocks, type on hover, go to definition from the template to the component, references and rename that include the templates"
+      },
+      "icon": "triangle",
+      "version": "1.0.0",
+      "kelbo": "^2.31",
+      "kinds": [
+        "provider"
+      ],
+      "repo": "https://github.com/kelbodev/extensions-rs.git",
+      "path": "installable/lsp-angular"
+    },
+    {
+      "code": "lsp-php",
+      "name": {
+        "it": "PHP per l'editor",
+        "en": "PHP for the editor"
+      },
+      "description": {
+        "it": "Language server PHP per l'Editor (Intelephense): completamento, tipo e documentazione al passaggio del mouse, firma delle funzioni, vai alla definizione, riferimenti, struttura del file ed errori mentre scrivi; con CodeIgniter 3 e 4 conosce anche modelli, librerie, servizi e configurazioni caricati a runtime",
+        "en": "PHP language server for the Editor (Intelephense): completion, type and documentation on hover, function signatures, go to definition, references, file outline and errors while you type; with CodeIgniter 3 and 4 it also knows the models, libraries, services and configurations loaded at runtime"
+      },
+      "icon": "file-code",
+      "version": "1.0.0",
+      "kelbo": "^2.31",
+      "kinds": [
+        "provider"
+      ],
+      "repo": "https://github.com/kelbodev/extensions-rs.git",
+      "path": "installable/lsp-php"
+    },
+    {
+      "code": "lsp-typescript",
+      "name": {
+        "it": "TypeScript per l'editor",
+        "en": "TypeScript for the editor"
+      },
+      "description": {
+        "it": "Language server TypeScript e JavaScript per l'Editor, con il TypeScript del progetto: completamento dei membri e degli import, tipo e documentazione al passaggio del mouse, firma delle funzioni, vai alla definizione, riferimenti, rinomina ed errori di tipo mentre scrivi",
+        "en": "TypeScript and JavaScript language server for the Editor, with the project's TypeScript: completion of members and imports, type and documentation on hover, function signatures, go to definition, references, rename and type errors while you type"
+      },
+      "icon": "braces",
+      "version": "1.1.0",
+      "kelbo": "^2.31",
+      "kinds": [
+        "provider"
+      ],
+      "repo": "https://github.com/kelbodev/extensions-rs.git",
+      "path": "installable/lsp-typescript"
     },
     {
       "code": "mongo-client",
@@ -290,6 +405,28 @@
       "path": "installable/script"
     },
     {
+      "code": "swagger",
+      "name": "Swagger",
+      "description": {
+        "it": "Anteprima di specifiche OpenAPI (.yaml/.json) caricate dal disco",
+        "en": "Preview of OpenAPI specifications (.yaml/.json) loaded from disk"
+      },
+      "icon": "file-code",
+      "version": "1.2.0",
+      "kelbo": "^2.25",
+      "kinds": [
+        "component",
+        "addon"
+      ],
+      "repo": "https://github.com/kelbodev/extensions-rs.git",
+      "path": "installable/swagger",
+      "addon": {
+        "host": "editor",
+        "version": ">=2.15",
+        "optional": true
+      }
+    },
+    {
       "code": "terminal",
       "name": {
         "it": "Terminale",
@@ -321,6 +458,44 @@
           "optional": true
         }
       ]
+    },
+    {
+      "code": "theme-dim",
+      "name": {
+        "it": "Tema scuro attenuato",
+        "en": "Dim theme"
+      },
+      "description": {
+        "it": "Kelbo Dim: un tema scuro più morbido, grigio ardesia invece del quasi nero, con colori meno saturi; si sceglie dal pulsante del tema nell'header",
+        "en": "Kelbo Dim: a softer dark theme, slate grey instead of near-black, with less saturated colors; pick it from the theme button in the header"
+      },
+      "icon": "moon",
+      "version": "1.0.0",
+      "kelbo": "^2.26",
+      "kinds": [
+        "theme"
+      ],
+      "repo": "https://github.com/kelbodev/extensions-rs.git",
+      "path": "installable/theme-dim"
+    },
+    {
+      "code": "theme-light",
+      "name": {
+        "it": "Tema chiaro",
+        "en": "Light theme"
+      },
+      "description": {
+        "it": "Kelbo Light: sfondo chiaro e testo scuro per tutta l'interfaccia, estensioni comprese; si sceglie dal pulsante del tema nell'header",
+        "en": "Kelbo Light: light background and dark text across the whole interface, extensions included; pick it from the theme button in the header"
+      },
+      "icon": "sun",
+      "version": "1.0.0",
+      "kelbo": "^2.26",
+      "kinds": [
+        "theme"
+      ],
+      "repo": "https://github.com/kelbodev/extensions-rs.git",
+      "path": "installable/theme-light"
     },
     {
       "code": "toolbox",

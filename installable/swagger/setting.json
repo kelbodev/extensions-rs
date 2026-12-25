@@ -1,0 +1,31 @@
+{
+  "name": "Swagger",
+  "code": "swagger",
+  "version": "1.2.0",
+  "kelbo": "^2.25",
+  "devdock": "^2.25",
+  "description": {
+    "it": "Anteprima di specifiche OpenAPI (.yaml/.json) caricate dal disco",
+    "en": "Preview of OpenAPI specifications (.yaml/.json) loaded from disk"
+  },
+  "color": "#e8b84b",
+  "icon": "file-code",
+  "position": "tab",
+  "order": 40,
+  "frontend": {
+    "html": "view.html",
+    "sidebar": "sidebar.html",
+    "js": "view.js",
+    "css": "style.css"
+  },
+  "addon": {
+    "host": "editor",
+    "version": ">=2.15",
+    "js": "addon.js",
+    "css": "addon.css",
+    "points": [
+      "preview"
+    ],
+    "optional": true
+  }
+}

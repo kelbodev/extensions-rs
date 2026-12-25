@@ -1,0 +1,33 @@
+{
+  "name": {
+    "it": "TypeScript per l'editor",
+    "en": "TypeScript for the editor"
+  },
+  "code": "lsp-typescript",
+  "version": "1.1.0",
+  "kelbo": "^2.31",
+  "devdock": "^2.31",
+  "description": {
+    "it": "Language server TypeScript e JavaScript per l'Editor, con il TypeScript del progetto: completamento dei membri e degli import, tipo e documentazione al passaggio del mouse, firma delle funzioni, vai alla definizione, riferimenti, rinomina ed errori di tipo mentre scrivi",
+    "en": "TypeScript and JavaScript language server for the Editor, with the project's TypeScript: completion of members and imports, type and documentation on hover, function signatures, go to definition, references, rename and type errors while you type"
+  },
+  "color": "#3178c6",
+  "icon": "braces",
+  "dependencies": [
+    {
+      "code": "editor",
+      "required": true
+    }
+  ],
+  "provides": [
+    {
+      "capability": "language-server",
+      "id": "typescript",
+      "title": "TypeScript",
+      "handler": "typescript"
+    }
+  ],
+  "backend": {
+    "module": "server.js"
+  }
+}

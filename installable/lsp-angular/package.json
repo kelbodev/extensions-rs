@@ -1,0 +1,13 @@
+{
+  "name": "kelbo-ext-lsp-angular",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Kelbo: language service di Angular dell'Editor (@angular/language-server), per i template",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.22"
+  },
+  "dependencies": {
+    "@angular/language-server": "22.3.4"
+  }
+}

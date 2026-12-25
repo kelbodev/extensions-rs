@@ -1,0 +1,5 @@
+{
+  "errors.no_angular": "Angular non è installato nel progetto (node_modules/@angular/core): esegui npm install per avere errori e completamento nei template",
+  "errors.old_angular": "Angular {version} del progetto è troppo vecchio per il language service (serve Angular 14 o successivo)",
+  "errors.old_node": "Il language service di Angular richiede Node 22.22, 24.15 o successivo (Kelbo gira con Node {version})"
+}

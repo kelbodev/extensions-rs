@@ -1,0 +1,5 @@
+{
+  "errors.no_typescript": "TypeScript non è installato nel progetto (node_modules/typescript): installalo per avere tipi, completamento e definizioni",
+  "errors.no_tsc": "TypeScript {version} del progetto non ha il comando tsc",
+  "errors.no_tsserver": "TypeScript {version} del progetto non ha lib/tsserver.js"
+}

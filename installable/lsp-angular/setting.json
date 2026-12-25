@@ -1,0 +1,33 @@
+{
+  "name": {
+    "it": "Angular per l'editor",
+    "en": "Angular for the editor"
+  },
+  "code": "lsp-angular",
+  "version": "1.0.0",
+  "kelbo": "^2.31",
+  "devdock": "^2.31",
+  "description": {
+    "it": "Language service di Angular per l'Editor, nei template (.html dei componenti e template inline): errori dei template mentre scrivi, completamento di proprietà, input, output, pipe e blocchi @if/@for, tipo al passaggio del mouse, vai alla definizione dal template al componente, riferimenti e rinomina che comprendono i template",
+    "en": "Angular language service for the Editor, in the templates (component .html files and inline templates): template errors while you type, completion of properties, inputs, outputs, pipes and @if/@for blocks, type on hover, go to definition from the template to the component, references and rename that include the templates"
+  },
+  "color": "#dd0031",
+  "icon": "triangle",
+  "dependencies": [
+    {
+      "code": "editor",
+      "required": true
+    }
+  ],
+  "provides": [
+    {
+      "capability": "language-server",
+      "id": "angular",
+      "title": "Angular",
+      "handler": "angular"
+    }
+  ],
+  "backend": {
+    "module": "server.js"
+  }
+}
