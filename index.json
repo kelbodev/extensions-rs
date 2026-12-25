@@ -1,0 +1,359 @@
+{
+  "name": "Kelbo 3 official extensions",
+  "extensions": [
+    {
+      "code": "angular-cli",
+      "name": {
+        "it": "Angular CLI",
+        "en": "Angular CLI"
+      },
+      "description": {
+        "it": "Generatori della Angular CLI dei workspace Angular (component, service, guard… e quelli di Material, NgRx) con un form dalle loro opzioni e l'anteprima dei file prima di scriverli; ng add e ng update",
+        "en": "Angular CLI generators of the Angular workspaces (component, service, guard… and those of Material, NgRx) with a form from their options and a preview of the files before they are written; ng add and ng update"
+      },
+      "icon": "shield-plus",
+      "version": "2.0.0",
+      "kelbo": ">=3",
+      "kelbo3": ">=3.0.0-alpha.5",
+      "kinds": [
+        "component"
+      ],
+      "repo": "https://github.com/kelbodev/extensions-rs.git",
+      "path": "installable/angular-cli"
+    },
+    {
+      "code": "color-picker",
+      "name": {
+        "it": "Color picker",
+        "en": "Color picker"
+      },
+      "description": {
+        "it": "Selettore di colori con contagocce, formati HEX/RGB/HSL/OKLCH da copiare, contrasto WCAG, sfumature 50–950 e armonie, palette salvate e i colori usati nei file di un progetto",
+        "en": "Color picker with an eyedropper, HEX/RGB/HSL/OKLCH formats to copy, WCAG contrast, 50–950 shades and harmonies, saved palettes and the colors used in a project's files"
+      },
+      "icon": "pipette",
+      "version": "2.0.0",
+      "kelbo": ">=3",
+      "kelbo3": ">=3.0.0-alpha.5",
+      "kinds": [
+        "component"
+      ],
+      "repo": "https://github.com/kelbodev/extensions-rs.git",
+      "path": "installable/color-picker"
+    },
+    {
+      "code": "db-diagram",
+      "name": {
+        "it": "Diagramma ER",
+        "en": "ER diagram"
+      },
+      "description": {
+        "it": "Add-on della sezione Database: diagramma entità-relazione di un database (tabelle, chiavi, relazioni) con layout automatico, tabelle trascinabili e export in PDF, SVG e PNG",
+        "en": "Add-on of the Database section: entity-relationship diagram of a database (tables, keys, relations) with automatic layout, draggable tables and export to PDF, SVG and PNG"
+      },
+      "icon": "network",
+      "version": "2.0.0",
+      "kelbo": ">=3",
+      "kelbo3": ">=3.0.0-alpha.5",
+      "kinds": [
+        "addon"
+      ],
+      "repo": "https://github.com/kelbodev/extensions-rs.git",
+      "path": "installable/db-diagram",
+      "addon": {
+        "host": "db-client",
+        "version": ">=1.1"
+      }
+    },
+    {
+      "code": "db-mssql",
+      "name": {
+        "it": "SQL Server",
+        "en": "SQL Server"
+      },
+      "description": {
+        "it": "Motore Microsoft SQL Server per la sezione Database: schemi, query, dati, designer delle tabelle e migration (client SQL Server incluso, senza Node.js; autenticazione SQL)",
+        "en": "Microsoft SQL Server engine for the Database section: schemas, queries, data, table designer and migrations (SQL Server client built in, no Node.js; SQL authentication)"
+      },
+      "icon": "database",
+      "version": "2.0.0",
+      "kelbo": ">=3",
+      "kelbo3": ">=3.0.0-alpha.5",
+      "kinds": [
+        "provider"
+      ],
+      "repo": "https://github.com/kelbodev/extensions-rs.git",
+      "path": "installable/db-mssql"
+    },
+    {
+      "code": "db-postgres",
+      "name": {
+        "it": "PostgreSQL",
+        "en": "PostgreSQL"
+      },
+      "description": {
+        "it": "Motore PostgreSQL per la sezione Database: schemi, query, dati, designer delle tabelle e migration (client PostgreSQL incluso, senza Node.js)",
+        "en": "PostgreSQL engine for the Database section: schemas, queries, data, table designer and migrations (PostgreSQL client built in, no Node.js)"
+      },
+      "icon": "database",
+      "version": "2.0.0",
+      "kelbo": ">=3",
+      "kelbo3": ">=3.0.0-alpha.5",
+      "kinds": [
+        "provider"
+      ],
+      "repo": "https://github.com/kelbodev/extensions-rs.git",
+      "path": "installable/db-postgres"
+    },
+    {
+      "code": "db-sqlite",
+      "name": {
+        "it": "SQLite",
+        "en": "SQLite"
+      },
+      "description": {
+        "it": "Motore SQLite per la sezione Database: file .sqlite/.db del progetto, query, dati, designer delle tabelle (con la ricostruzione dove serve) e migration (SQLite incluso, senza Node.js)",
+        "en": "SQLite engine for the Database section: .sqlite/.db files of the project, queries, data, table designer (rebuilding the table where needed) and migrations (SQLite built in, no Node.js)"
+      },
+      "icon": "database",
+      "version": "2.0.0",
+      "kelbo": ">=3",
+      "kelbo3": ">=3.0.0-alpha.5",
+      "kinds": [
+        "provider"
+      ],
+      "repo": "https://github.com/kelbodev/extensions-rs.git",
+      "path": "installable/db-sqlite"
+    },
+    {
+      "code": "editor",
+      "name": {
+        "it": "Editor",
+        "en": "Editor"
+      },
+      "description": {
+        "it": "Editor di testo per i file dei progetti: cartelle e file nella sidebar, più file aperti in schede, basato su CodeMirror 6: sintassi colorata (JavaScript, TypeScript, PHP, HTML, CSS, JSON, YAML, Markdown, SQL, shell e altri), cursori multipli, ripiegamento, completamento, annulla per scheda, problemi dell'ESLint del progetto, salvataggio con Ctrl/⌘+S e avviso se il file è cambiato sul disco",
+        "en": "Text editor for the files of the projects: folders and files in the sidebar, several open files in tabs, built on CodeMirror 6: syntax highlighting (JavaScript, TypeScript, PHP, HTML, CSS, JSON, YAML, Markdown, SQL, shell and more), multiple cursors, folding, completion, undo per tab, problems from the project's ESLint, saving with Ctrl/⌘+S and a warning when the file changed on disk"
+      },
+      "icon": "file-code",
+      "version": "3.0.0",
+      "kelbo": ">=3",
+      "kelbo3": ">=3.0.0-alpha.5",
+      "kinds": [
+        "component",
+        "addon"
+      ],
+      "repo": "https://github.com/kelbodev/extensions-rs.git",
+      "path": "installable/editor",
+      "addon": {
+        "host": "http-client",
+        "version": ">=1.6",
+        "optional": true
+      }
+    },
+    {
+      "code": "kubectl",
+      "name": {
+        "it": "Kubernetes",
+        "en": "Kubernetes"
+      },
+      "description": {
+        "it": "Pod dei cluster Kubernetes con kubectl: stato in diretta, describe, log, riavvii e scale con conferma, context protetti, e il port-forward come tunnel della sezione Tunnel",
+        "en": "Pods of Kubernetes clusters with kubectl: live status, describe, logs, restarts and scale with confirmation, protected contexts, and port-forward as a tunnel of the Tunnels section"
+      },
+      "icon": "ship-wheel",
+      "version": "2.0.0",
+      "kelbo": ">=3",
+      "kelbo3": ">=3.0.0-alpha.5",
+      "kinds": [
+        "component",
+        "provider"
+      ],
+      "repo": "https://github.com/kelbodev/extensions-rs.git",
+      "path": "installable/kubectl"
+    },
+    {
+      "code": "mongo-client",
+      "name": {
+        "it": "MongoDB",
+        "en": "MongoDB"
+      },
+      "description": {
+        "it": "Client MongoDB: connessioni con password nel vault, editor mongosh, documenti in JSON o tabella, modifiche sempre confermate, collezioni e indici, export JSON/CSV/script",
+        "en": "MongoDB client: connections with passwords in the vault, mongosh editor, documents as JSON or table, changes always confirmed, collections and indexes, JSON/CSV/script export"
+      },
+      "icon": "leaf",
+      "version": "2.0.0",
+      "kelbo": ">=3",
+      "kelbo3": ">=3.0.0-alpha.5",
+      "kinds": [
+        "component"
+      ],
+      "repo": "https://github.com/kelbodev/extensions-rs.git",
+      "path": "installable/mongo-client"
+    },
+    {
+      "code": "monitor",
+      "name": {
+        "it": "Monitor",
+        "en": "Monitor"
+      },
+      "description": {
+        "it": "Output di più script npm e dell'estensione Script affiancati (1, 2, 3 colonne o 2×2), con riavvio, arresto e nuovo avvio; layout salvati con i loro script",
+        "en": "Output of several npm scripts and scripts of the Scripts extension side by side (1, 2, 3 columns or 2×2), with restart, stop and run again; saved layouts with their scripts"
+      },
+      "icon": "columns-3",
+      "version": "2.0.0",
+      "kelbo": ">=3",
+      "kelbo3": ">=3.0.0-alpha.5",
+      "kinds": [
+        "component"
+      ],
+      "repo": "https://github.com/kelbodev/extensions-rs.git",
+      "path": "installable/monitor"
+    },
+    {
+      "code": "notes",
+      "name": {
+        "it": "Note",
+        "en": "Notes"
+      },
+      "description": {
+        "it": "To-do e note per progetto: liste di frasi da spuntare e note tipo post-it, cifrate con la master password",
+        "en": "To-dos and notes per project: lists of items to check and sticky notes, encrypted with the master password"
+      },
+      "icon": "notebook-pen",
+      "version": "2.0.0",
+      "kelbo": ">=3",
+      "kelbo3": ">=3.0.0-alpha.5",
+      "kinds": [
+        "component"
+      ],
+      "repo": "https://github.com/kelbodev/extensions-rs.git",
+      "path": "installable/notes"
+    },
+    {
+      "code": "pm2",
+      "name": "PM2",
+      "description": {
+        "it": "Processi PM2: lista, start/stop/restart/delete e log in streaming",
+        "en": "PM2 processes: list, start/stop/restart/delete and streaming logs"
+      },
+      "icon": "server-cog",
+      "version": "2.0.0",
+      "kelbo": ">=3",
+      "kelbo3": ">=3.0.0-alpha.5",
+      "kinds": [
+        "component"
+      ],
+      "repo": "https://github.com/kelbodev/extensions-rs.git",
+      "path": "installable/pm2"
+    },
+    {
+      "code": "ports",
+      "name": {
+        "it": "Porte",
+        "en": "Ports"
+      },
+      "description": {
+        "it": "Porte TCP in ascolto con il processo che le usa, collegate a script npm, PM2 e tunnel; arresto del processo che occupa una porta",
+        "en": "Listening TCP ports with the process using them, linked to npm scripts, PM2 and tunnels; stop the process that holds a port"
+      },
+      "icon": "plug",
+      "version": "2.0.0",
+      "kelbo": ">=3",
+      "kelbo3": ">=3.0.0-alpha.5",
+      "kinds": [
+        "component"
+      ],
+      "repo": "https://github.com/kelbodev/extensions-rs.git",
+      "path": "installable/ports"
+    },
+    {
+      "code": "script",
+      "name": {
+        "it": "Script",
+        "en": "Scripts"
+      },
+      "description": {
+        "it": "Script delle cartelle bin, scripts, tools… dei progetti (JavaScript, TypeScript, shell, fish, PowerShell) avviati come processi tracciati, con l'output nel pannello in basso",
+        "en": "Scripts in the projects' bin, scripts, tools… folders (JavaScript, TypeScript, shell, fish, PowerShell) run as tracked processes, with their output in the bottom panel"
+      },
+      "icon": "scroll-text",
+      "version": "2.0.0",
+      "kelbo": ">=3",
+      "kelbo3": ">=3.0.0-alpha.5",
+      "kinds": [
+        "component"
+      ],
+      "repo": "https://github.com/kelbodev/extensions-rs.git",
+      "path": "installable/script"
+    },
+    {
+      "code": "terminal",
+      "name": {
+        "it": "Terminale",
+        "en": "Terminal"
+      },
+      "description": {
+        "it": "Terminale integrato: shell vere (zsh, bash, fish, PowerShell) nella cartella di un progetto, più sessioni in tab che restano aperte ricaricando la pagina, colori del tema",
+        "en": "Integrated terminal: real shells (zsh, bash, fish, PowerShell) in the folder of a project, several sessions in tabs that stay open when the page is reloaded, theme colours"
+      },
+      "icon": "square-terminal",
+      "version": "2.0.0",
+      "kelbo": ">=3",
+      "kelbo3": ">=3.0.0-alpha.5",
+      "kinds": [
+        "component",
+        "addon"
+      ],
+      "repo": "https://github.com/kelbodev/extensions-rs.git",
+      "path": "installable/terminal",
+      "addon": [
+        {
+          "host": "npm",
+          "version": ">=1.1",
+          "optional": true
+        },
+        {
+          "host": "editor",
+          "version": ">=2.16",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "code": "toolbox",
+      "name": {
+        "it": "Coltellino",
+        "en": "Toolbox"
+      },
+      "description": {
+        "it": "JWT (decodifica, verifica della firma, creazione), anche dai token delle utenze dell'HTTP client; codifica e decodifica Base64, URL, HTML, hex, Unicode, JSON; hash MD5, SHA, HMAC; UUID, stringhe casuali, timestamp",
+        "en": "JWT (decode, signature check, create), also from the tokens of the HTTP client's user types; Base64, URL, HTML, hex, Unicode, JSON encode and decode; MD5, SHA, HMAC hashes; UUIDs, random strings, timestamps"
+      },
+      "icon": "wrench",
+      "version": "2.0.0",
+      "kelbo": ">=3",
+      "kelbo3": ">=3.0.0-alpha.5",
+      "kinds": [
+        "component",
+        "addon"
+      ],
+      "repo": "https://github.com/kelbodev/extensions-rs.git",
+      "path": "installable/toolbox",
+      "addon": [
+        {
+          "host": "http-client",
+          "version": ">=1.2",
+          "optional": true
+        },
+        {
+          "host": "mock-server",
+          "version": ">=1.1",
+          "optional": true
+        }
+      ]
+    }
+  ]
+}

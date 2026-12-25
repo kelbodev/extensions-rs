@@ -5,7 +5,8 @@
   "license": "Apache-2.0",
   "scripts": {
     "test": "node --test",
-    "release": "node scripts/release.js"
+    "release": "node scripts/release.js",
+    "catalog": "node scripts/catalog.js"
   },
   "engines": {
     "node": ">=18"

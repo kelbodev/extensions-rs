@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Rilascio di un'estensione installabile (installable/<codice>): versione nel manifest e nel crate,
 // Cargo.lock, sezione [Unreleased] del CHANGELOG che diventa la versione, commit e tag
-// "<codice>@<versione>" (il push del tag fa costruire gli eseguibili, workflow Release). Il
-// catalogo si aggiorna a parte. La pubblicazione resta un comando esplicito (git push).
+// "<codice>@<versione>" (il push del tag fa costruire gli eseguibili, workflow Release), catalogo
+// rigenerato. La pubblicazione resta un comando esplicito (git push).
 //   npm run release <codice> <patch|minor|major> [--push]
 const { execFileSync } = require('child_process');
 const fs = require('fs');
@@ -43,7 +43,8 @@ const cargoFile = path.join(dir, 'Cargo.toml');
 fs.writeFileSync(cargoFile, fs.readFileSync(cargoFile, 'utf8').replace(/^(version\s*=\s*")[^"]+(")/m, `$1${version}$2`));
 execFileSync('cargo', ['update', '--workspace', '--offline'], { cwd: ROOT, stdio: 'inherit' });
 
-git('add', '-A', path.join('installable', code), 'Cargo.lock');
+execFileSync(process.execPath, [path.join(__dirname, 'catalog.js')], { cwd: ROOT, stdio: 'inherit' });
+git('add', '-A', path.join('installable', code), 'Cargo.lock', 'index.json');
 git('commit', '-m', `${code} ${version}`);
 git('tag', '-a', tag, '-m', `${code} ${version}`);
 console.log(`Creato il tag ${tag}`);

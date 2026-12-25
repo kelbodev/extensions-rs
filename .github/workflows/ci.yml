@@ -66,5 +66,7 @@ jobs:
           mysqld --version
       - run: npm ci --no-audit --no-fund
         working-directory: extensions-rs
+      - run: npm run catalog -- --check
+        working-directory: extensions-rs
       - run: node --test --test-timeout=300000
         working-directory: extensions-rs
