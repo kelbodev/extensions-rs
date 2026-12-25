@@ -620,16 +620,18 @@ pub fn decode(f: &Field, raw: Option<&[u8]>) -> Cell {
         },
         0xf2 => {
             let list = raw
-                .chunks_exact(4)
+                .as_chunks::<4>()
+                .0
+                .iter()
                 .map(|c| {
-                    let f = f32::from_le_bytes(c.try_into().unwrap()) as f64;
+                    let f = f32::from_le_bytes(*c) as f64;
                     serde_json::Number::from_f64(f).map_or(Value::Null, Value::Number)
                 })
                 .collect();
             Cell::Json(Value::Array(list))
         }
         0xf5 => match parse_json(&text()) {
-            Value::Object(_) | Value::Array(_) => Cell::Json(parse_json(&text())),
+            v @ (Value::Object(_) | Value::Array(_)) => Cell::Json(v),
             Value::String(s) => Cell::Str(s),
             Value::Number(n) => Cell::Num(n.as_f64().unwrap_or(0.0)),
             Value::Bool(b) => Cell::Json(Value::Bool(b)),
