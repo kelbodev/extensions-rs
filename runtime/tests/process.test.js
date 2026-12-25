@@ -1,7 +1,8 @@
 // Contratto di processo (M7 di core-rs): un'estensione installata scritta in Rust, eseguibile a
 // parte (runtime/examples/demo.rs), avviata da Kelbo 3. Rotte, errori dal catalogo, risposte del
 // gestore, sezione di config con le sue regole, progetti, eventi, stream SSE, download (anche
-// interrotto), strumento MCP, servizio usato da un'estensione JavaScript, crash e riavvio.
+// interrotto), strumento MCP, servizio usato da un'estensione JavaScript, provider servito
+// dall'eseguibile e usato attraverso il core, crash e riavvio.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const cp = require('child_process');
@@ -31,8 +32,11 @@ before(async () => {
           r('POST', '/confirm', 'confirm'), r('GET', '/items', 'items'), r('PUT', '/items', 'setItems'),
           r('POST', '/emit', 'emit'), r('POST', '/crash', 'crash'), r('GET', '/projects', 'projects'),
           r('GET', '/events', 'events', { stream: true }), r('GET', '/file', 'file', { download: true }),
+          r('GET', '/provider', 'useProvider'), r('POST', '/provider/start', 'startProvider'),
+          r('POST', '/provider/stop', 'stopProvider'), r('GET', '/provider/seen', 'seen'),
         ],
       },
+      provides: [{ capability: 'demo-cap', id: 'demo', title: { it: 'Prova', en: 'Demo' }, handler: 'demo' }],
       mcp: { tools: [{ name: 'twice', handler: 'twice', description: 'Double a number', inputSchema: { type: 'object', properties: { n: { type: 'number' } } } }] },
     }),
     'i18n/it.json': { 'errors.items_invalid': 'Elenco non valido', 'errors.item_missing': 'Elemento {id} mancante' },
@@ -64,6 +68,42 @@ test('avvio: lo stato dell\'estensione e il suo ctx', async () => {
   assert.equal(r.json.dataDir, true);
   assert.equal(r.json.message, 'Elenco non valido', 'messaggi dal catalogo dell\'estensione');
   assert.deepEqual((await api('GET', '/projects')).json, ['p1']);
+});
+
+test('provider servito dall\'eseguibile: elenco, call, invoke con oggetti tenuti, errori', async () => {
+  const r = await api('GET', '/provider');
+  assert.equal(r.status, 200, r.text);
+  const j = r.json;
+  assert.deepEqual(j.providers, [{ id: 'demo', title: { it: 'Prova', en: 'Demo' }, extension: 'demo-proc', native: false }]);
+  assert.deepEqual(j.call, { handler: 'demo', args: [1, 'a'] });
+  assert.equal(j.missing, null, 'metodo che non c\'è');
+  assert.deepEqual(j.failed, { status: 409, message: 'Elemento x mancante' }, 'errore con il catalogo del provider');
+  assert.deepEqual(j.add, { ok: 6 });
+  assert.deepEqual(j.name, { ok: 'demo' });
+  assert.deepEqual(j.broken, { error: { db: { message: 'rotto', code: 'E1' } } });
+  assert.deepEqual(j.absent, { missing: true });
+  assert.equal(j.held, true);
+  assert.deepEqual(j.steps, [{ done: false, value: 1 }, { done: false, value: 2 }, { done: false, value: 3 }, { done: true, value: null }]);
+  assert.equal(j.dropped, true);
+  assert.equal(j.other, null, 'provider che non c\'è: va a node-host, che non lo conosce');
+});
+
+test('provider servito: start, eventi e stop', async () => {
+  let r = await api('POST', '/provider/start', {});
+  assert.equal(r.status, 200, r.text);
+  assert.deepEqual(r.json, { pid: 4242 });
+  r = await api('POST', '/provider/stop', { force: true });
+  assert.equal(r.status, 200, r.text);
+  let seen = [];
+  for (let i = 0; i < 40 && seen.length < 3; i++) {
+    await new Promise(ok => setTimeout(ok, 50));
+    seen = (await api('GET', '/provider/seen')).json;
+  }
+  assert.deepEqual(seen, [{ handle: 7, output: 'avvio ciao' }, { handle: 7, ready: true }, { handle: 7, exit: 9 }]);
+  // fermato: un altro stop non manda niente
+  await api('POST', '/provider/stop', {});
+  await new Promise(ok => setTimeout(ok, 200));
+  assert.equal((await api('GET', '/provider/seen')).json.length, 3);
 });
 
 test('rotte: parametri, errori dal catalogo, risposte del gestore', async () => {

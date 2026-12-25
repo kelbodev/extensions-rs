@@ -192,6 +192,9 @@ pub trait Body: Send + Sync {
     fn closed(&self) -> bool;
 }
 
+/// Dove vanno gli eventi di un processo avviato con [`Extension::served_start`]
+pub type ProviderEvents = Arc<dyn Fn(ProviderEvent) + Send + Sync>;
+
 /// Quello che succede a un processo avviato da un provider (`start(…, { onOutput, onReady, onExit })`)
 #[derive(Debug, Clone, PartialEq)]
 pub enum ProviderEvent {
@@ -412,6 +415,44 @@ pub trait Extension: Send + Sync {
     /// Un evento di un processo avviato con [`Ctx::provider_start`]. Arriva dal thread che legge
     /// node-host: deve tornare subito e non chiamare node-host (provider_*).
     fn provider_event(&self, _handle: u64, _event: ProviderEvent) {}
+    /// I provider dichiarati nel manifest serviti come quelli JavaScript, con le chiamate `served_*`
+    /// (valori JSON): così un'estensione in un processo a parte li offre attraverso il core.
+    /// Chi li usa li vede con `native: false` e li chiama con `provider_call`, `provider_invoke`,
+    /// `provider_handle`, `provider_start` e `provider_stop` del [`Ctx`].
+    fn serves_providers(&self) -> bool {
+        false
+    }
+    /// `method(...args)` del provider `handler`: Ok(None) se non c'è quel metodo
+    fn served_call(&self, _handler: &str, _method: &str, _args: &[Value]) -> Result<Option<Value>> {
+        Ok(None)
+    }
+    /// Come `provider.invoke` di node-host: `request` è `{ path, args?, handle? }`, risposta
+    /// `{ ok }`, `{ error }` o `{ missing: true }`; un oggetto tenuto (`handle: true`) è
+    /// `{ $handle: n }`, con `n` scelto dall'estensione
+    fn served_invoke(&self, _handler: &str, _request: &Value) -> Result<Value> {
+        Ok(json!({ "missing": true }))
+    }
+    /// Un oggetto tenuto con un handle: `op` "next" (`{ done, value }` o `{ error }`) o "drop"
+    fn served_handle(&self, _handler: &str, op: &str, _handle: u64) -> Result<Value> {
+        Ok(if op == "next" {
+            json!({ "done": true, "value": null })
+        } else {
+            json!(true)
+        })
+    }
+    /// `start(args…, callbacks)` del provider: gli eventi vanno a `events` (anche prima di tornare),
+    /// `handle` lo sceglie il core. Restituisce il pid (o null).
+    fn served_start(
+        &self,
+        handler: &str,
+        _handle: u64,
+        _args: &[Value],
+        _events: ProviderEvents,
+    ) -> Result<Value> {
+        Err(Error::internal(format!("provider {handler} senza start")))
+    }
+    /// `handle.stop(force)` di un processo avviato con `served_start`
+    fn served_stop(&self, _handle: u64, _force: bool) {}
     /// L'estensione si ferma (spenta, ricaricata, Kelbo che esce)
     fn shutdown(&self) {}
     /// Il vault si è bloccato (`vault.register({ lock })`): via i segreti tenuti in memoria

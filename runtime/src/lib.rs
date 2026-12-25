@@ -154,7 +154,34 @@ fn request(rpc: &Arc<Rpc>, st: &State, method: &str, p: &Value) -> Result<Value>
             })).collect::<Vec<_>>(),
             "running": ext.has_running(),
             "projectLinks": ext.has_project_links(),
+            "servesProviders": ext.serves_providers(),
         })),
+        // provider dell'estensione chiamati attraverso il core (served_*)
+        "ext.providerCall" => {
+            let v = ext.served_call(s(p, "handler"), s(p, "method"), &args(p))?;
+            Ok(json!({ "has": v.is_some(), "value": v.unwrap_or(Value::Null) }))
+        }
+        "ext.providerInvoke" => ext.served_invoke(s(p, "handler"), &p["request"]),
+        "ext.providerHandle" => ext.served_handle(
+            s(p, "handler"),
+            s(p, "op"),
+            p["handle"].as_u64().unwrap_or(0),
+        ),
+        "ext.providerStart" => {
+            let handle = p["handle"].as_u64().unwrap_or(0);
+            let rpc = rpc.clone();
+            let events: kelbo_ext::ProviderEvents = Arc::new(move |ev| {
+                rpc.notify(
+                    "provided.event",
+                    json!({ "handle": handle, "event": wire::provider_event_to_json(&ev) }),
+                );
+            });
+            ext.served_start(s(p, "handler"), handle, &args(p), events)
+        }
+        "ext.providerStop" => {
+            ext.served_stop(p["handle"].as_u64().unwrap_or(0), p["force"] == true);
+            Ok(Value::Null)
+        }
         "ext.route" => ext.route(s(p, "handler"), &req()),
         "ext.stream" | "ext.download" => {
             let sid = p["sid"].as_u64().unwrap_or(0);
