@@ -111,6 +111,9 @@ test('eventi, stream SSE e download', async () => {
   assert.match(s.headers['content-type'], /text\/event-stream/);
   assert.deepEqual(s.events.map(e => e.data), [{ i: 0 }, { i: 1 }, { i: 2 }]);
   assert.match(s.text, /id: e2\n/);
+  // lo stream resta aperto dopo il ritorno del gestore, come ctx.sse(res) di Kelbo 2
+  const later = await api('GET', '/events?later=1');
+  assert.deepEqual(later.events.map(e => [e.type, e.data]), [['now', 0], ['later', 1], ['later', 2]]);
 
   const f = await api('GET', '/file');
   assert.equal(f.status, 200);

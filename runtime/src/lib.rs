@@ -112,7 +112,7 @@ fn serve(rpc: &Arc<Rpc>, st: &State, m: Incoming) {
         Incoming::Notification { method, params } => match method.as_str() {
             "stream.closed" => {
                 let sid = params["sid"].as_u64().unwrap_or(0);
-                if let Some(f) = st.streams.lock().expect("streams").get(&sid) {
+                if let Some(f) = st.streams.lock().expect("streams").remove(&sid) {
                     f.store(true, Ordering::SeqCst);
                 }
             }
@@ -178,7 +178,12 @@ fn request(rpc: &Arc<Rpc>, st: &State, method: &str, p: &Value) -> Result<Value>
                 });
                 ext.download(s(p, "handler"), &req(), body)
             };
-            st.streams.lock().expect("streams").remove(&sid);
+            // uno stream SSE tornato senza errori resta aperto (come `ctx.sse(res)` di Kelbo 2):
+            // il gestore può tenerlo e scriverci dopo, finché lo chiude (`end`) o arriva
+            // `stream.closed`
+            if method != "ext.stream" || out.is_err() {
+                st.streams.lock().expect("streams").remove(&sid);
+            }
             out.map(|_| Value::Null)
         }
         "ext.tool" => ext.tool(s(p, "handler"), &p["args"]),

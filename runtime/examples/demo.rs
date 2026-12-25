@@ -96,7 +96,19 @@ impl Extension for Demo {
             _ => Err(Error::internal("gestore sconosciuto")),
         }
     }
-    fn stream(&self, _h: &str, _req: &Request, sse: Arc<dyn Sse>) -> Result<()> {
+    fn stream(&self, _h: &str, req: &Request, sse: Arc<dyn Sse>) -> Result<()> {
+        // `?later=1`: lo stream resta aperto dopo il ritorno, si scrive da un altro thread
+        if req.query("later").is_some() {
+            sse.send("now", json!(0));
+            std::thread::spawn(move || {
+                for i in 1..=2 {
+                    std::thread::sleep(std::time::Duration::from_millis(150));
+                    sse.send("later", json!(i));
+                }
+                sse.end();
+            });
+            return Ok(());
+        }
         for i in 0..3 {
             sse.send_id("tick", json!({ "i": i }), &format!("e{i}"));
         }
