@@ -8,16 +8,16 @@ const cp = require('child_process');
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
-const { startServer, tmpDir, manifest, writeExtension, mcpClient } = require('../../testkit');
+const { startServer, tmpDir, manifest, writeExtension, mcpClient, git } = require('../../testkit');
 
 const ROOT = path.join(__dirname, '..', '..');
 const EXE = process.platform === 'win32' ? 'kelbo-demo.exe' : 'kelbo-demo';
-let srv, demoDir;
+let srv, demoDir, built;
 const api = (m, p, body) => srv.request(m, `/api/ext/demo-proc${p}`, body !== undefined ? { body } : {});
 
 before(async () => {
   cp.execFileSync('cargo', ['build', '-q', '-p', 'kelbo-ext-process', '--example', 'demo'], { cwd: ROOT, stdio: 'inherit' });
-  const built = path.join(ROOT, 'target', 'debug', 'examples', process.platform === 'win32' ? 'demo.exe' : 'demo');
+  built = path.join(ROOT, 'target', 'debug', 'examples', process.platform === 'win32' ? 'demo.exe' : 'demo');
   const root = tmpDir('kelbo-proc-');
   const r = (method, p, handler, extra = {}) => ({ method, path: p, handler, ...extra });
   demoDir = writeExtension(root, 'demo-proc', {
@@ -166,4 +166,37 @@ test('disattivata e riattivata: il processo si ferma e riparte', async () => {
   r = await api('GET', '/info');
   assert.equal(r.status, 200, r.text);
   assert.notEqual(r.json.pid, pid);
+});
+
+test('installata da un tag: l\'eseguibile scaricato dalla release e avviato', async () => {
+  const target = (await srv.request('GET', '/api/core/update')).json.install.target;
+  const asset = `kelbo-demo-${target}${target.includes('windows') ? '.exe' : ''}`;
+  const bytes = fs.readFileSync(built);
+  const sha = require('crypto').createHash('sha256').update(bytes).digest('hex');
+  const assets = http.createServer((req, res) => {
+    const [, tag, file] = decodeURIComponent(req.url).split('/');
+    if (tag !== 'demo-proc@1.0.0') { res.writeHead(404); res.end(); return; }
+    if (file === 'SHA256SUMS') res.end(`${sha}  ${asset}\n`);
+    else if (file === asset) res.end(bytes);
+    else { res.writeHead(404); res.end(); }
+  });
+  await new Promise(r => assets.listen(0, '127.0.0.1', r));
+  // il repository: la cartella dell'estensione senza bin/
+  const repo = tmpDir('kelbo-proc-repo-');
+  git(repo, 'init', '-q', '-b', 'main');
+  fs.cpSync(demoDir, path.join(repo, 'demo-proc'), { recursive: true });
+  fs.rmSync(path.join(repo, 'demo-proc', 'bin'), { recursive: true });
+  git(repo, 'add', '-A'); git(repo, 'commit', '-qm', 'demo'); git(repo, 'tag', 'demo-proc@1.0.0');
+  const other = await startServer({ projects: [] }, { env: { KELBO_EXT_ASSETS_URL: `http://127.0.0.1:${assets.address().port}` } });
+  try {
+    const p = await other.request('POST', '/api/core/extensions-admin/preview', { body: { source: repo, folder: 'demo-proc' } });
+    assert.equal(p.status, 200, p.text);
+    const ev = (await other.request('POST', '/api/core/extensions-admin/install', { body: { id: p.json.id } })).events;
+    assert.ok(ev.find(e => e.type === 'done'), JSON.stringify(ev.at(-1)));
+    const r = await other.request('GET', '/api/ext/demo-proc/info');
+    assert.equal(r.status, 200, r.text);
+    assert.equal(r.json.code, 'demo-proc');
+  } finally {
+    await other.stop(); assets.close();
+  }
 });
