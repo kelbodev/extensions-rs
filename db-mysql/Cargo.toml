@@ -1,0 +1,18 @@
+[package]
+name = "kelbo-ext-db-mysql"
+version = "1.0.0"
+description = "Kelbo extension db-mysql: MySQL and MariaDB engine of the Database section"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+kelbo-ext = { path = "../api" }
+kelbo-ext-db-client = { path = "../db-client" }
+serde_json = { version = "1", features = ["preserve_order"] }
+regex = "1"
+sha1 = "0.10"
+sha2 = "0.10"
+rsa = { version = "0.9", features = ["sha1"] }
+rand = "0.8"

@@ -1,0 +1,13 @@
+[package]
+name = "kelbo-ext-db-client"
+version = "1.0.0"
+description = "Kelbo extension db-client: database connections, queries, data, designer and migrations; host of the database engines"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+kelbo-ext = { path = "../api" }
+serde_json = { version = "1", features = ["preserve_order"] }
+regex = "1"
