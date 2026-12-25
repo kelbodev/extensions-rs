@@ -614,7 +614,10 @@ pub mod js {
     ];
 
     /// (lettera base, accento: 0 se non ne ha)
-    fn base(c: char) -> (char, u32) {
+    pub(crate) fn base(c: char) -> (char, u32) {
+        if c.is_ascii() {
+            return (c, 0);
+        }
         for (group, b) in ACCENTED {
             if let Some(i) = group.chars().position(|x| x == c) {
                 return (*b, i as u32 + 1);
@@ -623,7 +626,18 @@ pub mod js {
         (c, 0)
     }
 
+    /// Chiave primaria: dalla tabella per i primi 256 caratteri (ASCII e Latin-1, i più
+    /// frequenti), calcolata per gli altri
     fn primary(c: char) -> u32 {
+        static LATIN1: std::sync::LazyLock<[u32; 256]> =
+            std::sync::LazyLock::new(|| std::array::from_fn(|i| primary_of(char::from(i as u8))));
+        match u8::try_from(c) {
+            Ok(b) => LATIN1[b as usize],
+            Err(_) => primary_of(c),
+        }
+    }
+
+    pub(crate) fn primary_of(c: char) -> u32 {
         let c = base(c).0;
         for (i, g) in ASCII_ORDER.iter().enumerate() {
             if g.contains(c) {
@@ -637,17 +651,19 @@ pub mod js {
     /// l'ordine della punteggiatura di ICU), poi senza accento prima che con, poi le minuscole
     /// prima delle maiuscole
     pub fn locale_compare(a: &str, b: &str) -> std::cmp::Ordering {
-        let pa: Vec<u32> = a.chars().map(primary).collect();
-        let pb: Vec<u32> = b.chars().map(primary).collect();
-        let accents = |s: &str| s.chars().map(|c| base(c).1).collect::<Vec<_>>();
-        let upper = |s: &str| {
-            s.chars()
-                .map(|c| base(c).0.is_ascii_uppercase())
-                .collect::<Vec<_>>()
-        };
-        pa.cmp(&pb)
-            .then_with(|| accents(a).cmp(&accents(b)))
-            .then_with(|| upper(a).cmp(&upper(b)))
+        // confronti lessicografici sugli iteratori: nessuna allocazione
+        a.chars()
+            .map(primary)
+            .cmp(b.chars().map(primary))
+            .then_with(|| {
+                a.chars()
+                    .map(|c| base(c).1)
+                    .cmp(b.chars().map(|c| base(c).1))
+            })
+            .then_with(|| {
+                let upper = |c: char| base(c).0.is_ascii_uppercase();
+                a.chars().map(upper).cmp(b.chars().map(upper))
+            })
     }
 
     /// `String(n)` di JavaScript (Number::toString): cifre più brevi, notazione esponenziale
@@ -900,6 +916,51 @@ mod tests {
                 "zz"
             ]
         );
+        // stesso risultato del calcolo senza tabella né iteratori, su tutte le coppie
+        let slow = |a: &str, b: &str| {
+            let key = |s: &str| {
+                let p: Vec<u32> = s.chars().map(js::primary_of).collect();
+                let acc: Vec<u32> = s.chars().map(|c| js::base(c).1).collect();
+                let up: Vec<bool> = s
+                    .chars()
+                    .map(|c| js::base(c).0.is_ascii_uppercase())
+                    .collect();
+                (p, acc, up)
+            };
+            key(a).cmp(&key(b))
+        };
+        let words = [
+            "",
+            "a",
+            "A",
+            "à",
+            "À",
+            "ab",
+            "aB",
+            "«x»",
+            "x»",
+            "1",
+            "10",
+            "9",
+            "€",
+            "ß",
+            "Ω",
+            "ÿ",
+            "Ÿ",
+            "é-accent",
+            "e-accent",
+            "#fff",
+            "#FFF",
+            "rgb(1, 2, 3)",
+            "-x",
+            "_x",
+            "日本",
+        ];
+        for a in words {
+            for b in words {
+                assert_eq!(js::locale_compare(a, b), slow(a, b), "{a:?} {b:?}");
+            }
+        }
     }
 
     #[test]

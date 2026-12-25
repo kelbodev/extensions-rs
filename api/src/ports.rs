@@ -62,7 +62,7 @@ fn split_address(text: &str) -> Option<(String, u16)> {
 /// Porte TCP in LISTEN dei PID dati, in ordine — lsof (macOS/Linux) con fallback a ss (Linux)
 fn listening_ports(pids: &[String]) -> Vec<u16> {
     let mut ports = std::collections::BTreeSet::new();
-    if crate::has_command("lsof") {
+    if tool("lsof") {
         // -F n: una riga per socket, "n<indirizzo>:<porta>"
         let list = pids.join(",");
         let out = run_quiet(
@@ -79,7 +79,7 @@ fn listening_ports(pids: &[String]) -> Vec<u16> {
                 ports.insert(p);
             }
         }
-    } else if crate::has_command("ss") {
+    } else if tool("ss") {
         // "LISTEN 0 511 0.0.0.0:3000 ... users:(("node",pid=1234,fd=20))"
         for line in run_quiet("ss", &["-tlnpH"]).lines() {
             let owners = line
@@ -169,7 +169,7 @@ pub fn listening_sockets() -> Vec<Socket> {
                 });
             }
         }
-    } else if crate::has_command("lsof") {
+    } else if tool("lsof") {
         let (mut pid, mut name) = (None, None);
         for line in run_quiet("lsof", &["-nP", "-iTCP", "-sTCP:LISTEN", "-Fpcn"]).lines() {
             match line.as_bytes().first() {
@@ -188,7 +188,7 @@ pub fn listening_sockets() -> Vec<Socket> {
                 _ => {}
             }
         }
-    } else if crate::has_command("ss") {
+    } else if tool("ss") {
         for line in run_quiet("ss", &["-tlnpH"]).lines() {
             let cols: Vec<&str> = line.split_whitespace().collect();
             let Some((address, port)) = cols.get(3).and_then(|c| split_address(c)) else {
@@ -230,6 +230,19 @@ pub fn owner(port: u16) -> Option<String> {
     })
 }
 
+/// Strumenti cercati una volta sola, come `getTools()` di Kelbo 2 (`lib/ports.js` usa quello):
+/// `which` sarebbe un processo in più a ogni elenco
+fn tool(cmd: &str) -> bool {
+    static FOUND: std::sync::LazyLock<std::sync::Mutex<std::collections::HashMap<String, bool>>> =
+        std::sync::LazyLock::new(Default::default);
+    if let Some(found) = FOUND.lock().expect("tool").get(cmd) {
+        return *found;
+    }
+    let found = crate::has_command(cmd);
+    FOUND.lock().expect("tool").insert(cmd.to_string(), found);
+    found
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -241,7 +254,7 @@ mod tests {
         assert_eq!(split_address("127.0.0.1:x"), None);
         let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let port = l.local_addr().unwrap().port();
-        if cfg!(unix) && (crate::has_command("lsof") || crate::has_command("ss")) {
+        if cfg!(unix) && (tool("lsof") || tool("ss")) {
             assert!(
                 owner(port).is_some_and(|o| o.contains(&format!("PID {}", std::process::id())))
             );
