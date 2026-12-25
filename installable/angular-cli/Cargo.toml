@@ -1,0 +1,18 @@
+[package]
+name = "kelbo-angular-cli"
+version = "2.0.0"
+description = "Angular CLI for Kelbo 3: schematics of the Angular workspaces, ng add and ng update"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "kelbo-angular-cli"
+path = "src/main.rs"
+
+[dependencies]
+kelbo-ext.workspace = true
+kelbo-ext-process.workspace = true
+serde_json.workspace = true
+regex = "1"

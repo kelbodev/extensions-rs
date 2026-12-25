@@ -1,0 +1,18 @@
+# Changelog
+
+All notable changes to the `db-mssql` extension. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/); releases are tagged `db-mssql@<version>`.
+
+## [Unreleased]
+
+## [2.0.0] - 2026-12-25
+
+### Changed
+- **Kelbo 3 only.** The engine is rewritten in Rust (`src/tds.rs`, `src/types.rs`, `src/codepages.rs`, `src/engine.rs`, `src/sql.rs`, `src/ddl.rs`, `src/introspect.rs`, executable `kelbo-db-mssql`, downloaded by Kelbo 3 from the release of the tag) with its own client of the TDS 7.4 protocol (SQL authentication, TLS 1.2 inside the pre-login as tedious does, the server's certificate checked against the public roots unless *trust the server's certificate* is on), so Node.js is no longer needed. The engine is served to the Database section through the core as a `db-engine` provider; the login (database `master` when none is given, a missing database refused), statements sent through `sp_executesql` with `?`/`:name` turned into `@pN` and the parameter types of `mssql`, the pool (3 connections, closed after 60 s idle), values as `mssql` gives them (dates as text, `varbinary` in hexadecimal, `money`, `decimal`, `uniqueidentifier`, `sql_variant`, `geography`/`geometry` as objects, `varchar` in the code page of its collation), rows read up to the limit and the rest cancelled, the first error of a batch for queries and the last one for reads, statement classification, schema statements, the table designer, introspection and error messages (with the error number, connection errors as Node.js writes them) are those of 1.0.0 on `mssql` and tedious, compared request by request through the Database section (connections and their errors, schemas, tables, structure, rows with search, filters and sorting, about 80 queries over every type, row changes, the designer with about 45 definitions and 30 migrations, exports). Needs Kelbo 3.0.0-alpha.5. Kelbo 2 keeps installing 1.0.0.
+- Differences: the engine's driver in the Database info is `{ "name": "kelbo-mssql", "version": "<extension version>" }` instead of `mssql` with its version; a `FOR JSON` or `FOR XML` query run in the SQL editor answers with the whole text in one row, where the JavaScript engine never answered; a connection whose first login failed is tried again at the next request, where the JavaScript engine kept the failure until the connection was saved again.
+
+## [1.0.0] - 2026-11-12
+
+### Added
+- **Microsoft SQL Server engine for the Database section** (Kelbo 2.30): SQL authentication, direct or through an SSH tunnel, with the options *encrypted connection* and *trust the server's certificate* (Docker and local servers); the database of the connection and its **schemas** in the tree (`dbo` first); SQL editor with T-SQL highlighting, several statements, `?`/`:name` parameters; data browser with `OFFSET … FETCH` pages, search, filters, inline edit (`UPDATE TOP (1)`), multiple deletion; export as CSV, JSON or SQL with the structure rebuilt from `sys.*`; table designer (types of SQL Server, `IDENTITY`, named default constraints, indexes, foreign keys, comments as `MS_Description`) and migrations, with `sp_rename` for renames; MCP reads in a transaction always rolled back.
+- **Safety as for MySQL**: only recognised reads run without confirmation; `[brackets]` and `N''` strings are understood, `SELECT … INTO`, lock hints (`UPDLOCK`, `XLOCK`…), `OPENROWSET`/`OPENQUERY` and `NEXT VALUE FOR` ask for confirmation, `GO` is refused with a clear message (it separates batches in SQL Server tools, it isn't T-SQL).
+- Driver `mssql` (tedious, pure JavaScript): rows read up to the limit, dates as text, `varbinary` in hexadecimal.

@@ -1,0 +1,21 @@
+[package]
+name = "kelbo-db-sqlite"
+version = "2.0.0"
+description = "SQLite engine of the Kelbo 3 Database section: project .sqlite/.db files, queries, data, table designer and migrations"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "kelbo-db-sqlite"
+path = "src/main.rs"
+
+[dependencies]
+kelbo-ext.workspace = true
+kelbo-ext-process.workspace = true
+kelbo-ext-db-client.workspace = true
+serde_json.workspace = true
+regex = "1"
+# SQLite compilato nell'eseguibile (nessuna libreria da installare)
+rusqlite = { version = "0.37", features = ["bundled", "column_metadata", "column_decltype"] }

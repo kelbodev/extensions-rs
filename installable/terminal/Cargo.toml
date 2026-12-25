@@ -1,0 +1,18 @@
+[package]
+name = "kelbo-terminal"
+version = "2.0.0"
+description = "Integrated terminal for Kelbo 3: real shells in a pseudo-terminal, streamed to xterm.js"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "kelbo-terminal"
+path = "src/main.rs"
+
+[dependencies]
+kelbo-ext.workspace = true
+kelbo-ext-process.workspace = true
+serde_json.workspace = true
+portable-pty = "0.9"

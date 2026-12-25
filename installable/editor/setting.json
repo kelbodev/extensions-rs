@@ -1,0 +1,203 @@
+{
+  "name": {
+    "it": "Editor",
+    "en": "Editor"
+  },
+  "code": "editor",
+  "version": "3.0.0",
+  "kelbo": ">=3",
+  "kelbo3": ">=3.0.0-alpha.5",
+  "devdock": ">=3",
+  "description": {
+    "it": "Editor di testo per i file dei progetti: cartelle e file nella sidebar, più file aperti in schede, basato su CodeMirror 6: sintassi colorata (JavaScript, TypeScript, PHP, HTML, CSS, JSON, YAML, Markdown, SQL, shell e altri), cursori multipli, ripiegamento, completamento, annulla per scheda, problemi dell'ESLint del progetto, salvataggio con Ctrl/⌘+S e avviso se il file è cambiato sul disco",
+    "en": "Text editor for the files of the projects: folders and files in the sidebar, several open files in tabs, built on CodeMirror 6: syntax highlighting (JavaScript, TypeScript, PHP, HTML, CSS, JSON, YAML, Markdown, SQL, shell and more), multiple cursors, folding, completion, undo per tab, problems from the project's ESLint, saving with Ctrl/⌘+S and a warning when the file changed on disk"
+  },
+  "color": "#a78bfa",
+  "icon": "file-code",
+  "position": "tab",
+  "order": 45,
+  "backend": {
+    "executable": "kelbo-editor",
+    "module": "kelbo2.js",
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/projects/:id/tree",
+        "handler": "tree"
+      },
+      {
+        "method": "GET",
+        "path": "/projects/:id/file",
+        "handler": "readFile"
+      },
+      {
+        "method": "POST",
+        "path": "/projects/:id/stat",
+        "handler": "statFiles"
+      },
+      {
+        "method": "GET",
+        "path": "/projects/:id/watch",
+        "handler": "watchFiles",
+        "stream": true
+      },
+      {
+        "method": "GET",
+        "path": "/projects/:id/image",
+        "handler": "image",
+        "download": true
+      },
+      {
+        "method": "PUT",
+        "path": "/projects/:id/file",
+        "handler": "writeFile"
+      },
+      {
+        "method": "POST",
+        "path": "/projects/:id/entries",
+        "handler": "create"
+      },
+      {
+        "method": "POST",
+        "path": "/projects/:id/rename",
+        "handler": "rename"
+      },
+      {
+        "method": "DELETE",
+        "path": "/projects/:id/entries",
+        "handler": "remove"
+      },
+      {
+        "method": "GET",
+        "path": "/projects/:id/files",
+        "handler": "files"
+      },
+      {
+        "method": "POST",
+        "path": "/projects/:id/blame",
+        "handler": "blame"
+      },
+      {
+        "method": "GET",
+        "path": "/projects/:id/commit",
+        "handler": "commitInfo"
+      },
+      {
+        "method": "POST",
+        "path": "/projects/:id/search",
+        "handler": "search"
+      },
+      {
+        "method": "POST",
+        "path": "/projects/:id/replace",
+        "handler": "replace"
+      },
+      {
+        "method": "POST",
+        "path": "/projects/:id/format",
+        "handler": "format"
+      },
+      {
+        "method": "POST",
+        "path": "/projects/:id/lint",
+        "handler": "lint"
+      },
+      {
+        "method": "POST",
+        "path": "/projects/:id/lsp/open",
+        "handler": "lspOpen"
+      },
+      {
+        "method": "POST",
+        "path": "/projects/:id/lsp/change",
+        "handler": "lspChange"
+      },
+      {
+        "method": "POST",
+        "path": "/projects/:id/lsp/close",
+        "handler": "lspClose"
+      },
+      {
+        "method": "POST",
+        "path": "/projects/:id/lsp/request",
+        "handler": "lspRequest"
+      },
+      {
+        "method": "POST",
+        "path": "/projects/:id/lsp/restart",
+        "handler": "lspRestart"
+      },
+      {
+        "method": "GET",
+        "path": "/projects/:id/lsp/events",
+        "handler": "lspEvents",
+        "stream": true
+      },
+      {
+        "method": "POST",
+        "path": "/locate",
+        "handler": "locate"
+      },
+      {
+        "method": "GET",
+        "path": "/projects/:id/git",
+        "handler": "gitStatus"
+      },
+      {
+        "method": "GET",
+        "path": "/projects/:id/head",
+        "handler": "headFile"
+      },
+      {
+        "method": "GET",
+        "path": "/projects/:id/routes",
+        "handler": "phpRoutes"
+      },
+      {
+        "method": "GET",
+        "path": "/vendor/codemirror.js",
+        "handler": "codemirror",
+        "download": true
+      }
+    ]
+  },
+  "frontend": {
+    "html": "view.html",
+    "sidebar": "sidebar.html",
+    "js": "view.js",
+    "css": "style.css"
+  },
+  "addonPoints": [
+    {
+      "id": "preview",
+      "description": {
+        "it": "Anteprime di file accanto al codice (dopo il Markdown dell'editor)",
+        "en": "File previews next to the code (besides the editor's Markdown one)"
+      }
+    },
+    {
+      "id": "dock",
+      "description": {
+        "it": "Riquadri nel pannello sotto il codice (accanto all'output degli script e alla risposta HTTP)",
+        "en": "Panes in the panel under the code (next to the script output and the HTTP response)"
+      }
+    },
+    {
+      "id": "actions",
+      "description": {
+        "it": "Pulsanti nella barra di stato e voci nel menu del codice, con il file e la selezione",
+        "en": "Buttons in the status bar and items in the code menu, with the file and the selection"
+      }
+    }
+  ],
+  "addon": {
+    "host": "http-client",
+    "version": ">=1.6",
+    "js": "addon.js",
+    "points": [
+      "response-actions",
+      "request-sent"
+    ],
+    "optional": true
+  }
+}

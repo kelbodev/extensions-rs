@@ -1,0 +1,24 @@
+[package]
+name = "kelbo-db-postgres"
+version = "2.0.0"
+description = "PostgreSQL engine of the Kelbo 3 Database section: schemas, queries, data, table designer and migrations"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "kelbo-db-postgres"
+path = "src/main.rs"
+
+[dependencies]
+kelbo-ext.workspace = true
+kelbo-ext-process.workspace = true
+kelbo-ext-db-client.workspace = true
+serde_json.workspace = true
+regex = "1"
+# il protocollo di PostgreSQL: autenticazione MD5 e SCRAM-SHA-256
+sha2 = "0.11"
+md-5 = "0.11"
+base64 = "0.22"
+getrandom = "0.3"

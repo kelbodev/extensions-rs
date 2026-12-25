@@ -1,0 +1,253 @@
+{
+  "name": {
+    "it": "Script",
+    "en": "Scripts"
+  },
+  "code": "script",
+  "version": "2.0.0",
+  "kelbo": ">=3",
+  "kelbo3": ">=3.0.0-alpha.5",
+  "description": {
+    "it": "Script delle cartelle bin, scripts, tools… dei progetti (JavaScript, TypeScript, shell, fish, PowerShell) avviati come processi tracciati, con l'output nel pannello in basso",
+    "en": "Scripts in the projects' bin, scripts, tools… folders (JavaScript, TypeScript, shell, fish, PowerShell) run as tracked processes, with their output in the bottom panel"
+  },
+  "color": "#3fb950",
+  "icon": "scroll-text",
+  "position": "tab",
+  "order": 25,
+  "projectTraits": [
+    {
+      "id": "scripts",
+      "label": {
+        "it": "Script",
+        "en": "Scripts"
+      },
+      "files": [
+        "bin",
+        "script",
+        "scripts",
+        "local-scripts",
+        "local_scripts",
+        "dev-scripts",
+        "tools",
+        "tasks",
+        ".scripts",
+        "deploy",
+        "deployment",
+        "ops",
+        "ci"
+      ],
+      "detect": true
+    }
+  ],
+  "projects": {
+    "traits": [
+      "scripts"
+    ]
+  },
+  "config": [
+    "scriptPrescripts",
+    "scriptVariants"
+  ],
+  "export": [
+    {
+      "id": "prescripts",
+      "label": {
+        "it": "Prescript degli script",
+        "en": "Script prescripts"
+      },
+      "description": {
+        "it": "Comandi di shell lanciati prima degli script, cifrati (serve la stessa master password)",
+        "en": "Shell commands run before the scripts, encrypted (the same master password is needed)"
+      },
+      "sections": [
+        "scriptPrescripts",
+        "vault"
+      ]
+    },
+    {
+      "id": "variants",
+      "label": {
+        "it": "Copie degli script",
+        "en": "Script copies"
+      },
+      "description": {
+        "it": "Script duplicati con nome e argomenti propri, per progetto",
+        "en": "Duplicated scripts with their own name and arguments, per project"
+      },
+      "sections": [
+        "scriptVariants"
+      ]
+    }
+  ],
+  "backend": {
+    "executable": "kelbo-script",
+    "module": "kelbo2.js",
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/projects/:id/scripts",
+        "handler": "list"
+      },
+      {
+        "method": "PUT",
+        "path": "/projects/:id/prescripts",
+        "handler": "setPrescript"
+      },
+      {
+        "method": "POST",
+        "path": "/projects/:id/variants",
+        "handler": "createVariant"
+      },
+      {
+        "method": "PUT",
+        "path": "/projects/:id/variants/:vid",
+        "handler": "updateVariant"
+      },
+      {
+        "method": "DELETE",
+        "path": "/projects/:id/variants/:vid",
+        "handler": "deleteVariant"
+      },
+      {
+        "method": "POST",
+        "path": "/projects/:id/run",
+        "handler": "run"
+      },
+      {
+        "method": "GET",
+        "path": "/processes",
+        "handler": "listProcesses"
+      },
+      {
+        "method": "DELETE",
+        "path": "/processes/:id",
+        "handler": "stopProcess"
+      },
+      {
+        "method": "POST",
+        "path": "/processes/:id/restart",
+        "handler": "restartProcess"
+      },
+      {
+        "method": "DELETE",
+        "path": "/processes/:id/dismiss",
+        "handler": "dismissProcess"
+      },
+      {
+        "method": "GET",
+        "path": "/processes/:id/stream",
+        "handler": "processStream",
+        "stream": true
+      }
+    ]
+  },
+  "frontend": {
+    "html": "view.html",
+    "sidebar": "sidebar.html",
+    "js": "view.js",
+    "css": "style.css",
+    "preload": true
+  },
+  "mcp": {
+    "tools": [
+      {
+        "name": "list",
+        "handler": "scripts",
+        "readOnly": true,
+        "description": "List the scripts Kelbo finds in the projects' script folders (bin, scripts, tools…): id (path relative to the project), interpreter, whether it can run on this machine; the copies of scripts saved with their own name and arguments (variants).",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "project": {
+              "type": "string",
+              "description": "Project id; all the projects with script folders when omitted"
+            }
+          }
+        }
+      },
+      {
+        "name": "processes",
+        "handler": "processes",
+        "readOnly": true,
+        "description": "List the scripts started by Kelbo (running or exited) with pid, start time and exit code.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "run",
+        "handler": "run",
+        "readOnly": false,
+        "description": "Run a script of a project (one listed by script_list) as a tracked background process, like the Run button of Kelbo. Returns the process id: read its output with script_output. With variant (an id from script_list variants) the copy runs with its saved arguments, and script/args are ignored.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "project": {
+              "type": "string"
+            },
+            "script": {
+              "type": "string",
+              "description": "Script id from script_list (path relative to the project)"
+            },
+            "args": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 50
+            },
+            "variant": {
+              "type": "string",
+              "description": "Id of a script copy (variants of script_list)"
+            }
+          },
+          "required": [
+            "project"
+          ]
+        }
+      },
+      {
+        "name": "stop",
+        "handler": "stop",
+        "readOnly": false,
+        "description": "Stop a script started by Kelbo (the whole process tree).",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "process": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "process"
+          ]
+        }
+      },
+      {
+        "name": "output",
+        "handler": "output",
+        "readOnly": true,
+        "description": "Last lines of the output of a script started by Kelbo, with its status.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "process": {
+              "type": "string"
+            },
+            "lines": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2000,
+              "default": 100
+            }
+          },
+          "required": [
+            "process"
+          ]
+        }
+      }
+    ]
+  }
+}

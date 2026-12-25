@@ -1,0 +1,308 @@
+// Add-on facoltativo di due estensioni (lo stesso modulo, ctx.host dice quale):
+// - NPM (punto script-actions): "Esegui nella shell" sulla riga di ogni script apre un terminale
+//   nella cartella del progetto e ci lancia lo script (npm run …), dove si può interagire,
+//   interromperlo con Ctrl+C e rilanciarlo con ↑; prima avvia i tunnel del progetto
+// - Editor (punti dock e actions): il terminale del progetto sotto il codice e gli agenti
+//   decisi dall'utente (nome e comando, scritti nella shell come li scriverebbe lui), a cui
+//   mandare il riferimento al file e alle righe selezionate
+// Qui anche ciò che il pannello Terminale condivide (xterm.js, colori del tema).
+
+const ANSI = ['black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white'];
+
+// colori dal tema attivo (variabili --terminal-* e --ansi-*)
+export function termTheme() {
+  const cs = getComputedStyle(document.documentElement);
+  const v = name => cs.getPropertyValue(name).trim();
+  const th = { background: v('--terminal-bg') || '#0d1117', foreground: v('--terminal-text') || '#e6edf3', cursor: v('--accent') || '#388bfd', selectionBackground: 'rgba(56,139,253,.35)' };
+  for (const c of ANSI) {
+    const cap = c[0].toUpperCase() + c.slice(1);
+    th[c] = v(`--ansi-${c}`) || undefined;
+    th[`bright${cap}`] = v(`--ansi-bright-${c}`) || undefined;
+  }
+  return th;
+}
+export const termFont = () => getComputedStyle(document.documentElement).getPropertyValue('--font').trim() || 'ui-monospace, Menlo, Consolas, monospace';
+
+// xterm.js dal backend dell'estensione (stesso server: CSP rispettata, niente CDN)
+let xtermLoading = null;
+export function loadXterm() {
+  if (!document.getElementById('kelbo-xterm-css')) {
+    const link = document.createElement('link');
+    link.id = 'kelbo-xterm-css'; link.rel = 'stylesheet'; link.href = '/api/ext/terminal/vendor/xterm.css';
+    document.head.appendChild(link);
+  }
+  xtermLoading ||= Promise.all([import('/api/ext/terminal/vendor/xterm.mjs'), import('/api/ext/terminal/vendor/addon-fit.mjs')])
+    .then(([{ Terminal }, { FitAddon }]) => ({ Terminal, FitAddon }))
+    .catch(e => { xtermLoading = null; throw e; });
+  return xtermLoading;
+}
+
+// riferimento al file per un agente: {path} {line} {start} {end} nel modello dell'agente
+export function mentionFor(agent, target) {
+  const sel = target.selection;
+  const tpl = sel && agent.mentionLines ? agent.mentionLines : agent.mention || '@{path}';
+  const vals = { path: target.path, line: target.line ?? 1, start: sel?.start ?? target.line ?? 1, end: sel?.end ?? target.line ?? 1 };
+  return tpl.replace(/\{(path|line|start|end)\}/g, (_, k) => String(vals[k]));
+}
+
+function npmAddon(ctx, npm) {
+  npm.addScriptAction({
+    icon: 'square-terminal',
+    label: ctx.t('addon.runInShell'),
+    title: target => ctx.t('addon.runInShellTitle', { command: target.command }),
+    run: async target => {
+      // prima, come "Esegui" di NPM: i tunnel collegati al progetto (NPM ≥ 1.2); uno che non
+      // parte non blocca lo script, ma lo si dice
+      if (target.prepare) {
+        try {
+          const { failed } = await target.prepare();
+          for (const reason of failed || []) ctx.ui.toast(ctx.t('addon.tunnelFailed', { reason }), 'error');
+        } catch (e) { ctx.ui.toast(ctx.t('addon.tunnelFailed', { reason: e.message }), 'error'); }
+      }
+      ctx.open('terminal', { project: target.projectId, command: target.command });
+    },
+  });
+}
+
+function editorAddon(ctx, editor) {
+  const { t } = ctx;
+  const { esc, toast } = ctx.ui;
+  let agents = [];
+  const sessions = new Map(); // id → { info, term, fit, el, closeStream, queue, sending }
+  let shown = null;           // sessione mostrata nel riquadro
+  let xt = null;
+  const pane = editor.dockPane({ id: 'terminal', title: t('ed.pane'), icon: 'terminal' });
+  const area = document.createElement('div');
+  area.className = 'term-ed';
+  pane.body.appendChild(area);
+
+  const loadAgents = async () => { try { agents = (await ctx.api.get('/agents')).agents || []; } catch { agents = []; } editor.refresh(); };
+  loadAgents();
+  const alive = s => s && !s.info.exited;
+  const ofProject = (project, test = () => true) => [...sessions.values()].filter(s => s.info.projectId === project && alive(s) && test(s));
+  const agentSession = (project, agent) => ofProject(project, s => s.info.tag === `agent:${agent.id}`).at(-1) || null;
+  // l'agente a cui mandare i riferimenti: quello mostrato, altrimenti l'ultimo aperto nel progetto
+  function currentAgent(project) {
+    const pick = s => { const id = s?.info.tag?.startsWith('agent:') ? s.info.tag.slice(6) : null; const a = id && agents.find(x => x.id === id); return a ? { agent: a, session: s } : null; };
+    if (alive(shown) && shown.info.projectId === project) { const p = pick(shown); if (p) return p; }
+    for (const s of ofProject(project).reverse()) { const p = pick(s); if (p) return p; }
+    return null;
+  }
+
+  // ---- sessioni (le stesse del pannello Terminale: stesso backend) ----
+  function attach(si) {
+    if (sessions.has(si.id)) return sessions.get(si.id);
+    const el = document.createElement('div');
+    el.className = 'term-ed-pane';
+    el.hidden = true;
+    area.appendChild(el);
+    const term = new xt.Terminal({ fontSize: 13, fontFamily: termFont(), theme: termTheme(), cursorBlink: true, scrollback: 5000, macOptionIsMeta: true });
+    const fit = new xt.FitAddon();
+    term.loadAddon(fit);
+    term.open(el);
+    const s = { info: si, term, fit, el, closeStream: null, queue: '', sending: false, resizeTimer: null };
+    sessions.set(si.id, s);
+    const pump = async () => {
+      if (s.sending || !s.queue) return;
+      s.sending = true;
+      const data = s.queue; s.queue = '';
+      try { await ctx.api.post(`/sessions/${encodeURIComponent(si.id)}/input`, { data }); } catch (e) { if (e.status === 404) gone(s); }
+      s.sending = false;
+      if (s.queue) pump();
+    };
+    s.write = d => { if (s.info.exited) return; s.queue += d; pump(); };
+    term.onData(d => s.write(d));
+    term.onResize(({ cols, rows }) => {
+      clearTimeout(s.resizeTimer);
+      s.resizeTimer = setTimeout(() => ctx.api.post(`/sessions/${encodeURIComponent(si.id)}/resize`, { cols, rows }).catch(() => {}), 80);
+    });
+    term.attachCustomKeyEventHandler(ev => {
+      if (ev.type !== 'keydown' || !ev.ctrlKey || !ev.shiftKey) return true;
+      if (ev.code === 'KeyC') { const sel = term.getSelection(); if (sel) navigator.clipboard?.writeText(sel); return false; }
+      if (ev.code === 'KeyV') { navigator.clipboard?.readText().then(text => term.paste(text)).catch(() => {}); return false; }
+      return true;
+    });
+    s.closeStream = ctx.api.events(`/sessions/${encodeURIComponent(si.id)}/stream`, ev => {
+      if (ev.type === 'data') term.write(ev.data);
+      else if (ev.type === 'init') { s.info = ev.data; if (shown === s) header(); }
+      else if (ev.type === 'exit') {
+        s.info.exited = true;
+        term.write(`\r\n\x1b[2m[${t('exited', { code: ev.data ?? '?' })}]\x1b[0m\r\n`);
+        if (shown === s) header();
+        editor.refresh();
+      } else if (ev.type === 'closed') gone(s);
+    }, () => { s.closeStream = null; });
+    return s;
+  }
+  function gone(s) {
+    s.closeStream?.(); s.term.dispose(); s.el.remove();
+    sessions.delete(s.info.id);
+    if (shown === s) { shown = null; const next = [...sessions.values()].filter(x => x.info.projectId === s.info.projectId).at(-1); if (next) show(next); else pane.close(); }
+    editor.refresh();
+  }
+  const fitNow = s => { try { s.fit.fit(); } catch { /* riquadro nascosto */ } };
+  function show(s, focus = true) {
+    shown = s;
+    for (const x of sessions.values()) x.el.hidden = x !== s;
+    pane.show();
+    header();
+    requestAnimationFrame(() => { fitNow(s); if (focus) s.term.focus(); });
+    editor.refresh();
+  }
+  // sessioni già aperte (anche dal pannello Terminale o prima di ricaricare la pagina)
+  let synced = false;
+  async function sync() {
+    xt ||= await loadXterm();
+    if (synced) return;
+    synced = true;
+    try { for (const si of (await ctx.api.get('/sessions')).sessions) attach(si); } catch { /* nessuna */ }
+  }
+  async function create(target, extra = {}) {
+    const cols = Math.max(20, Math.floor((area.clientWidth || 800) / 8)), rows = Math.max(5, Math.floor((area.clientHeight || 200) / 16));
+    const r = await ctx.api.post('/sessions', { projectId: target.project, cols, rows, ...extra });
+    return attach(r.session);
+  }
+
+  // ---- intestazione del riquadro: sessione, nuove, agenti, pannello Terminale ----
+  function header() {
+    const s = shown;
+    pane.title(s ? `${s.info.title}${s.info.exited ? ` · ${t('ed.ended')}` : ''}` : t('ed.pane'));
+    const project = s?.info.projectId ?? editor.target()?.project ?? null;
+    const list = [...sessions.values()].filter(x => x.info.projectId === project);
+    pane.actions([
+      ...(list.length > 1 ? [{ icon: 'list', label: String(list.length), title: t('ed.sessions'), action: a => ctx.ui.contextMenu(a.x, a.y, list.map(x => ({ icon: x.info.tag?.startsWith('agent:') ? 'bot' : 'square-terminal', label: `${x.info.title}${x.info.exited ? ` · ${t('ed.ended')}` : ''}`, action: () => show(x) }))) }] : []),
+      { icon: 'plus', title: t('ed.newShell'), action: () => newShell() },
+      { icon: 'bot', title: t('ed.agents'), action: a => agentMenu(a) },
+      { icon: 'external-link', title: t('ed.openSection'), action: () => ctx.open('terminal') },
+      ...(s ? [{ icon: 'trash-2', title: t('ed.closeSession'), action: () => closeSession(s) }] : []),
+    ]);
+  }
+  pane.onResize(() => { if (shown && !shown.el.hidden) fitNow(shown); });
+  pane.onClose(() => editor.refresh());
+  new MutationObserver(() => setTimeout(() => { const th = termTheme(); for (const s of sessions.values()) s.term.options.theme = th; }, 50))
+    .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+  async function closeSession(s) {
+    if (!s.info.exited && !confirm(t('closeRunning', { title: s.info.title }))) return;
+    try { await ctx.api.post(`/sessions/${encodeURIComponent(s.info.id)}/close`, {}); } catch { /* già chiusa */ }
+    gone(s);
+  }
+  async function newShell(target = editor.target()) {
+    if (!target?.project) return;
+    try { await sync(); show(await create(target, { tag: 'shell' })); } catch (e) { toast(e.message, 'error'); }
+  }
+  // Terminale: mostra (o crea) la shell del progetto; di nuovo, chiude il riquadro
+  async function toggleShell(target) {
+    if (!target?.project) return;
+    if (pane.open && shown?.info.projectId === target.project && !shown.info.tag?.startsWith('agent:')) { pane.close(); return; }
+    try {
+      await sync();
+      const s = ofProject(target.project, x => !x.info.tag?.startsWith('agent:')).at(-1);
+      show(s || await create(target, { tag: 'shell' }));
+    } catch (e) { toast(e.message, 'error'); }
+  }
+  // agente: la sua sessione nel progetto se è aperta, altrimenti una shell nuova con il suo comando
+  async function runAgent(agent, target = editor.target()) {
+    if (!target?.project) return;
+    try {
+      await sync();
+      let label = null;
+      try { label = (await ctx.projects.load()).projects.find(p => p.id === target.project)?.label || null; } catch { /* solo il nome */ }
+      show(agentSession(target.project, agent) || await create(target, { command: agent.command, title: label ? `${agent.name} · ${label}` : agent.name, tag: `agent:${agent.id}` }));
+    } catch (e) { toast(e.message, 'error'); }
+  }
+  function agentMenu(anchor, target = editor.target()) {
+    ctx.ui.contextMenu(anchor.x, anchor.bottom ?? anchor.y, [
+      ...agents.map(a => ({ icon: 'bot', label: a.name, action: () => runAgent(a, target) })),
+      ...(agents.length ? ['separator'] : []),
+      { icon: 'settings', label: t('ed.configure'), action: () => configure() },
+    ]);
+  }
+  // riferimento al file (e alle righe selezionate) scritto nell'agente, senza inviarlo
+  async function sendRef(target) {
+    const cur = target?.path && currentAgent(target.project);
+    if (!cur) return;
+    if (target.dirty) toast(t('ed.unsaved'), 'info');
+    cur.session.write(`${mentionFor(cur.agent, target)} `);
+    show(cur.session);
+  }
+
+  // ---- configurazione degli agenti ----
+  const newId = () => Math.random().toString(36).slice(2, 10).padEnd(8, '0');
+  const row = a => `<div class="term-agent" data-id="${esc(a.id)}">
+      <div class="term-agent-main">
+        <input class="form-input form-input-sm" data-f="name" value="${esc(a.name || '')}" placeholder="${esc(t('ed.agentName'))}" aria-label="${esc(t('ed.agentName'))}" maxlength="40">
+        <input class="form-input form-input-sm term-mono" data-f="command" value="${esc(a.command || '')}" placeholder="${esc(t('ed.agentCommand'))}" aria-label="${esc(t('ed.agentCommand'))}" maxlength="2000" spellcheck="false">
+        <button type="button" class="btn btn-ghost btn-sm" data-del title="${esc(t('ed.remove'))}" aria-label="${esc(t('ed.remove'))}">${ctx.ui.icon('trash-2')}</button>
+      </div>
+      <div class="term-agent-refs">
+        <label>${esc(t('ed.mention'))} <input class="form-input form-input-sm term-mono" data-f="mention" value="${esc(a.mention ?? '@{path}')}" maxlength="200" spellcheck="false"></label>
+        <label>${esc(t('ed.mentionLines'))} <input class="form-input form-input-sm term-mono" data-f="mentionLines" value="${esc(a.mentionLines ?? '@{path}#{start}-{end}')}" maxlength="200" spellcheck="false"></label>
+      </div>
+    </div>`;
+  function configure() {
+    ctx.ui.openModal(t('ed.configureTitle'), `<div class="term-agents">
+        <p class="term-agents-help">${esc(t('ed.configureHelp'))}</p>
+        <div data-agents>${agents.map(row).join('')}</div>
+        <button type="button" class="btn btn-ghost btn-sm" data-add>${ctx.ui.icon('plus')} ${esc(t('ed.add'))}</button>
+        <p class="term-agents-help">${esc(t('ed.mentionHelp'))}</p>
+      </div>`,
+    `<button class="btn btn-ghost" onclick="UI.closeModal()">${esc(t('ed.cancel'))}</button><button class="btn btn-primary" data-save-agents>${ctx.ui.icon('save')} ${esc(t('ed.save'))}</button>`);
+    const box = document.querySelector('.term-agents');
+    const list = box.querySelector('[data-agents]');
+    if (!agents.length) list.insertAdjacentHTML('beforeend', row({ id: newId() }));
+    box.addEventListener('click', e => {
+      if (e.target.closest('[data-add]')) { list.insertAdjacentHTML('beforeend', row({ id: newId() })); list.lastElementChild.querySelector('[data-f="name"]').focus(); }
+      const del = e.target.closest('[data-del]');
+      if (del) del.closest('.term-agent').remove();
+    });
+    document.querySelector('[data-save-agents]').addEventListener('click', async () => {
+      const next = [...list.querySelectorAll('.term-agent')].map(el => {
+        const v = f => el.querySelector(`[data-f="${f}"]`).value;
+        return { id: el.dataset.id, name: v('name').trim(), command: v('command').trim(), mention: v('mention'), mentionLines: v('mentionLines') };
+      }).filter(a => a.name || a.command);
+      try {
+        agents = (await ctx.api.put('/agents', { agents: next })).agents;
+        ctx.ui.closeModal();
+        toast(t('ed.saved'), 'success');
+        editor.refresh();
+      } catch (e) { toast(e.message, 'error'); }
+    });
+  }
+
+  // ---- barra di stato e menu del codice ----
+  editor.addStatusAction({
+    id: 'terminal', icon: 'terminal', // square-terminal è già l'output degli script npm
+    title: t('ed.terminal'),
+    when: target => !!target?.project,
+    active: target => pane.open && shown?.info.projectId === target.project && !shown.info.tag?.startsWith('agent:'),
+    run: target => toggleShell(target),
+  });
+  editor.addStatusAction({
+    id: 'agent', icon: 'bot',
+    label: () => (agents.length === 1 ? agents[0].name : t('ed.agent')),
+    title: () => (agents.length === 1 ? t('ed.runAgent', { agent: agents[0].name }) : agents.length ? t('ed.agentsTitle') : t('ed.configureTitle')),
+    when: target => !!target?.project,
+    active: target => pane.open && shown?.info.projectId === target.project && !!shown.info.tag?.startsWith('agent:'),
+    run: (target, anchor) => {
+      if (!agents.length) configure();
+      else if (agents.length === 1) runAgent(agents[0], target);
+      else agentMenu(anchor, target);
+    },
+  });
+  editor.addCodeAction({
+    id: 'agent-ref', icon: 'at-sign',
+    label: target => t(target.selection ? 'ed.sendLines' : 'ed.sendFile', { agent: currentAgent(target.project)?.agent.name || '' }),
+    when: target => !!target?.path && !!currentAgent(target.project),
+    run: target => sendRef(target),
+  });
+  // sessioni aperte prima di ricaricare la pagina: il pulsante dell'agente sa che c'è
+  sync().then(() => editor.refresh()).catch(() => {});
+}
+
+export default {
+  activate(ctx, host) {
+    if (ctx.host === 'editor') editorAddon(ctx, host);
+    else npmAddon(ctx, host);
+  },
+};

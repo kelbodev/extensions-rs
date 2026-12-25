@@ -1,0 +1,23 @@
+[package]
+name = "kelbo-db-mssql"
+version = "2.0.0"
+description = "Microsoft SQL Server engine of the Kelbo 3 Database section: schemas, queries, data, table designer and migrations"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "kelbo-db-mssql"
+path = "src/main.rs"
+
+[dependencies]
+kelbo-ext.workspace = true
+kelbo-ext-process.workspace = true
+kelbo-ext-db-client.workspace = true
+serde_json.workspace = true
+regex = "1"
+# il protocollo TDS: TLS 1.2 dentro i pacchetti della negoziazione, code page dei varchar
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "tls12", "std"] }
+webpki-roots = "1"
+encoding_rs = "0.8"

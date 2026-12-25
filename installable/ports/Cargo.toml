@@ -1,0 +1,20 @@
+[package]
+name = "kelbo-ports"
+version = "2.0.0"
+description = "Ports for Kelbo 3: listening TCP ports with their process, linked to npm, PM2 and tunnels"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "kelbo-ports"
+path = "src/main.rs"
+
+[dependencies]
+kelbo-ext.workspace = true
+kelbo-ext-process.workspace = true
+serde_json.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"

@@ -2,6 +2,8 @@
 
 The built-in extensions of Kelbo 3 (core in `kelbodev/core-rs`). Moved from Kelbo 2 (`SOURCE`); each one is rewritten in Rust in its folder (a crate compiled into Kelbo 3, interface in `api/`, see README "Extensions in Rust"). Done: `env`, `tunnels`, `dashboard`, `mock-server`, `npm`, `git`, `http-client`, `db-client`, `db-mysql`.
 
+The installable extensions of Kelbo 3 (executables of their own, the Rust versions of kelbo-extensions, which keeps the JavaScript ones for Kelbo 2) are in `installable/<code>/` (README "Installable extensions"): each change goes in the `## [Unreleased]` of the extension's own `CHANGELOG.md`; releases only through `npm run release <code> <level>` (tag `<code>@<version>`, whose push builds the executables); tests use `require('../../testkit')` (`installable/testkit.js`). The catalog is not generated here.
+
 - Commit messages in Italian; README, CHANGELOG and docs in English. UI text only in the catalogs (`<code>/i18n/<lang>.json`, Italian is the source and must be complete).
 - The extension contract is `docs/EXTENSIONS.md` of Kelbo 2: an extension keeps its HTTP API, its `config.json` sections and its translations, so Kelbo 2 and the frontend keep working with the same data.
 - Every change goes in `CHANGELOG.md` (`## [Unreleased]`, with the extension's code); core-rs bundles a commit of this repository (`EXTENSIONS_SOURCE`) at its next release.

@@ -1,0 +1,65 @@
+{
+  "name": {
+    "it": "Monitor",
+    "en": "Monitor"
+  },
+  "code": "monitor",
+  "version": "2.0.0",
+  "kelbo": ">=3",
+  "kelbo3": ">=3.0.0-alpha.5",
+  "devdock": ">=3",
+  "description": {
+    "it": "Output di più script npm e dell'estensione Script affiancati (1, 2, 3 colonne o 2×2), con riavvio, arresto e nuovo avvio; layout salvati con i loro script",
+    "en": "Output of several npm scripts and scripts of the Scripts extension side by side (1, 2, 3 columns or 2×2), with restart, stop and run again; saved layouts with their scripts"
+  },
+  "color": "#56d4dd",
+  "icon": "columns-3",
+  "position": "tab",
+  "order": 22,
+  "config": [
+    "monitorLayouts"
+  ],
+  "export": [
+    {
+      "id": "layouts",
+      "label": {
+        "it": "Layout del Monitor",
+        "en": "Monitor layouts"
+      },
+      "description": {
+        "it": "Griglie salvate con i loro riquadri e script",
+        "en": "Saved grids with their panes and scripts"
+      },
+      "sections": [
+        "monitorLayouts"
+      ]
+    }
+  ],
+  "backend": {
+    "executable": "kelbo-monitor",
+    "module": "kelbo2.js",
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/layouts",
+        "handler": "list"
+      },
+      {
+        "method": "PUT",
+        "path": "/layouts/:id",
+        "handler": "save"
+      },
+      {
+        "method": "DELETE",
+        "path": "/layouts/:id",
+        "handler": "remove"
+      }
+    ]
+  },
+  "frontend": {
+    "html": "view.html",
+    "sidebar": "sidebar.html",
+    "js": "view.js",
+    "css": "style.css"
+  }
+}

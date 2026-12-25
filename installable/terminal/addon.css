@@ -1,0 +1,16 @@
+/* terminale nel pannello dell'editor */
+.term-ed{position:absolute;inset:0;background:var(--terminal-bg,#0d1117)}
+.term-ed-pane{position:absolute;inset:4px 0 0 8px}
+.term-ed-pane[hidden]{display:none}
+.term-ed-pane .xterm{height:100%}
+/* configurazione degli agenti */
+.term-agents{display:flex;flex-direction:column;gap:10px}
+.term-agents-help{margin:0;color:var(--muted);font-size:12.5px;line-height:1.5}
+.term-agent{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--surface2)}
+.term-agent-main{display:flex;gap:6px}
+.term-agent-main [data-f="name"]{width:160px;flex:none}
+.term-agent-main [data-f="command"]{flex:1;min-width:0}
+.term-agent-refs{display:flex;gap:10px;flex-wrap:wrap}
+.term-agent-refs label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);flex:1;min-width:220px}
+.term-agent-refs input{flex:1;min-width:0}
+.term-mono{font-family:var(--font,monospace)}

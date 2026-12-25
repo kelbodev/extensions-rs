@@ -1,0 +1,20 @@
+[package]
+name = "kelbo-editor"
+version = "3.0.0"
+description = "Code editor for Kelbo 3: project files, git, search and replace, Prettier, ESLint and language servers"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "kelbo-editor"
+path = "src/main.rs"
+
+[dependencies]
+kelbo-ext.workspace = true
+kelbo-ext-process.workspace = true
+serde_json.workspace = true
+regress = { version = "0.10", features = ["utf16"] }
+notify = { version = "8", default-features = false, features = ["macos_fsevent"] }
+url = "2"

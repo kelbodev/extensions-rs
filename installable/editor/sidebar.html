@@ -1,0 +1,38 @@
+<div class="sidebar-head">
+  <span class="sidebar-head-title" data-i18n="sidebar.title"></span>
+  <span class="sidebar-head-actions">
+    <button class="btn btn-ghost btn-sm" data-action="quick-open" data-i18n-title="quickOpen.button" data-i18n-aria-label="quickOpen.button"><i data-icon="file-search"></i></button>
+    <button class="btn btn-ghost btn-sm" data-action="search" data-i18n-title="search.button" data-i18n-aria-label="search.button" aria-pressed="false"><i data-icon="text-search"></i></button>
+    <button class="btn btn-ghost btn-sm" data-action="new-file" data-i18n-title="sidebar.newFile" data-i18n-aria-label="sidebar.newFile"><i data-icon="file-plus"></i></button>
+    <button class="btn btn-ghost btn-sm" data-action="new-dir" data-i18n-title="sidebar.newDir" data-i18n-aria-label="sidebar.newDir"><i data-icon="folder-plus"></i></button>
+    <button class="btn btn-ghost btn-sm" data-action="reload-tree" data-i18n-title="sidebar.reload" data-i18n-aria-label="sidebar.reload"><i data-icon="refresh-cw"></i></button>
+  </span>
+</div>
+<div class="ed-project">
+  <select class="form-input" data-role="project" data-i18n-title="sidebar.project" data-i18n-aria-label="sidebar.project"></select>
+  <div class="ed-branch" data-role="branch" hidden></div>
+</div>
+<form class="ed-search" data-role="search" hidden>
+  <input class="form-input" name="q" type="search" spellcheck="false" autocomplete="off" data-i18n-placeholder="search.placeholder" data-i18n-aria-label="search.placeholder">
+  <div class="ed-replace-row">
+    <input class="form-input" name="r" type="text" spellcheck="false" autocomplete="off" data-i18n-placeholder="replace.placeholder" data-i18n-aria-label="replace.placeholder">
+    <button type="button" class="ed-opt" data-action="replace-all" data-i18n-title="replace.all" data-i18n-aria-label="replace.all" disabled><i data-icon="replace-all"></i></button>
+  </div>
+  <div class="ed-search-opts">
+    <button type="button" class="ed-opt" data-opt="matchCase" aria-pressed="false" data-i18n-title="find.matchCase" data-i18n-aria-label="find.matchCase"><i data-icon="case-sensitive"></i></button>
+    <button type="button" class="ed-opt" data-opt="word" aria-pressed="false" data-i18n-title="find.word" data-i18n-aria-label="find.word"><i data-icon="whole-word"></i></button>
+    <button type="button" class="ed-opt" data-opt="regex" aria-pressed="false" data-i18n-title="find.regex" data-i18n-aria-label="find.regex"><i data-icon="regex"></i></button>
+    <button type="submit" class="btn btn-primary btn-sm" data-i18n="search.run"></button>
+  </div>
+</form>
+<div class="sidebar-body ed-tree" data-role="tree"></div>
+<div class="sidebar-body ed-results" data-role="results" hidden></div>
+<div class="ed-outline" data-role="outline">
+  <button type="button" class="ed-outline-head" data-action="outline-toggle" aria-expanded="true">
+    <i data-icon="chevron-down" class="ed-outline-chev"></i><span data-i18n="outline.title"></span><span class="ed-outline-count" data-role="outline-count"></span>
+  </button>
+  <div class="ed-outline-body">
+    <input class="form-input ed-outline-filter" data-role="outline-filter" type="search" spellcheck="false" autocomplete="off" data-i18n-placeholder="outline.filter" data-i18n-aria-label="outline.filter">
+    <div class="ed-outline-list" data-role="outline-list"></div>
+  </div>
+</div>

@@ -1,0 +1,35 @@
+{
+  "name": {
+    "it": "SQLite",
+    "en": "SQLite"
+  },
+  "code": "db-sqlite",
+  "version": "2.0.0",
+  "kelbo": ">=3",
+  "kelbo3": ">=3.0.0-alpha.5",
+  "devdock": ">=3",
+  "description": {
+    "it": "Motore SQLite per la sezione Database: file .sqlite/.db del progetto, query, dati, designer delle tabelle (con la ricostruzione dove serve) e migration (SQLite incluso, senza Node.js)",
+    "en": "SQLite engine for the Database section: .sqlite/.db files of the project, queries, data, table designer (rebuilding the table where needed) and migrations (SQLite built in, no Node.js)"
+  },
+  "color": "#0f80cc",
+  "icon": "database",
+  "dependencies": [
+    {
+      "code": "db-client",
+      "required": true
+    }
+  ],
+  "provides": [
+    {
+      "capability": "db-engine",
+      "id": "sqlite",
+      "title": "SQLite",
+      "handler": "sqlite"
+    }
+  ],
+  "backend": {
+    "executable": "kelbo-db-sqlite",
+    "module": "kelbo2.js"
+  }
+}

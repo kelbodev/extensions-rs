@@ -1,0 +1,129 @@
+{
+  "name": {
+    "it": "Terminale",
+    "en": "Terminal"
+  },
+  "code": "terminal",
+  "version": "2.0.0",
+  "kelbo": ">=3",
+  "kelbo3": ">=3.0.0-alpha.5",
+  "devdock": ">=3",
+  "description": {
+    "it": "Terminale integrato: shell vere (zsh, bash, fish, PowerShell) nella cartella di un progetto, più sessioni in tab che restano aperte ricaricando la pagina, colori del tema",
+    "en": "Integrated terminal: real shells (zsh, bash, fish, PowerShell) in the folder of a project, several sessions in tabs that stay open when the page is reloaded, theme colours"
+  },
+  "color": "#4ade80",
+  "icon": "square-terminal",
+  "position": "tab",
+  "order": 24,
+  "config": [
+    "terminalAgents"
+  ],
+  "export": [
+    {
+      "id": "agents",
+      "label": {
+        "it": "Agenti del terminale",
+        "en": "Terminal agents"
+      },
+      "description": {
+        "it": "Agenti da lanciare nel terminale dell'editor: nome, comando e riferimento ai file",
+        "en": "Agents to start in the editor's terminal: name, command and file reference"
+      },
+      "sections": [
+        "terminalAgents"
+      ]
+    }
+  ],
+  "backend": {
+    "executable": "kelbo-terminal",
+    "module": "kelbo2.js",
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/info",
+        "handler": "info"
+      },
+      {
+        "method": "GET",
+        "path": "/sessions",
+        "handler": "list"
+      },
+      {
+        "method": "POST",
+        "path": "/sessions",
+        "handler": "create"
+      },
+      {
+        "method": "GET",
+        "path": "/sessions/:id/stream",
+        "handler": "stream",
+        "stream": true
+      },
+      {
+        "method": "POST",
+        "path": "/sessions/:id/input",
+        "handler": "input"
+      },
+      {
+        "method": "POST",
+        "path": "/sessions/:id/resize",
+        "handler": "resize"
+      },
+      {
+        "method": "POST",
+        "path": "/sessions/:id/rename",
+        "handler": "rename"
+      },
+      {
+        "method": "POST",
+        "path": "/sessions/:id/close",
+        "handler": "close"
+      },
+      {
+        "method": "GET",
+        "path": "/agents",
+        "handler": "agents"
+      },
+      {
+        "method": "PUT",
+        "path": "/agents",
+        "handler": "saveAgents"
+      },
+      {
+        "method": "GET",
+        "path": "/vendor/:file",
+        "handler": "vendor",
+        "download": true
+      }
+    ]
+  },
+  "frontend": {
+    "html": "view.html",
+    "sidebar": "sidebar.html",
+    "js": "view.js",
+    "css": "style.css"
+  },
+  "addon": [
+    {
+      "host": "npm",
+      "version": ">=1.1",
+      "js": "addon.js",
+      "points": [
+        "script-actions"
+      ],
+      "optional": true
+    },
+    {
+      "host": "editor",
+      "version": ">=2.16",
+      "js": "addon.js",
+      "css": "addon.css",
+      "points": [
+        "dock",
+        "actions"
+      ],
+      "optional": true
+    }
+  ]
+}

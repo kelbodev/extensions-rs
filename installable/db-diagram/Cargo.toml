@@ -1,0 +1,18 @@
+[package]
+name = "kelbo-db-diagram"
+version = "2.0.0"
+description = "ER diagram for Kelbo 3: table positions of every diagram"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "kelbo-db-diagram"
+path = "src/main.rs"
+
+[dependencies]
+kelbo-ext.workspace = true
+kelbo-ext-process.workspace = true
+serde_json.workspace = true
+

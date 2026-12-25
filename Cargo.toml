@@ -1,10 +1,26 @@
-# Le estensioni riscritte in Rust: crate compilati dentro Kelbo 3 (core-rs li prende al commit di
-# EXTENSIONS_SOURCE). `api` è l'interfaccia fra il core e le estensioni.
+# Le estensioni di Kelbo 3 in Rust: quelle incluse (cartelle nella radice) sono crate compilati dentro
+# Kelbo 3 (core-rs li prende al commit di EXTENSIONS_SOURCE); quelle installabili (installable/) sono
+# eseguibili a parte. `api` è l'interfaccia fra il core e le estensioni.
 [workspace]
 resolver = "3"
-members = ["api", "runtime", "env", "tunnels", "dashboard", "mock-server", "npm", "git", "http-client", "db-client", "db-mysql"]
+members = ["api", "runtime", "env", "tunnels", "dashboard", "mock-server", "npm", "git", "http-client", "db-client", "db-mysql",
+  # estensioni installabili (installable/): un eseguibile ciascuna, scaricato da Kelbo 3 dalla release del tag
+  "installable/angular-cli", "installable/color-picker", "installable/db-diagram", "installable/db-mssql", "installable/db-postgres", "installable/db-sqlite", "installable/editor", "installable/kubectl", "installable/mongo-client", "installable/monitor", "installable/notes", "installable/pm2", "installable/ports", "installable/script", "installable/terminal", "installable/toolbox"]
 
 [workspace.package]
 edition = "2024"
 license = "Apache-2.0"
 repository = "https://github.com/kelbodev/extensions-rs"
+
+# usate dalle estensioni installabili
+[workspace.dependencies]
+kelbo-ext = { path = "api" }
+kelbo-ext-process = { path = "runtime" }
+kelbo-ext-db-client = { path = "db-client" }
+serde_json = { version = "1", features = ["preserve_order"] }
+
+# eseguibili delle estensioni installabili (il profilo di core-rs è il suo)
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

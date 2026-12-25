@@ -1,0 +1,17 @@
+[package]
+name = "kelbo-toolbox"
+version = "2.0.0"
+description = "Toolbox for Kelbo 3: the HTTP client's tokens for the panel"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "kelbo-toolbox"
+path = "src/main.rs"
+
+[dependencies]
+kelbo-ext.workspace = true
+kelbo-ext-process.workspace = true
+serde_json.workspace = true
