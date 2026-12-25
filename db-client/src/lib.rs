@@ -4,6 +4,7 @@ pub mod jsengine;
 pub mod jsval;
 pub mod migrations;
 pub mod schemadiff;
+pub mod served;
 pub mod server;
 pub mod sqltext;
 

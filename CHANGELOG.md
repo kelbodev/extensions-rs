@@ -3,6 +3,7 @@
 Changes to the built-in extensions of Kelbo 3, with the extension's code. A release of Kelbo 3 bundles the commit recorded in its `EXTENSIONS_SOURCE`.
 
 ## [Unreleased]
+- `db-client` (crate `kelbo-ext-db-client`): a database engine written in Rust can be served by an installed extension (kelbo-extensions) as a provider `db-engine`: `served::Served` turns `served_invoke` and `served_handle` into calls of the `Engine` trait, with pools, sessions and row streams kept by handle, binaries as `{ $buffer }` and errors in the shapes of `node-host` (the inverse of `jsengine`). `schemadiff::Options` gains `fk_action`, the `fkAction` option of `schemaDiff()` (SQLite and PostgreSQL treat a missing action as `NO ACTION`, SQL Server `RESTRICT` as `NO ACTION`); the default stays `restrict_fk_action`. `jsengine::raw` and `to_js` are public. Used by the SQLite engine of kelbo-extensions.
 - `kelbo-ext`: `Extension::detect_trait(id, dir)`, the `detectTrait` of a JavaScript backend for project traits with `"detect": true` (served by `kelbo-ext-process` as `ext.detectTrait`; needs core-rs with the matching change). Covered by the example extension and its tests.
 - `kelbo-ext`: `js::locale_compare` sorts accented Latin letters with their base letter, as ICU does (`é` next to `e`, unaccented first), instead of after every ASCII letter.
 

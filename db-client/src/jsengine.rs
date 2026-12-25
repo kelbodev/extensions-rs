@@ -84,7 +84,7 @@ fn b64_decode(s: &str) -> Vec<u8> {
 }
 
 /// Un valore di una cella da node-host: `{ $buffer }` sono byte
-fn raw(v: Value) -> Raw {
+pub fn raw(v: Value) -> Raw {
     if let Value::Object(m) = &v
         && m.len() == 1
         && let Some(Value::String(b)) = m.get("$buffer")
@@ -94,7 +94,7 @@ fn raw(v: Value) -> Raw {
     Raw::Value(v)
 }
 
-fn to_js(r: &Raw) -> Value {
+pub fn to_js(r: &Raw) -> Value {
     match r {
         Raw::Bytes(b) => json!({ "$buffer": b64_encode(b) }),
         Raw::Value(v) => v.clone(),

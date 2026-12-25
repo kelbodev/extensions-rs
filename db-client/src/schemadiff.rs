@@ -15,6 +15,18 @@ pub struct Options {
     pub type_kinds: Map<String, Value>,
     pub positions: bool,
     pub type_aliases: Map<String, Value>,
+    /// Forma canonica di un'azione ON DELETE/UPDATE (`fkAction`)
+    pub fk_action: fn(Option<&Value>) -> String,
+}
+
+/// `fkAction` predefinito: '' e NO ACTION = RESTRICT (equivalenti in InnoDB)
+pub fn restrict_fk_action(a: Option<&Value>) -> String {
+    let v = js::string_or_empty(a).to_uppercase();
+    if v.is_empty() || v == "NO ACTION" {
+        "RESTRICT".into()
+    } else {
+        v
+    }
 }
 
 impl Default for Options {
@@ -23,6 +35,7 @@ impl Default for Options {
             type_kinds: Map::new(),
             positions: true,
             type_aliases: Map::new(),
+            fk_action: restrict_fk_action,
         }
     }
 }
@@ -367,16 +380,7 @@ impl SchemaDiff {
         Value::Object(out)
     }
 
-    fn fk_action(a: Option<&Value>) -> String {
-        let v = js::string_or_empty(a).to_uppercase();
-        if v.is_empty() || v == "NO ACTION" {
-            "RESTRICT".into()
-        } else {
-            v
-        }
-    }
-
-    fn normalize_fk(f: &Value) -> Value {
+    fn normalize_fk(&self, f: &Value) -> Value {
         let mut out = Map::new();
         put(&mut out, "name", f.get("name").cloned());
         out.insert(
@@ -391,8 +395,14 @@ impl SchemaDiff {
             "refColumns".into(),
             Value::Array(array_values(f.get("refColumns"))),
         );
-        out.insert("onDelete".into(), json!(Self::fk_action(f.get("onDelete"))));
-        out.insert("onUpdate".into(), json!(Self::fk_action(f.get("onUpdate"))));
+        out.insert(
+            "onDelete".into(),
+            json!((self.o.fk_action)(f.get("onDelete"))),
+        );
+        out.insert(
+            "onUpdate".into(),
+            json!((self.o.fk_action)(f.get("onUpdate"))),
+        );
         Value::Object(out)
     }
 
@@ -605,8 +615,7 @@ impl SchemaDiff {
             );
             let same_fk = |p: &Value, q: Option<&Value>| {
                 q.is_some_and(|q| {
-                    stringify(Some(&Self::normalize_fk(p)))
-                        == stringify(Some(&Self::normalize_fk(q)))
+                    stringify(Some(&self.normalize_fk(p))) == stringify(Some(&self.normalize_fk(q)))
                 })
             };
             for (n, fk) in &xf.entries {
