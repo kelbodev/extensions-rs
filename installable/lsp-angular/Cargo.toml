@@ -1,0 +1,18 @@
+[package]
+name = "kelbo-lsp-angular"
+version = "1.0.0"
+description = "Angular language service of the Kelbo 3 Editor (@angular/language-server), for the templates"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "kelbo-lsp-angular"
+path = "src/main.rs"
+
+[dependencies]
+kelbo-ext.workspace = true
+kelbo-ext-process.workspace = true
+kelbo-lsp-support = { path = "../../lsp-support" }
+serde_json.workspace = true

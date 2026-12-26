@@ -4,6 +4,10 @@ All notable changes to the `lsp-php` extension. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Changed
+- **Kelbo 3 only.** The provider and the CodeIgniter stubs are rewritten in Rust (`src/main.rs`, `src/codeigniter.rs`, executable `kelbo-lsp-php`, downloaded by Kelbo 3 from the release of the tag), so it no longer needs `node-host`: Kelbo 3 starts Node.js only for Intelephense, while a PHP file is open. Same answers as 1.0.0 and the same stubs, byte for byte (CodeIgniter 3 with the folders of `index.php`, the subclass prefix, application and system libraries, drivers, models and the names used with `load->model()` and `load->library()`; CodeIgniter 4 with models, configurations and services resolved through `use`, aliases and docblocks), compared on the projects of the tests and on more CodeIgniter 3 and 4 layouts. Intelephense stays an npm dependency, installed with the extension. The tests of the stubs alone are Rust unit tests now. Needs Kelbo 3.0.0-alpha.5. Kelbo 2 keeps installing 1.0.0.
+- Intelephense is started with the Node.js Kelbo 3 uses for `node-host` (`KELBO_NODE`, otherwise `node` in the `PATH`); without one, the editor says so (`no_node`).
+
 ## [1.0.0] - 2026-12-23
 
 ### Added

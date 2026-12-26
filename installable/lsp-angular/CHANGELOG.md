@@ -4,6 +4,10 @@ All notable changes to the `lsp-angular` extension. The format follows [Keep a C
 
 ## [Unreleased]
 
+### Changed
+- **Kelbo 3 only.** The provider is rewritten in Rust (`src/main.rs`, executable `kelbo-lsp-angular`, downloaded by Kelbo 3 from the release of the tag), so it no longer needs `node-host`: Kelbo 3 starts Node.js only for the Angular language service itself, while a template is open. Same answers as 1.0.0 (Angular projects recognised by `angular.json` or `@angular/core`, the language service and TypeScript of the project first and those installed with the extension after, `--disableBlockSyntax` before Angular 17 and `--disableLetSyntax` before 18.1, the Node.js versions the language service needs), compared request by request on Angular 13 to 19 projects. `@angular/language-server` stays an npm dependency, installed with the extension. Needs Kelbo 3.0.0-alpha.5. Kelbo 2 keeps installing 1.0.0.
+- The language service is started with the Node.js Kelbo 3 uses for `node-host` (`KELBO_NODE`, otherwise `node` in the `PATH`), and its version is the one checked; without one, the editor says so (`no_node`).
+
 ## [1.0.0] - 2026-12-23
 
 ### Added

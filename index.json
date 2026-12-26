@@ -242,7 +242,8 @@
       },
       "icon": "triangle",
       "version": "1.0.0",
-      "kelbo": "^2.31",
+      "kelbo": ">=3",
+      "kelbo3": ">=3.0.0-alpha.5",
       "kinds": [
         "provider"
       ],
@@ -261,7 +262,8 @@
       },
       "icon": "file-code",
       "version": "1.0.0",
-      "kelbo": "^2.31",
+      "kelbo": ">=3",
+      "kelbo3": ">=3.0.0-alpha.5",
       "kinds": [
         "provider"
       ],
@@ -280,7 +282,8 @@
       },
       "icon": "braces",
       "version": "1.1.0",
-      "kelbo": "^2.31",
+      "kelbo": ">=3",
+      "kelbo3": ">=3.0.0-alpha.5",
       "kinds": [
         "provider"
       ],

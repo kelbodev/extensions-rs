@@ -10,7 +10,7 @@ const kit = require('../../testkit');
 if (kit.missing) { test('language server', { skip: kit.missing }, () => {}); return; }
 const { startServer, tmpDir } = kit;
 
-const EXT = path.join(__dirname, '..');
+const EXT = kit.build(path.join(__dirname, '..'));
 const EDITOR = kit.build(path.join(__dirname, '..', '..', 'editor'));
 const MODULES = path.join(__dirname, '..', '..', '..', 'node_modules');
 let srv;

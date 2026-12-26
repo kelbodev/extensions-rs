@@ -1359,6 +1359,46 @@ dependencies = [
 ]
 
 [[package]]
+name = "kelbo-lsp-angular"
+version = "1.0.0"
+dependencies = [
+ "kelbo-ext",
+ "kelbo-ext-process",
+ "kelbo-lsp-support",
+ "serde_json",
+]
+
+[[package]]
+name = "kelbo-lsp-php"
+version = "1.0.0"
+dependencies = [
+ "kelbo-ext",
+ "kelbo-ext-process",
+ "kelbo-lsp-support",
+ "regex",
+ "serde_json",
+ "sha1 0.10.7",
+]
+
+[[package]]
+name = "kelbo-lsp-support"
+version = "0.1.0"
+dependencies = [
+ "kelbo-ext",
+ "serde_json",
+]
+
+[[package]]
+name = "kelbo-lsp-typescript"
+version = "1.1.0"
+dependencies = [
+ "kelbo-ext",
+ "kelbo-ext-process",
+ "kelbo-lsp-support",
+ "serde_json",
+]
+
+[[package]]
 name = "kelbo-mongo-client"
 version = "2.0.0"
 dependencies = [

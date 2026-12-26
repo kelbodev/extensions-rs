@@ -9,9 +9,8 @@ const kit = require('../../testkit');
 // con l'editor, che è in Rust (Kelbo 3): senza Kelbo 3 i test si saltano
 if (kit.missing) { test('language server', { skip: kit.missing }, () => {}); return; }
 const { startServer, tmpDir } = kit;
-const codeigniter = require('../codeigniter');
 
-const EXT = path.join(__dirname, '..');
+const EXT = kit.build(path.join(__dirname, '..'));
 const EDITOR = kit.build(path.join(__dirname, '..', '..', 'editor'));
 let srv;
 const dirs = {};
@@ -160,31 +159,7 @@ async function openFile(project, rel) {
 }
 const hoverText = async (f, needle, offset) => JSON.stringify((await f.req('textDocument/hover', { position: f.at(needle, offset) }, h => h.contents))?.contents || '');
 
-test('stub di CodeIgniter 3: core esteso, librerie, modelli e nomi usati nel codice', () => {
-  const ci = codeigniter.detect(dirs.ci3, path.join(dirs.ci3, 'application/controllers/Users.php'));
-  assert.equal(ci.major, 3);
-  assert.equal(ci.version, '3.1.13');
-  const props = codeigniter.ci3Properties(ci);
-  assert.equal(props.get('input'), 'MY_Input');
-  assert.equal(props.get('load'), 'CI_Loader');
-  assert.equal(props.get('session'), 'CI_Session');
-  assert.equal(props.get('db'), 'CI_DB_query_builder');
-  assert.equal(props.get('user_model'), 'User_model');
-  assert.equal(props.get('roles'), 'Role_model');
-  const stub = codeigniter.stub(ci);
-  assert.match(stub, /class CI_Controller \{\}/);
-  assert.match(stub, / \* @property User_model \$user_model\n/);
-});
-
-test('stub di CodeIgniter 4: modelli, servizi e configurazioni con il nome breve', () => {
-  const ci = codeigniter.detect(dirs.ci4, path.join(dirs.ci4, 'app/Controllers/Users.php'));
-  assert.equal(ci.major, 4);
-  const stub = codeigniter.stub(ci);
-  assert.match(stub, /\(\$name is 'UserModel' \? \\App\\Models\\UserModel : \(\$name is class-string<T> \? T : object\|null\)\)/);
-  assert.match(stub, /\(\$name is 'session' \? \\CodeIgniter\\Session\\Session : object\|null\)/);
-  assert.match(stub, /\(\$name is 'App' \? \\Config\\App :/);
-  assert.equal(codeigniter.detect(dirs.plain, path.join(dirs.plain, 'src/main.php')), null);
-});
+// gli stub di CodeIgniter da soli: test di src/codeigniter.rs (cargo test)
 
 test('CodeIgniter 3: proprietà di $this da modelli, librerie e core', { timeout: 120000 }, async () => {
   const f = await openFile('ci3', 'application/controllers/Users.php');

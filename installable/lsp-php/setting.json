@@ -5,8 +5,9 @@
   },
   "code": "lsp-php",
   "version": "1.0.0",
-  "kelbo": "^2.31",
-  "devdock": "^2.31",
+  "kelbo": ">=3",
+  "kelbo3": ">=3.0.0-alpha.5",
+  "devdock": ">=3",
   "description": {
     "it": "Language server PHP per l'Editor (Intelephense): completamento, tipo e documentazione al passaggio del mouse, firma delle funzioni, vai alla definizione, riferimenti, struttura del file ed errori mentre scrivi; con CodeIgniter 3 e 4 conosce anche modelli, librerie, servizi e configurazioni caricati a runtime",
     "en": "PHP language server for the Editor (Intelephense): completion, type and documentation on hover, function signatures, go to definition, references, file outline and errors while you type; with CodeIgniter 3 and 4 it also knows the models, libraries, services and configurations loaded at runtime"
@@ -28,6 +29,7 @@
     }
   ],
   "backend": {
-    "module": "server.js"
+    "executable": "kelbo-lsp-php",
+    "module": "kelbo2.js"
   }
 }

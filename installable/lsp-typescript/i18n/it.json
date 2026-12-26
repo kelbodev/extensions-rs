@@ -1,5 +1,6 @@
 {
   "errors.no_typescript": "TypeScript non è installato nel progetto (node_modules/typescript): installalo per avere tipi, completamento e definizioni",
   "errors.no_tsc": "TypeScript {version} del progetto non ha il comando tsc",
-  "errors.no_tsserver": "TypeScript {version} del progetto non ha lib/tsserver.js"
+  "errors.no_tsserver": "TypeScript {version} del progetto non ha lib/tsserver.js",
+  "errors.no_node": "Node.js non trovato: serve per avviare il language server TypeScript (imposta KELBO_NODE o aggiungi node al PATH)"
 }

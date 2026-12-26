@@ -1,0 +1,12 @@
+[package]
+name = "kelbo-lsp-support"
+version = "0.1.0"
+description = "What the language-server providers of Kelbo 3 (lsp-typescript, lsp-angular, lsp-php) share: Node.js, npm packages, the provider protocol"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+kelbo-ext.workspace = true
+serde_json.workspace = true

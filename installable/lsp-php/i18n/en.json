@@ -1,3 +1,4 @@
 {
-  "errors.no_intelephense": "Intelephense is not installed with the extension: reinstall the PHP for the editor extension"
+  "errors.no_intelephense": "Intelephense is not installed with the extension: reinstall the PHP for the editor extension",
+  "errors.no_node": "Node.js not found: it is needed to start Intelephense (set KELBO_NODE or add node to the PATH)"
 }
