@@ -1,0 +1,1168 @@
+{
+ "version": 1,
+ "state": {
+  "h": 210,
+  "s": 67,
+  "v": 60,
+  "a": 100,
+  "input": "",
+  "bg": "#ffffff",
+  "tab": "shades",
+  "scanProject": "",
+  "pId": "",
+  "pName": "",
+  "pProject": "",
+  "pColors": []
+ },
+ "data": {
+  "view": {
+   "get": "/native/view",
+   "query": {
+    "h": "$state.h",
+    "s": "$state.s",
+    "v": "$state.v",
+    "a": "$state.a",
+    "bg": "$state.bg"
+   },
+   "reloadOn": [
+    "show"
+   ]
+  },
+  "palettes": {
+   "get": "/native/palettes",
+   "reloadOn": [
+    "show",
+    "refresh",
+    "event:core-projects-changed"
+   ]
+  },
+  "scan": {
+   "get": "/native/scan",
+   "query": {
+    "project": "$state.scanProject"
+   },
+   "when": "$state.scanProject"
+  }
+ },
+ "root": {
+  "type": "row",
+  "gap": "large",
+  "stretch": true,
+  "children": [
+   {
+    "type": "column",
+    "gap": "medium",
+    "width": 380,
+    "scroll": true,
+    "children": [
+     {
+      "type": "swatch",
+      "color": "$data.view.show",
+      "textColor": "$data.view.ink",
+      "action": {
+       "copy": "$data.view.hex"
+      },
+      "text": "$data.view.hex",
+      "height": 120
+     },
+     {
+      "type": "input",
+      "bind": "input",
+      "placeholder": "picker.inputPlaceholder",
+      "mono": true,
+      "enter": {
+       "call": {
+        "method": "POST",
+        "path": "/native/:op",
+        "params": {
+         "op": "parse"
+        },
+        "body": {
+         "input": "$state.input"
+        }
+       }
+      }
+     },
+     {
+      "type": "row",
+      "gap": "medium",
+      "children": [
+       {
+        "type": "text",
+        "text": "picker.hue",
+        "style": "muted",
+        "width": 96
+       },
+       {
+        "type": "slider",
+        "bind": "h",
+        "min": 0,
+        "max": 360,
+        "stretch": true,
+        "track": "hue"
+       },
+       {
+        "type": "value",
+        "value": "$data.view.hText",
+        "style": "mono",
+        "width": 48,
+        "align": "end"
+       }
+      ]
+     },
+     {
+      "type": "row",
+      "gap": "medium",
+      "children": [
+       {
+        "type": "text",
+        "text": "picker.saturation",
+        "style": "muted",
+        "width": 96
+       },
+       {
+        "type": "slider",
+        "bind": "s",
+        "min": 0,
+        "max": 100,
+        "stretch": true,
+        "track": "gradient",
+        "from": "$data.view.satFrom",
+        "to": "$data.view.satTo"
+       },
+       {
+        "type": "value",
+        "value": "$data.view.sText",
+        "style": "mono",
+        "width": 48,
+        "align": "end"
+       }
+      ]
+     },
+     {
+      "type": "row",
+      "gap": "medium",
+      "children": [
+       {
+        "type": "text",
+        "text": "picker.value",
+        "style": "muted",
+        "width": 96
+       },
+       {
+        "type": "slider",
+        "bind": "v",
+        "min": 0,
+        "max": 100,
+        "stretch": true,
+        "track": "gradient",
+        "from": "$data.view.valFrom",
+        "to": "$data.view.valTo"
+       },
+       {
+        "type": "value",
+        "value": "$data.view.vText",
+        "style": "mono",
+        "width": 48,
+        "align": "end"
+       }
+      ]
+     },
+     {
+      "type": "row",
+      "gap": "medium",
+      "children": [
+       {
+        "type": "text",
+        "text": "picker.alpha",
+        "style": "muted",
+        "width": 96
+       },
+       {
+        "type": "slider",
+        "bind": "a",
+        "min": 0,
+        "max": 100,
+        "stretch": true,
+        "track": "gradient",
+        "from": "$data.view.alphaFrom",
+        "to": "$data.view.alphaTo"
+       },
+       {
+        "type": "value",
+        "value": "$data.view.aText",
+        "style": "mono",
+        "width": 48,
+        "align": "end"
+       }
+      ]
+     },
+     {
+      "type": "table",
+      "rows": "$data.view.formats",
+      "as": "f",
+      "fit": true,
+      "columns": [
+       {
+        "width": 64,
+        "cell": {
+         "type": "value",
+         "value": "$f.name",
+         "style": "muted"
+        }
+       },
+       {
+        "cell": {
+         "type": "value",
+         "value": "$f.value",
+         "style": "mono"
+        }
+       },
+       {
+        "width": 40,
+        "cell": {
+         "type": "button",
+         "icon": "copy",
+         "variant": "plain",
+         "small": true,
+         "tooltip": "copy",
+         "action": {
+          "do": [
+           {
+            "copy": "$f.value"
+           },
+           {
+            "call": {
+             "method": "POST",
+             "path": "/native/:op",
+             "params": {
+              "op": "remember"
+             },
+             "body": {
+              "hex": "$data.view.hex"
+             }
+            }
+           }
+          ]
+         }
+        }
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": "picker.recent",
+      "style": "muted"
+     },
+     {
+      "type": "each",
+      "items": "$data.view.recent",
+      "as": "r",
+      "direction": "wrap",
+      "gap": "small",
+      "empty": {
+       "type": "text",
+       "text": "picker.noRecent",
+       "style": "muted",
+       "wrap": true
+      },
+      "children": [
+       {
+        "type": "swatch",
+        "color": "$r.show",
+        "textColor": "$r.ink",
+        "action": {
+         "set": {
+          "h": "$r.h",
+          "s": "$r.s",
+          "v": "$r.v",
+          "a": "$r.a"
+         }
+        },
+        "width": 28,
+        "height": 28
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "tabs",
+    "bind": "tab",
+    "stretch": true,
+    "tabs": [
+     {
+      "id": "shades",
+      "label": "tab.shades",
+      "child": {
+       "type": "column",
+       "gap": "large",
+       "scroll": true,
+       "children": [
+        {
+         "type": "row",
+         "gap": "small",
+         "children": [
+          {
+           "type": "text",
+           "text": "shades.title",
+           "style": "strong",
+           "stretch": true
+          },
+          {
+           "type": "button",
+           "icon": "copy",
+           "variant": "ghost",
+           "small": true,
+           "tooltip": "shades.copyCss",
+           "action": {
+            "copy": "$data.view.shadesCss"
+           },
+           "label": "shades.copyCss"
+          },
+          {
+           "type": "button",
+           "icon": "swatch-book",
+           "variant": "ghost",
+           "small": true,
+           "tooltip": "shades.save",
+           "action": {
+            "open": "palette",
+            "set": {
+             "pId": "",
+             "pName": "",
+             "pProject": "",
+             "pColors": "$data.view.shadeColors"
+            }
+           },
+           "label": "shades.save"
+          }
+         ]
+        },
+        {
+         "type": "each",
+         "items": "$data.view.shades",
+         "as": "x",
+         "direction": "row",
+         "gap": "small",
+         "children": [
+          {
+           "type": "column",
+           "gap": "small",
+           "stretch": true,
+           "children": [
+            {
+             "type": "swatch",
+             "color": "$x.show",
+             "textColor": "$x.ink",
+             "action": {
+              "set": {
+               "h": "$x.h",
+               "s": "$x.s",
+               "v": "$x.v",
+               "a": "$x.a"
+              }
+             },
+             "text": "$x.step",
+             "height": 56,
+             "selected": "$x.base"
+            },
+            {
+             "type": "value",
+             "value": "$x.hex",
+             "style": "small",
+             "align": "center"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "type": "text",
+         "text": "harmonies.title",
+         "style": "strong"
+        },
+        {
+         "type": "each",
+         "items": "$data.view.harmonies",
+         "as": "g",
+         "direction": "wrap",
+         "gap": "medium",
+         "children": [
+          {
+           "type": "card",
+           "width": 300,
+           "gap": "small",
+           "title": {
+            "$if": [
+             {
+              "$eq": [
+               "$g.title",
+               "harmonies.complementary"
+              ]
+             },
+             "harmonies.complementary",
+             {
+              "$if": [
+               {
+                "$eq": [
+                 "$g.title",
+                 "harmonies.analogous"
+                ]
+               },
+               "harmonies.analogous",
+               {
+                "$if": [
+                 {
+                  "$eq": [
+                   "$g.title",
+                   "harmonies.triadic"
+                  ]
+                 },
+                 "harmonies.triadic",
+                 {
+                  "$if": [
+                   {
+                    "$eq": [
+                     "$g.title",
+                     "harmonies.split"
+                    ]
+                   },
+                   "harmonies.split",
+                   "harmonies.tetradic"
+                  ]
+                 }
+                ]
+               }
+              ]
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "each",
+             "items": "$g.colors",
+             "as": "c",
+             "direction": "row",
+             "gap": "small",
+             "children": [
+              {
+               "type": "swatch",
+               "color": "$c.show",
+               "textColor": "$c.ink",
+               "action": {
+                "set": {
+                 "h": "$c.h",
+                 "s": "$c.s",
+                 "v": "$c.v",
+                 "a": "$c.a"
+                }
+               },
+               "text": "$c.hex",
+               "height": 44,
+               "stretch": true
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "id": "contrast",
+      "label": "tab.contrast",
+      "child": {
+       "type": "column",
+       "gap": "medium",
+       "scroll": true,
+       "children": [
+        {
+         "type": "row",
+         "gap": "medium",
+         "children": [
+          {
+           "type": "text",
+           "text": "contrast.background",
+           "style": "muted"
+          },
+          {
+           "type": "input",
+           "bind": "bg",
+           "mono": true,
+           "width": 200
+          },
+          {
+           "type": "swatch",
+           "color": "$data.view.contrast.bg",
+           "width": 28,
+           "height": 28,
+           "visible": "$data.view.contrast"
+          },
+          {
+           "type": "button",
+           "icon": "arrow-left-right",
+           "variant": "ghost",
+           "small": true,
+           "tooltip": "contrast.swap",
+           "action": {
+            "set": {
+             "bg": "$data.view.hex",
+             "h": "$data.view.contrast.bgHsv.h",
+             "s": "$data.view.contrast.bgHsv.s",
+             "v": "$data.view.contrast.bgHsv.v",
+             "a": 100
+            }
+           },
+           "visible": "$data.view.contrast"
+          },
+          {
+           "type": "spacer"
+          }
+         ]
+        },
+        {
+         "type": "text",
+         "text": {
+          "key": "errors.color_invalid",
+          "params": {
+           "value": "$state.bg"
+          }
+         },
+         "style": "danger",
+         "visible": "$data.view.bgInvalid"
+        },
+        {
+         "type": "column",
+         "gap": "medium",
+         "visible": "$data.view.contrast",
+         "children": [
+          {
+           "type": "swatch",
+           "color": "$data.view.contrast.bg",
+           "textColor": "$data.view.show",
+           "text": "contrast.sampleLarge",
+           "height": 70
+          },
+          {
+           "type": "swatch",
+           "color": "$data.view.contrast.bg",
+           "textColor": "$data.view.show",
+           "text": "contrast.sample",
+           "height": 44
+          },
+          {
+           "type": "row",
+           "gap": "medium",
+           "children": [
+            {
+             "type": "text",
+             "text": "contrast.text",
+             "style": "muted"
+            },
+            {
+             "type": "value",
+             "value": "$data.view.contrast.ratio",
+             "style": "heading"
+            }
+           ]
+          },
+          {
+           "type": "each",
+           "items": "$data.view.contrast.levels",
+           "as": "l",
+           "direction": "wrap",
+           "gap": "small",
+           "children": [
+            {
+             "type": "row",
+             "gap": "small",
+             "children": [
+              {
+               "type": "icon",
+               "icon": "check",
+               "tone": "success",
+               "visible": "$l.pass"
+              },
+              {
+               "type": "icon",
+               "icon": "x",
+               "tone": "danger",
+               "visible": {
+                "$not": "$l.pass"
+               }
+              },
+              {
+               "type": "text",
+               "text": {
+                "$if": [
+                 {
+                  "$eq": [
+                   "$l.key",
+                   "contrast.aa"
+                  ]
+                 },
+                 "contrast.aa",
+                 {
+                  "$if": [
+                   {
+                    "$eq": [
+                     "$l.key",
+                     "contrast.aaa"
+                    ]
+                   },
+                   "contrast.aaa",
+                   {
+                    "$if": [
+                     {
+                      "$eq": [
+                       "$l.key",
+                       "contrast.aaLarge"
+                      ]
+                     },
+                     "contrast.aaLarge",
+                     {
+                      "$if": [
+                       {
+                        "$eq": [
+                         "$l.key",
+                         "contrast.aaaLarge"
+                        ]
+                       },
+                       "contrast.aaaLarge",
+                       "contrast.ui"
+                      ]
+                     }
+                    ]
+                   }
+                  ]
+                 }
+                ]
+               }
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "type": "row",
+           "gap": "small",
+           "visible": "$data.view.contrast.hasFix",
+           "children": [
+            {
+             "type": "text",
+             "text": "contrast.fix",
+             "style": "muted"
+            },
+            {
+             "type": "swatch",
+             "color": "$data.view.contrast.fix.show",
+             "textColor": "$data.view.contrast.fix.ink",
+             "action": {
+              "set": {
+               "h": "$data.view.contrast.fix.h",
+               "s": "$data.view.contrast.fix.s",
+               "v": "$data.view.contrast.fix.v",
+               "a": "$data.view.contrast.fix.a"
+              }
+             },
+             "text": "$data.view.contrast.fix.hex",
+             "width": 110,
+             "height": 28
+            },
+            {
+             "type": "spacer"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "id": "palettes",
+      "label": "tab.palettes",
+      "child": {
+       "type": "column",
+       "gap": "medium",
+       "scroll": true,
+       "children": [
+        {
+         "type": "row",
+         "gap": "small",
+         "children": [
+          {
+           "type": "text",
+           "text": "palettes.title",
+           "style": "strong",
+           "stretch": true
+          },
+          {
+           "type": "button",
+           "icon": "plus",
+           "variant": "ghost",
+           "small": true,
+           "tooltip": "palettes.new",
+           "action": {
+            "open": "palette",
+            "set": {
+             "pId": "",
+             "pName": "",
+             "pProject": "",
+             "pColors": []
+            }
+           },
+           "label": "palettes.new"
+          }
+         ]
+        },
+        {
+         "type": "text",
+         "text": "palettes.none",
+         "style": "muted",
+         "wrap": true,
+         "visible": "$data.palettes.none"
+        },
+        {
+         "type": "each",
+         "items": "$data.palettes.groups",
+         "as": "gr",
+         "gap": "medium",
+         "children": [
+          {
+           "type": "column",
+           "gap": "small",
+           "children": [
+            {
+             "type": "text",
+             "text": "palettes.general",
+             "style": "muted",
+             "visible": "$gr.general"
+            },
+            {
+             "type": "value",
+             "value": "$gr.label",
+             "style": "muted",
+             "visible": {
+              "$not": "$gr.general"
+             }
+            },
+            {
+             "type": "each",
+             "items": "$gr.palettes",
+             "as": "p",
+             "direction": "wrap",
+             "gap": "medium",
+             "children": [
+              {
+               "type": "card",
+               "width": 340,
+               "gap": "small",
+               "title": "$p.name",
+               "actions": {
+                "type": "row",
+                "gap": "small",
+                "children": [
+                 {
+                  "type": "button",
+                  "icon": "plus",
+                  "variant": "ghost",
+                  "small": true,
+                  "tooltip": "palettes.addCurrent",
+                  "action": {
+                   "call": {
+                    "method": "POST",
+                    "path": "/native/:op",
+                    "params": {
+                     "op": "addColor"
+                    },
+                    "body": {
+                     "id": "$p.id",
+                     "hex": "$data.view.hex"
+                    }
+                   }
+                  }
+                 },
+                 {
+                  "type": "button",
+                  "icon": "copy",
+                  "variant": "ghost",
+                  "small": true,
+                  "tooltip": "palettes.copyCss",
+                  "action": {
+                   "copy": "$p.css"
+                  }
+                 },
+                 {
+                  "type": "button",
+                  "icon": "pencil",
+                  "variant": "ghost",
+                  "small": true,
+                  "tooltip": "palettes.edit",
+                  "action": {
+                   "open": "palette",
+                   "set": {
+                    "pId": "$p.id",
+                    "pName": "$p.name",
+                    "pProject": "$p.projectId",
+                    "pColors": []
+                   }
+                  }
+                 },
+                 {
+                  "type": "button",
+                  "icon": "trash-2",
+                  "variant": "ghost",
+                  "small": true,
+                  "tooltip": "palettes.delete",
+                  "action": {
+                   "call": {
+                    "method": "POST",
+                    "path": "/native/:op",
+                    "params": {
+                     "op": "deletePalette"
+                    },
+                    "body": {
+                     "id": "$p.id"
+                    }
+                   },
+                   "confirm": {
+                    "title": "palettes.deleteTitle",
+                    "text": {
+                     "key": "palettes.deleteText",
+                     "params": {
+                      "name": "$p.name"
+                     }
+                    },
+                    "ok": "palettes.delete",
+                    "variant": "danger"
+                   }
+                  }
+                 }
+                ]
+               },
+               "children": [
+                {
+                 "type": "text",
+                 "text": "palettes.empty",
+                 "style": "muted",
+                 "visible": "$p.empty"
+                },
+                {
+                 "type": "each",
+                 "items": "$p.colors",
+                 "as": "c",
+                 "direction": "wrap",
+                 "gap": "small",
+                 "children": [
+                  {
+                   "type": "column",
+                   "gap": "none",
+                   "children": [
+                    {
+                     "type": "swatch",
+                     "color": "$c.show",
+                     "textColor": "$c.ink",
+                     "action": {
+                      "set": {
+                       "h": "$c.h",
+                       "s": "$c.s",
+                       "v": "$c.v",
+                       "a": "$c.a"
+                      }
+                     },
+                     "width": 40,
+                     "height": 32
+                    },
+                    {
+                     "type": "button",
+                     "icon": "x",
+                     "variant": "plain",
+                     "small": true,
+                     "tooltip": "palettes.removeColor",
+                     "action": {
+                      "call": {
+                       "method": "POST",
+                       "path": "/native/:op",
+                       "params": {
+                        "op": "removeColor"
+                       },
+                       "body": {
+                        "id": "$p.id",
+                        "index": "$c.index"
+                       }
+                      }
+                     }
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "id": "project",
+      "label": "tab.project",
+      "child": {
+       "type": "column",
+       "gap": "medium",
+       "scroll": true,
+       "children": [
+        {
+         "type": "row",
+         "gap": "small",
+         "children": [
+          {
+           "type": "select",
+           "bind": "scanProject",
+           "options": "$data.palettes.projects",
+           "width": 260
+          },
+          {
+           "type": "button",
+           "icon": "scan-search",
+           "variant": "ghost",
+           "small": true,
+           "tooltip": "project.scan",
+           "action": {
+            "reload": [
+             "scan"
+            ]
+           },
+           "label": "project.scan",
+           "visible": "$state.scanProject"
+          },
+          {
+           "type": "button",
+           "icon": "swatch-book",
+           "variant": "ghost",
+           "small": true,
+           "tooltip": "project.save",
+           "action": {
+            "open": "palette",
+            "set": {
+             "pId": "",
+             "pName": "",
+             "pProject": "$state.scanProject",
+             "pColors": "$data.scan.colors"
+            }
+           },
+           "label": "project.save",
+           "visible": "$data.scan.has"
+          },
+          {
+           "type": "spacer"
+          }
+         ]
+        },
+        {
+         "type": "text",
+         "text": "project.hint",
+         "style": "muted",
+         "wrap": true,
+         "visible": {
+          "$not": "$state.scanProject"
+         }
+        },
+        {
+         "type": "text",
+         "text": "project.scanning",
+         "style": "muted",
+         "visible": {
+          "$and": [
+           "$state.scanProject",
+           {
+            "$not": "$data.scan"
+           }
+          ]
+         }
+        },
+        {
+         "type": "text",
+         "text": {
+          "key": "project.summary",
+          "params": {
+           "colors": "$data.scan.total",
+           "files": "$data.scan.files"
+          }
+         },
+         "style": "muted",
+         "visible": "$data.scan"
+        },
+        {
+         "type": "text",
+         "text": "widget.none",
+         "style": "muted",
+         "visible": "$data.scan.none"
+        },
+        {
+         "type": "table",
+         "rows": "$data.scan.rows",
+         "as": "c",
+         "fit": true,
+         "visible": "$data.scan.has",
+         "columns": [
+          {
+           "width": 44,
+           "cell": {
+            "type": "swatch",
+            "color": "$c.show",
+            "textColor": "$c.ink",
+            "action": {
+             "set": {
+              "h": "$c.h",
+              "s": "$c.s",
+              "v": "$c.v",
+              "a": "$c.a"
+             }
+            },
+            "width": 32,
+            "height": 24
+           }
+          },
+          {
+           "width": 110,
+           "cell": {
+            "type": "value",
+            "value": "$c.hex",
+            "style": "mono"
+           }
+          },
+          {
+           "width": 90,
+           "cell": {
+            "type": "text",
+            "text": {
+             "key": "project.uses",
+             "params": {
+              "count": "$c.count"
+             }
+            },
+            "style": "muted"
+           }
+          },
+          {
+           "width": 220,
+           "cell": {
+            "type": "value",
+            "value": "$c.names",
+            "style": "mono"
+           }
+          },
+          {
+           "cell": {
+            "type": "value",
+            "value": "$c.files",
+            "style": "muted"
+           }
+          },
+          {
+           "width": 40,
+           "cell": {
+            "type": "button",
+            "icon": "copy",
+            "variant": "plain",
+            "small": true,
+            "tooltip": "copy",
+            "action": {
+             "do": [
+              {
+               "copy": "$c.hex"
+              },
+              {
+               "call": {
+                "method": "POST",
+                "path": "/native/:op",
+                "params": {
+                 "op": "remember"
+                },
+                "body": {
+                 "hex": "$c.hex"
+                }
+               }
+              }
+             ]
+            }
+           }
+          }
+         ]
+        }
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "dialogs": {
+  "palette": {
+   "title": {
+    "$if": [
+     "$state.pId",
+     "palettes.editTitle",
+     "palettes.newTitle"
+    ]
+   },
+   "body": {
+    "type": "column",
+    "children": [
+     {
+      "type": "input",
+      "bind": "pName",
+      "label": "palettes.name"
+     },
+     {
+      "type": "text",
+      "text": "palettes.project",
+      "style": "muted"
+     },
+     {
+      "type": "select",
+      "bind": "pProject",
+      "options": "$data.palettes.options"
+     }
+    ]
+   },
+   "buttons": [
+    {
+     "label": "use.cancel",
+     "variant": "ghost",
+     "action": {
+      "close": true
+     }
+    },
+    {
+     "label": "core.action.save",
+     "variant": "primary",
+     "action": {
+      "call": {
+       "method": "POST",
+       "path": "/native/:op",
+       "params": {
+        "op": "savePalette"
+       },
+       "body": {
+        "id": "$state.pId",
+        "name": "$state.pName",
+        "projectId": "$state.pProject",
+        "colors": "$state.pColors"
+       }
+      }
+     }
+    }
+   ]
+  }
+ }
+}

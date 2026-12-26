@@ -76,3 +76,38 @@ test('strumenti MCP: palette e colori del progetto', async () => {
   assert.equal(r.structuredContent.colors.length, 2);
   assert.equal(r.structuredContent.truncated, true);
 });
+
+test('sezione nativa: colore dai cursori, formati, sfumature, contrasto, palette, colori del progetto', async () => {
+  let v = (await api('GET', '/native/view?h=210&s=66.67&v=60&a=100&bg=%23ffffff')).json;
+  assert.equal(v.hex, '#336699');
+  assert.deepEqual(v.formats.map(f => f.name), ['HEX', 'RGB', 'HSL', 'OKLCH', 'CSS']);
+  assert.equal(v.shades.length, 11);
+  assert.equal(v.shades.filter(s => s.base).length, 1);
+  assert.equal(v.harmonies.length, 5);
+  assert.equal(v.contrast.ratio, '6.00:1');
+  assert.deepEqual(v.contrast.levels.map(l => l.pass), [true, false, true, true, true]);
+  // un colore scritto → i cursori
+  let r = (await api('POST', '/native/parse', { input: 'teal' })).json;
+  assert.equal(r.ui.set.h, 180);
+  assert.equal((await api('POST', '/native/parse', { input: 'nope' })).json.code, 'color-picker.color_invalid');
+  v = (await api('GET', '/native/view?h=180&s=100&v=50.2&a=100&bg=')).json;
+  assert.equal(v.recent[0].hex, '#008080');
+  // palette: nuova, colore aggiunto e tolto, eliminata
+  r = (await api('POST', '/native/savePalette', { id: '', name: 'Brand', projectId: 'web', colors: v.shadeColors })).json;
+  assert.equal(r.ui.close, true);
+  let pal = (await api('GET', '/native/palettes')).json;
+  const g = pal.groups.find(x => !x.general);
+  const p = g.palettes.find(x => x.name === 'Brand');
+  assert.equal(p.count, 11);
+  assert.ok(p.css.includes('--brand-50:'));
+  await api('POST', '/native/addColor', { id: p.id, hex: '#ff0000' });
+  await api('POST', '/native/removeColor', { id: p.id, index: 0 });
+  pal = (await api('GET', '/native/palettes')).json;
+  assert.equal(pal.groups.find(x => !x.general).palettes.find(x => x.id === p.id).colors.at(-1).hex, '#ff0000');
+  const scan = (await api('GET', '/native/scan?project=web')).json;
+  assert.ok(scan.has && scan.rows[0].hex.startsWith('#'));
+  const w = (await api('GET', '/native/widget?project=web')).json;
+  assert.ok(w.colors.length > 0 && w.palettes.some(x => x.name === 'Brand'));
+  await api('POST', '/native/deletePalette', { id: p.id });
+  assert.ok(!JSON.stringify((await api('GET', '/native/palettes')).json).includes(p.id));
+});

@@ -6,7 +6,7 @@
   "code": "color-picker",
   "version": "2.0.0",
   "kelbo": ">=3",
-  "kelbo3": ">=3.0.0-alpha.5",
+  "kelbo3": ">=3.0.0-alpha.7",
   "devdock": ">=3",
   "description": {
     "it": "Selettore di colori con contagocce, formati HEX/RGB/HSL/OKLCH da copiare, contrasto WCAG, sfumature 50–950 e armonie, palette salvate e i colori usati nei file di un progetto",
@@ -63,13 +63,36 @@
         "method": "GET",
         "path": "/projects/:id/colors",
         "handler": "projectColors"
+      },
+      {
+        "method": "GET",
+        "path": "/native/view",
+        "handler": "nativeView"
+      },
+      {
+        "method": "GET",
+        "path": "/native/palettes",
+        "handler": "nativePalettes"
+      },
+      {
+        "method": "GET",
+        "path": "/native/scan",
+        "handler": "nativeScan"
+      },
+      {
+        "method": "GET",
+        "path": "/native/widget",
+        "handler": "nativeWidget"
+      },
+      {
+        "method": "POST",
+        "path": "/native/:op",
+        "handler": "nativeOp"
       }
     ]
   },
   "frontend": {
-    "html": "view.html",
-    "js": "view.js",
-    "css": "style.css"
+    "ui": "ui.json"
   },
   "widgets": [
     {
@@ -83,7 +106,7 @@
         "en": "The colors used most in the project's files and its palettes; a click copies the color"
       },
       "size": "s",
-      "js": "widget.js"
+      "ui": "widget.json"
     }
   ],
   "mcp": {

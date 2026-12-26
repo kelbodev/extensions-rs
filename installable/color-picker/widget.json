@@ -1,0 +1,90 @@
+{
+ "version": 1,
+ "state": {
+  "project": ""
+ },
+ "data": {
+  "widget": {
+   "get": "/native/widget",
+   "query": {
+    "project": "$state.project"
+   },
+   "when": "$state.project",
+   "reloadOn": [
+    "show",
+    "refresh",
+    "state"
+   ]
+  }
+ },
+ "root": {
+  "type": "column",
+  "scroll": true,
+  "gap": "small",
+  "children": [
+   {
+    "type": "text",
+    "text": "widget.none",
+    "style": "muted",
+    "visible": "$data.widget.none"
+   },
+   {
+    "type": "each",
+    "items": "$data.widget.colors",
+    "as": "c",
+    "direction": "wrap",
+    "gap": "small",
+    "children": [
+     {
+      "type": "swatch",
+      "color": "$c.show",
+      "textColor": "$c.ink",
+      "action": {
+       "copy": "$c.hex"
+      },
+      "width": 26,
+      "height": 26
+     }
+    ]
+   },
+   {
+    "type": "each",
+    "items": "$data.widget.palettes",
+    "as": "p",
+    "gap": "small",
+    "children": [
+     {
+      "type": "column",
+      "gap": "small",
+      "children": [
+       {
+        "type": "value",
+        "value": "$p.name",
+        "style": "muted"
+       },
+       {
+        "type": "each",
+        "items": "$p.colors",
+        "as": "c",
+        "direction": "wrap",
+        "gap": "small",
+        "children": [
+         {
+          "type": "swatch",
+          "color": "$c.show",
+          "textColor": "$c.ink",
+          "action": {
+           "copy": "$c.hex"
+          },
+          "width": 26,
+          "height": 26
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}
