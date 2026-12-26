@@ -175,7 +175,7 @@
         "en": "Docker containers and Compose projects live, with commands, logs and stats; analysis of compose files (ports in use, dependencies, volumes, variables) with fixes, a graph of the services and visual building; tunnels to container ports and connections to the databases in containers"
       },
       "icon": "container",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "kelbo": "^2.36",
       "kelbo3": ">=3.0.0-alpha.8",
       "kinds": [
