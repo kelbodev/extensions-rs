@@ -6,7 +6,7 @@
   "code": "mongo-client",
   "version": "2.0.0",
   "kelbo": ">=3",
-  "kelbo3": ">=3.0.0-alpha.7",
+  "kelbo3": ">=3.0.0-alpha.8",
   "devdock": ">=3",
   "description": {
     "it": "Client MongoDB: connessioni con password nel vault, editor mongosh, documenti in JSON o tabella, modifiche sempre confermate, collezioni e indici, export JSON/CSV/script",

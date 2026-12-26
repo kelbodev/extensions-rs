@@ -6,7 +6,7 @@
   "code": "editor",
   "version": "3.0.0",
   "kelbo": ">=3",
-  "kelbo3": ">=3.0.0-alpha.5",
+  "kelbo3": ">=3.0.0-alpha.8",
   "devdock": ">=3",
   "description": {
     "it": "Editor di testo per i file dei progetti: cartelle e file nella sidebar, più file aperti in schede, basato su CodeMirror 6: sintassi colorata (JavaScript, TypeScript, PHP, HTML, CSS, JSON, YAML, Markdown, SQL, shell e altri), cursori multipli, ripiegamento, completamento, annulla per scheda, problemi dell'ESLint del progetto, salvataggio con Ctrl/⌘+S e avviso se il file è cambiato sul disco",

@@ -6,7 +6,7 @@
   "code": "angular-cli",
   "version": "2.0.0",
   "kelbo": ">=3",
-  "kelbo3": ">=3.0.0-alpha.7",
+  "kelbo3": ">=3.0.0-alpha.8",
   "devdock": ">=3",
   "description": {
     "it": "Generatori della Angular CLI dei workspace Angular (component, service, guard… e quelli di Material, NgRx) con un form dalle loro opzioni e l'anteprima dei file prima di scriverli; ng add e ng update",

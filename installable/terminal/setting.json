@@ -6,7 +6,7 @@
   "code": "terminal",
   "version": "2.0.0",
   "kelbo": ">=3",
-  "kelbo3": ">=3.0.0-alpha.5",
+  "kelbo3": ">=3.0.0-alpha.8",
   "devdock": ">=3",
   "description": {
     "it": "Terminale integrato: shell vere (zsh, bash, fish, PowerShell) nella cartella di un progetto, più sessioni in tab che restano aperte ricaricando la pagina, colori del tema",

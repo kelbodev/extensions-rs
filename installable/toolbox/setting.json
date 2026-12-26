@@ -6,7 +6,7 @@
   "code": "toolbox",
   "version": "2.0.0",
   "kelbo": ">=3",
-  "kelbo3": ">=3.0.0-alpha.7",
+  "kelbo3": ">=3.0.0-alpha.8",
   "devdock": ">=3",
   "description": {
     "it": "JWT (decodifica, verifica della firma, creazione), anche dai token delle utenze dell'HTTP client; JSON (formattazione, validazione con riga e colonna), confronto di testi e JSON; codifica e decodifica Base64, URL, HTML, hex, Unicode, JSON; hash MD5, SHA, HMAC; UUID, stringhe casuali, timestamp",

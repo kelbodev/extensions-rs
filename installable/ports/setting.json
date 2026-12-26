@@ -6,7 +6,7 @@
   "code": "ports",
   "version": "2.0.0",
   "kelbo": ">=3",
-  "kelbo3": ">=3.0.0-alpha.5",
+  "kelbo3": ">=3.0.0-alpha.8",
   "devdock": ">=3",
   "description": {
     "it": "Porte TCP in ascolto con il processo che le usa, collegate a script npm, PM2 e tunnel; arresto del processo che occupa una porta",

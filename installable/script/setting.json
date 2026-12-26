@@ -6,7 +6,7 @@
   "code": "script",
   "version": "2.0.0",
   "kelbo": ">=3",
-  "kelbo3": ">=3.0.0-alpha.7",
+  "kelbo3": ">=3.0.0-alpha.8",
   "description": {
     "it": "Script delle cartelle bin, scripts, tools… dei progetti (JavaScript, TypeScript, shell, fish, PowerShell) avviati come processi tracciati, con l'output nel pannello in basso",
     "en": "Scripts in the projects' bin, scripts, tools… folders (JavaScript, TypeScript, shell, fish, PowerShell) run as tracked processes, with their output in the bottom panel"

@@ -6,7 +6,7 @@
   "code": "color-picker",
   "version": "2.0.0",
   "kelbo": ">=3",
-  "kelbo3": ">=3.0.0-alpha.7",
+  "kelbo3": ">=3.0.0-alpha.8",
   "devdock": ">=3",
   "description": {
     "it": "Selettore di colori con contagocce, formati HEX/RGB/HSL/OKLCH da copiare, contrasto WCAG, sfumature 50–950 e armonie, palette salvate e i colori usati nei file di un progetto",

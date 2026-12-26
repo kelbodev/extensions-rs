@@ -6,7 +6,7 @@
   "code": "notes",
   "version": "2.0.0",
   "kelbo": ">=3",
-  "kelbo3": ">=3.0.0-alpha.7",
+  "kelbo3": ">=3.0.0-alpha.8",
   "devdock": ">=3",
   "description": {
     "it": "To-do e note per progetto: liste di frasi da spuntare e note tipo post-it, cifrate con la master password",

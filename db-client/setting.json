@@ -257,6 +257,29 @@
       "workspace.css"
     ]
   },
+  "addonPoints": [
+    {
+      "id": "database-menu",
+      "description": {
+        "it": "Voci nel menu di un database dell'albero (tasto destro)",
+        "en": "Items in the menu of a database in the tree (right click)"
+      }
+    },
+    {
+      "id": "table-menu",
+      "description": {
+        "it": "Voci nel menu di una tabella o vista dell'albero",
+        "en": "Items in the menu of a table or view in the tree"
+      }
+    },
+    {
+      "id": "workspace-tab",
+      "description": {
+        "it": "Tab proprie accanto alle tab delle query",
+        "en": "Own tabs next to the query tabs"
+      }
+    }
+  ],
   "mcp": {
     "tools": [
       {

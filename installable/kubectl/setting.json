@@ -6,7 +6,7 @@
   "code": "kubectl",
   "version": "2.0.0",
   "kelbo": ">=3",
-  "kelbo3": ">=3.0.0-alpha.5",
+  "kelbo3": ">=3.0.0-alpha.8",
   "devdock": ">=3",
   "description": {
     "it": "Pod dei cluster Kubernetes con kubectl: stato in diretta, describe, log, riavvii e scale con conferma, context protetti, e il port-forward come tunnel della sezione Tunnel",

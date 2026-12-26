@@ -6,6 +6,7 @@ All notable changes to the `terminal` extension. The format follows [Keep a Chan
 
 ### Changed
 - **Native interface (Kelbo 3).** The sidebar is native (`ui.json`): Home and the projects, each with the count of its open terminals (route `GET /native/sidebar`), and the projects button; clicking one opens a terminal there. The terminals, tabs, agents and everything else stay as they were, in a web block that mounts `view.js` (`frontend.web`). `sidebar.html` is gone and `style.css` is now `view.css`.
+- Requires `kelbo3 >=3.0.0-alpha.8`.
 
 ## [2.0.0] - 2026-12-25
 

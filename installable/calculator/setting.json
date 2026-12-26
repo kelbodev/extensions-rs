@@ -6,7 +6,7 @@
   "code": "calculator",
   "version": "1.1.0",
   "kelbo": ">=3",
-  "kelbo3": ">=3.0.0-alpha.5",
+  "kelbo3": ">=3.0.0-alpha.8",
   "devdock": ">=3",
   "description": {
     "it": "Calcolatrice in una finestra mobile che non blocca la pagina, da aprire al volo dalla barra di destra, dall'intestazione degli output e dalla barra del database; i numeri degli output, delle risposte HTTP e delle celle si mandano alla calcolatrice con un clic. Espressioni con parentesi, potenze, funzioni, esadecimale e binario, cronologia",

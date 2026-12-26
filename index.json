@@ -14,7 +14,7 @@
       "icon": "shield-plus",
       "version": "2.0.0",
       "kelbo": ">=3",
-      "kelbo3": ">=3.0.0-alpha.7",
+      "kelbo3": ">=3.0.0-alpha.8",
       "kinds": [
         "component"
       ],
@@ -34,7 +34,7 @@
       "icon": "calculator",
       "version": "1.1.0",
       "kelbo": ">=3",
-      "kelbo3": ">=3.0.0-alpha.5",
+      "kelbo3": ">=3.0.0-alpha.8",
       "kinds": [
         "component"
       ],
@@ -54,7 +54,7 @@
       "icon": "pipette",
       "version": "2.0.0",
       "kelbo": ">=3",
-      "kelbo3": ">=3.0.0-alpha.7",
+      "kelbo3": ">=3.0.0-alpha.8",
       "kinds": [
         "component"
       ],
@@ -177,7 +177,7 @@
       "icon": "container",
       "version": "1.0.0",
       "kelbo": "^2.36",
-      "kelbo3": ">=3.0.0-alpha.7",
+      "kelbo3": ">=3.0.0-alpha.8",
       "kinds": [
         "component",
         "provider"
@@ -198,7 +198,7 @@
       "icon": "file-code",
       "version": "3.0.0",
       "kelbo": ">=3",
-      "kelbo3": ">=3.0.0-alpha.5",
+      "kelbo3": ">=3.0.0-alpha.8",
       "kinds": [
         "component",
         "addon"
@@ -224,7 +224,7 @@
       "icon": "ship-wheel",
       "version": "2.0.0",
       "kelbo": ">=3",
-      "kelbo3": ">=3.0.0-alpha.5",
+      "kelbo3": ">=3.0.0-alpha.8",
       "kinds": [
         "component",
         "provider"
@@ -305,7 +305,7 @@
       "icon": "leaf",
       "version": "2.0.0",
       "kelbo": ">=3",
-      "kelbo3": ">=3.0.0-alpha.7",
+      "kelbo3": ">=3.0.0-alpha.8",
       "kinds": [
         "component"
       ],
@@ -325,7 +325,7 @@
       "icon": "columns-3",
       "version": "2.0.0",
       "kelbo": ">=3",
-      "kelbo3": ">=3.0.0-alpha.5",
+      "kelbo3": ">=3.0.0-alpha.8",
       "kinds": [
         "component"
       ],
@@ -345,7 +345,7 @@
       "icon": "notebook-pen",
       "version": "2.0.0",
       "kelbo": ">=3",
-      "kelbo3": ">=3.0.0-alpha.7",
+      "kelbo3": ">=3.0.0-alpha.8",
       "kinds": [
         "component"
       ],
@@ -362,7 +362,7 @@
       "icon": "server-cog",
       "version": "2.0.0",
       "kelbo": ">=3",
-      "kelbo3": ">=3.0.0-alpha.5",
+      "kelbo3": ">=3.0.0-alpha.8",
       "kinds": [
         "component"
       ],
@@ -382,7 +382,7 @@
       "icon": "plug",
       "version": "2.0.0",
       "kelbo": ">=3",
-      "kelbo3": ">=3.0.0-alpha.5",
+      "kelbo3": ">=3.0.0-alpha.8",
       "kinds": [
         "component"
       ],
@@ -402,7 +402,7 @@
       "icon": "scroll-text",
       "version": "2.0.0",
       "kelbo": ">=3",
-      "kelbo3": ">=3.0.0-alpha.7",
+      "kelbo3": ">=3.0.0-alpha.8",
       "kinds": [
         "component"
       ],
@@ -444,7 +444,7 @@
       "icon": "square-terminal",
       "version": "2.0.0",
       "kelbo": ">=3",
-      "kelbo3": ">=3.0.0-alpha.5",
+      "kelbo3": ">=3.0.0-alpha.8",
       "kinds": [
         "component",
         "addon"
@@ -515,7 +515,7 @@
       "icon": "wrench",
       "version": "2.0.0",
       "kelbo": ">=3",
-      "kelbo3": ">=3.0.0-alpha.7",
+      "kelbo3": ">=3.0.0-alpha.8",
       "kinds": [
         "component"
       ],
