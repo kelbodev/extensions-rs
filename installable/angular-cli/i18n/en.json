@@ -19,32 +19,19 @@
   "featured.serviceHint": "Injectable service, providedIn root",
   "featured.module": "Module",
   "featured.moduleHint": "NgModule, routing included if you want",
-  "folder.label": "Folder",
-  "folder.browse": "Pick among the project's folders",
-  "folder.reset": "Back to the project's default folder",
-  "folder.hint": "The files will go in {path}",
-  "folder.none": "No folder found in the sources",
   "recent.title": "Used recently",
   "recent.clear": "Clear the recent list",
   "recent.repeat": "Again, with the same options",
   "recent.defaults": "default options",
-  "dialog.project": "Workspace project",
-  "dialog.default": "default ({value})",
-  "dialog.namePlaceholder": "features/orders/order-list",
-  "dialog.nameHint": "Name, sub-folders included (features/orders/order-list), inside the folder below",
   "dialog.generate": "Generate",
   "preview.title": "Preview (--dry-run)",
-  "preview.needName": "Type {name} to see the files",
   "preview.failed": "The CLI refused the command:",
   "preview.nothing": "Nothing to do: the files already exist, identical.",
-  "preview.conflict": "The file already exists with different content: the CLI won't overwrite it",
   "preview.conflictShort": "exists",
-  "preview.exists": "The file already exists",
   "preview.conflicts": {
     "one": "{count} file already exists with different content: change the name or the path",
     "other": "{count} files already exist with different content: change the name or the path"
   },
-  "preview.blocked": "The preview shows an error or a conflict: fix the options before generating",
   "action.create": "create",
   "action.update": "update",
   "action.delete": "delete",
@@ -54,8 +41,6 @@
     "other": "{count} files:"
   },
   "output.exit": "exited, code {code}",
-  "toast.done": "{command}: done",
-  "toast.failed": "{command}: failed, see the output",
   "add.title": "Add a library with ng add",
   "add.package": "Package",
   "add.hint": "npm name, with an optional version or tag (@angular/material, @ngrx/store@19). The library's questions get their default answers; if the package is already installed and declares options, they show up below.",
@@ -71,7 +56,6 @@
     "one": "{count} file is changed and not committed yet. Better commit first, so the changes of the CLI stay separate.",
     "other": "{count} files are changed and not committed yet. Better commit first, so the changes of the CLI stay separate."
   },
-  "dirty.openGit": "Open Git",
   "dirty.proceed": "Go ahead anyway",
   "widget.open": "Open Angular CLI",
   "links.recent": {
@@ -100,5 +84,12 @@
     "other": "{count} files are not committed"
   },
   "errors.folder_invalid": "Invalid folder: \"{folder}\". A path relative to the workspace, without .. and without a leading /",
-  "errors.folder_unsupported": "This generator doesn't let you choose the folder"
+  "errors.folder_unsupported": "This generator doesn't let you choose the folder",
+  "updates.run": "ng update",
+  "preview.refresh": "Refresh",
+  "add.placeholder": "@angular/material",
+  "add.readOptions": "Read the options",
+  "toast.npmInstall": "npm install started: the output is in the NPM section",
+  "widget.generate": "Generate",
+  "widget.generateTitle": "ng generate"
 }

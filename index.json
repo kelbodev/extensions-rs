@@ -14,7 +14,7 @@
       "icon": "shield-plus",
       "version": "2.0.0",
       "kelbo": ">=3",
-      "kelbo3": ">=3.0.0-alpha.5",
+      "kelbo3": ">=3.0.0-alpha.7",
       "kinds": [
         "component"
       ],

@@ -1,0 +1,1303 @@
+{
+ "version": 1,
+ "state": {
+  "project": "",
+  "q": "",
+  "gCollection": "",
+  "gSchematic": "",
+  "gen": {},
+  "preview": {},
+  "jobId": "",
+  "jobTitle": "",
+  "addPkg": "",
+  "addAsk": "",
+  "addValues": {},
+  "updFor": ""
+ },
+ "data": {
+  "projects": {
+   "get": "/native/projects",
+   "reloadOn": [
+    "show",
+    "refresh",
+    "event:core-projects-changed"
+   ]
+  },
+  "view": {
+   "get": "/native/view",
+   "query": {
+    "project": "$state.project",
+    "q": "$state.q"
+   },
+   "when": "$state.project",
+   "reloadOn": [
+    "show",
+    "refresh"
+   ]
+  },
+  "gen": {
+   "get": "/native/generator",
+   "query": {
+    "project": "$state.project",
+    "collection": "$state.gCollection",
+    "schematic": "$state.gSchematic"
+   },
+   "when": "$state.gSchematic"
+  },
+  "job": {
+   "get": "/native/job",
+   "query": {
+    "id": "$state.jobId"
+   },
+   "when": "$state.jobId",
+   "reloadOn": [
+    "every:1"
+   ]
+  },
+  "addFields": {
+   "get": "/native/add-fields",
+   "query": {
+    "project": "$state.project",
+    "package": "$state.addAsk"
+   },
+   "when": "$state.addAsk"
+  },
+  "updates": {
+   "get": "/native/updates",
+   "query": {
+    "project": "$state.updFor"
+   },
+   "when": "$state.updFor"
+  }
+ },
+ "sidebar": {
+  "type": "column",
+  "gap": "none",
+  "children": [
+   {
+    "type": "section-head",
+    "title": "sidebar.title",
+    "actions": {
+     "type": "row",
+     "gap": "small",
+     "children": [
+      {
+       "type": "button",
+       "icon": "refresh-cw",
+       "variant": "ghost",
+       "small": true,
+       "tooltip": "core.action.refresh",
+       "action": {
+        "reload": [
+         "projects",
+         "view"
+        ]
+       }
+      },
+      {
+       "type": "button",
+       "icon": "folder",
+       "variant": "ghost",
+       "small": true,
+       "tooltip": "core.projects.buttonTitle",
+       "action": {
+        "core": "projects"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "type": "each",
+    "items": "$data.projects",
+    "as": "p",
+    "scroll": true,
+    "gap": "none",
+    "empty": {
+     "type": "column",
+     "padding": "medium",
+     "children": [
+      {
+       "type": "text",
+       "text": "sidebar.none",
+       "style": "muted",
+       "wrap": true
+      }
+     ]
+    },
+    "children": [
+     {
+      "type": "item",
+      "title": "$p.label",
+      "subtitle": "$p.path",
+      "icon": "shield-plus",
+      "active": {
+       "$eq": [
+        "$p.id",
+        "$state.project"
+       ]
+      },
+      "action": {
+       "set": {
+        "project": "$p.id",
+        "q": "",
+        "updFor": ""
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "root": {
+  "type": "column",
+  "children": [
+   {
+    "type": "empty",
+    "icon": "shield-plus",
+    "text": "empty",
+    "visible": {
+     "$not": "$data.view"
+    }
+   },
+   {
+    "type": "column",
+    "gap": "medium",
+    "stretch": true,
+    "visible": "$data.view",
+    "children": [
+     {
+      "type": "toolbar",
+      "children": [
+       {
+        "type": "column",
+        "gap": "none",
+        "children": [
+         {
+          "type": "value",
+          "value": "$data.view.project.label",
+          "style": "heading"
+         },
+         {
+          "type": "value",
+          "value": "$data.view.project.path",
+          "style": "muted"
+         }
+        ]
+       },
+       {
+        "type": "badge",
+        "text": {
+         "key": "version.cli",
+         "params": {
+          "version": "$data.view.cli"
+         }
+        },
+        "tone": "danger",
+        "visible": "$data.view.hasCli"
+       },
+       {
+        "type": "badge",
+        "text": {
+         "key": "version.core",
+         "params": {
+          "version": "$data.view.core"
+         }
+        },
+        "tone": "muted",
+        "visible": "$data.view.hasCore"
+       },
+       {
+        "type": "spacer"
+       },
+       {
+        "type": "button",
+        "icon": "package-plus",
+        "variant": "ghost",
+        "small": true,
+        "tooltip": "add.title",
+        "label": "add.run",
+        "visible": "$data.view.installed",
+        "action": {
+         "open": "add",
+         "set": {
+          "addPkg": "",
+          "addAsk": "",
+          "addValues": {}
+         }
+        }
+       },
+       {
+        "type": "button",
+        "icon": "circle-arrow-up",
+        "variant": "ghost",
+        "small": true,
+        "tooltip": "updates.title",
+        "visible": "$data.view.installed",
+        "action": {
+         "set": {
+          "updFor": "$state.project"
+         }
+        },
+        "label": "updates.run"
+       },
+       {
+        "type": "input",
+        "bind": "q",
+        "placeholder": "filter",
+        "width": 220
+       }
+      ]
+     },
+     {
+      "type": "card",
+      "tone": "danger",
+      "visible": "$data.view.error",
+      "children": [
+       {
+        "type": "text",
+        "text": {
+         "error": "$data.view.error"
+        },
+        "wrap": true
+       }
+      ]
+     },
+     {
+      "type": "each",
+      "items": "$data.view.apps",
+      "as": "a",
+      "direction": "wrap",
+      "gap": "small",
+      "children": [
+       {
+        "type": "row",
+        "gap": "small",
+        "tooltip": "$a.root",
+        "children": [
+         {
+          "type": "icon",
+          "icon": "$a.icon",
+          "tone": "muted"
+         },
+         {
+          "type": "value",
+          "value": "$a.name",
+          "style": "strong"
+         },
+         {
+          "type": "text",
+          "text": {
+           "$if": [
+            {
+             "$eq": [
+              "$a.type",
+              "type.library"
+             ]
+            },
+            "type.library",
+            "type.application"
+           ]
+          },
+          "style": "muted"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "card",
+      "tone": "warning",
+      "visible": {
+       "$and": [
+        "$data.view.notice",
+        {
+         "$not": "$data.view.error"
+        }
+       ]
+      },
+      "children": [
+       {
+        "type": "row",
+        "gap": "small",
+        "children": [
+         {
+          "type": "icon",
+          "icon": "package",
+          "tone": "warning"
+         },
+         {
+          "type": "text",
+          "text": "notInstalled",
+          "wrap": true,
+          "stretch": true,
+          "visible": {
+           "$eq": [
+            "$data.view.notice",
+            "notInstalled"
+           ]
+          }
+         },
+         {
+          "type": "text",
+          "text": "notInstalledCli",
+          "wrap": true,
+          "stretch": true,
+          "visible": {
+           "$eq": [
+            "$data.view.notice",
+            "notInstalledCli"
+           ]
+          }
+         },
+         {
+          "type": "button",
+          "icon": "download",
+          "variant": "ghost",
+          "small": true,
+          "tooltip": "npmInstall",
+          "label": "npmInstall",
+          "visible": "$data.view.npm",
+          "action": {
+           "call": {
+            "method": "POST",
+            "path": "/native/:op",
+            "params": {
+             "op": "npmInstall"
+            },
+            "body": {
+             "project": "$state.project"
+            }
+           }
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "column",
+      "gap": "large",
+      "scroll": true,
+      "stretch": true,
+      "children": [
+       {
+        "type": "card",
+        "title": "updates.title",
+        "visible": "$state.updFor",
+        "actions": {
+         "type": "button",
+         "icon": "x",
+         "variant": "ghost",
+         "small": true,
+         "tooltip": "core.action.close",
+         "action": {
+          "set": {
+           "updFor": ""
+          }
+         }
+        },
+        "gap": "small",
+        "children": [
+         {
+          "type": "text",
+          "text": "updates.loading",
+          "style": "muted",
+          "visible": {
+           "$not": "$data.updates"
+          }
+         },
+         {
+          "type": "text",
+          "text": "updates.none",
+          "style": "success",
+          "visible": "$data.updates.none"
+         },
+         {
+          "type": "log",
+          "value": "$data.updates.output",
+          "visible": {
+           "$and": [
+            "$data.updates",
+            {
+             "$not": "$data.updates.ok"
+            }
+           ]
+          },
+          "height": 160
+         },
+         {
+          "type": "table",
+          "rows": "$data.updates.rows",
+          "as": "u",
+          "fit": true,
+          "columns": [
+           {
+            "cell": {
+             "type": "value",
+             "value": "$u.name",
+             "style": "mono"
+            }
+           },
+           {
+            "width": 110,
+            "cell": {
+             "type": "value",
+             "value": "$u.current",
+             "style": "muted"
+            }
+           },
+           {
+            "width": 130,
+            "cell": {
+             "type": "value",
+             "value": "$u.latest",
+             "style": "strong"
+            }
+           },
+           {
+            "width": 110,
+            "cell": {
+             "type": "button",
+             "icon": "circle-arrow-up",
+             "variant": "primary",
+             "small": true,
+             "tooltip": "updates.update",
+             "label": "updates.update",
+             "action": {
+              "call": {
+               "method": "POST",
+               "path": "/native/:op",
+               "params": {
+                "op": "update"
+               },
+               "body": {
+                "project": "$state.project",
+                "packages": [
+                 "$u.target"
+                ]
+               }
+              }
+             }
+            }
+           }
+          ]
+         },
+         {
+          "type": "row",
+          "visible": "$data.updates.many",
+          "children": [
+           {
+            "type": "spacer"
+           },
+           {
+            "type": "button",
+            "icon": "circle-arrow-up",
+            "variant": "primary",
+            "small": true,
+            "tooltip": "updates.all",
+            "label": "updates.all",
+            "action": {
+             "call": {
+              "method": "POST",
+              "path": "/native/:op",
+              "params": {
+               "op": "update"
+              },
+              "body": {
+               "project": "$state.project",
+               "packages": "$data.updates.all"
+              }
+             }
+            }
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "each",
+        "items": "$data.view.featured",
+        "as": "f",
+        "direction": "wrap",
+        "gap": "medium",
+        "visible": "$data.view.hasFeatured",
+        "children": [
+         {
+          "type": "card",
+          "width": 260,
+          "gap": "small",
+          "children": [
+           {
+            "type": "row",
+            "gap": "small",
+            "children": [
+             {
+              "type": "icon",
+              "icon": "$f.icon",
+              "tone": "accent"
+             },
+             {
+              "type": "value",
+              "value": "$f.name",
+              "style": "strong",
+              "stretch": true
+             },
+             {
+              "type": "value",
+              "value": "$f.cmd",
+              "style": "mono"
+             }
+            ]
+           },
+           {
+            "type": "text",
+            "text": "featured.componentHint",
+            "style": "muted",
+            "wrap": true,
+            "visible": {
+             "$eq": [
+              "$f.name",
+              "component"
+             ]
+            }
+           },
+           {
+            "type": "text",
+            "text": "featured.serviceHint",
+            "style": "muted",
+            "wrap": true,
+            "visible": {
+             "$eq": [
+              "$f.name",
+              "service"
+             ]
+            }
+           },
+           {
+            "type": "text",
+            "text": "featured.moduleHint",
+            "style": "muted",
+            "wrap": true,
+            "visible": {
+             "$eq": [
+              "$f.name",
+              "module"
+             ]
+            }
+           },
+           {
+            "type": "button",
+            "icon": "wand-sparkles",
+            "variant": "primary",
+            "small": true,
+            "tooltip": "dialog.generate",
+            "label": "dialog.generate",
+            "action": {
+             "open": "gen",
+             "set": {
+              "gCollection": "$f.collection",
+              "gSchematic": "$f.name",
+              "gen": {},
+              "preview": {}
+             }
+            }
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "column",
+        "gap": "small",
+        "visible": "$data.view.hasRecent",
+        "children": [
+         {
+          "type": "row",
+          "gap": "small",
+          "children": [
+           {
+            "type": "icon",
+            "icon": "history",
+            "tone": "muted"
+           },
+           {
+            "type": "text",
+            "text": "recent.title",
+            "style": "strong",
+            "stretch": true
+           },
+           {
+            "type": "button",
+            "icon": "trash-2",
+            "variant": "ghost",
+            "small": true,
+            "tooltip": "recent.clear",
+            "action": {
+             "call": {
+              "method": "POST",
+              "path": "/native/:op",
+              "params": {
+               "op": "clearRecent"
+              },
+              "body": {
+               "project": "$state.project"
+              }
+             }
+            }
+           }
+          ]
+         },
+         {
+          "type": "table",
+          "rows": "$data.view.recent",
+          "as": "r",
+          "fit": true,
+          "action": {
+           "open": "gen",
+           "set": {
+            "gCollection": "$r.collection",
+            "gSchematic": "$r.schematic",
+            "gen": "$r.values",
+            "preview": {}
+           }
+          },
+          "columns": [
+           {
+            "width": 28,
+            "cell": {
+             "type": "icon",
+             "icon": "$r.icon",
+             "tone": "accent"
+            }
+           },
+           {
+            "width": 160,
+            "cell": {
+             "type": "value",
+             "value": "$r.schematic",
+             "style": "strong"
+            }
+           },
+           {
+            "width": 160,
+            "cell": {
+             "type": "row",
+             "gap": "small",
+             "children": [
+              {
+               "type": "value",
+               "value": "$r.collection",
+               "style": "muted",
+               "visible": "$r.other"
+              },
+              {
+               "type": "value",
+               "value": "$r.project",
+               "style": "muted",
+               "visible": "$r.project"
+              }
+             ]
+            }
+           },
+           {
+            "cell": {
+             "type": "column",
+             "gap": "none",
+             "children": [
+              {
+               "type": "value",
+               "value": "$r.options",
+               "style": "mono",
+               "visible": {
+                "$not": "$r.defaults"
+               }
+              },
+              {
+               "type": "text",
+               "text": "recent.defaults",
+               "style": "muted",
+               "visible": "$r.defaults"
+              }
+             ]
+            }
+           },
+           {
+            "width": 40,
+            "cell": {
+             "type": "button",
+             "icon": "rotate-ccw",
+             "variant": "plain",
+             "small": true,
+             "tooltip": "recent.repeat",
+             "action": {
+              "open": "gen",
+              "set": {
+               "gCollection": "$r.collection",
+               "gSchematic": "$r.schematic",
+               "gen": "$r.values",
+               "preview": {}
+              }
+             }
+            }
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "each",
+        "items": "$data.view.collections",
+        "as": "c",
+        "gap": "large",
+        "children": [
+         {
+          "type": "column",
+          "gap": "small",
+          "children": [
+           {
+            "type": "row",
+            "gap": "small",
+            "children": [
+             {
+              "type": "icon",
+              "icon": "package",
+              "tone": "muted"
+             },
+             {
+              "type": "value",
+              "value": "$c.name",
+              "style": "strong"
+             },
+             {
+              "type": "badge",
+              "text": "$c.version",
+              "tone": "muted",
+              "visible": "$c.version"
+             },
+             {
+              "type": "spacer"
+             }
+            ]
+           },
+           {
+            "type": "table",
+            "rows": "$c.items",
+            "as": "x",
+            "fit": true,
+            "action": {
+             "open": "gen",
+             "set": {
+              "gCollection": "$x.collection",
+              "gSchematic": "$x.name",
+              "gen": {},
+              "preview": {}
+             }
+            },
+            "columns": [
+             {
+              "width": 28,
+              "cell": {
+               "type": "icon",
+               "icon": "$x.icon",
+               "tone": "accent"
+              }
+             },
+             {
+              "width": 170,
+              "cell": {
+               "type": "value",
+               "value": "$x.name",
+               "style": "strong"
+              }
+             },
+             {
+              "width": 90,
+              "cell": {
+               "type": "value",
+               "value": "$x.aliases",
+               "style": "muted"
+              }
+             },
+             {
+              "cell": {
+               "type": "text",
+               "text": "$x.description",
+               "style": "muted"
+              }
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": "noMatch",
+        "style": "muted",
+        "visible": {
+         "$eq": [
+          "$data.view.empty",
+          "noMatch"
+         ]
+        }
+       },
+       {
+        "type": "text",
+        "text": "noSchematics",
+        "style": "muted",
+        "visible": {
+         "$eq": [
+          "$data.view.empty",
+          "noSchematics"
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "dialogs": {
+  "gen": {
+   "title": {
+    "$if": [
+     "$data.gen",
+     "$data.gen.title",
+     "loading"
+    ]
+   },
+   "size": "large",
+   "body": {
+    "type": "split",
+    "direction": "horizontal",
+    "sizes": [
+     0.55,
+     0.45
+    ],
+    "id": "gen",
+    "children": [
+     {
+      "type": "column",
+      "scroll": true,
+      "gap": "medium",
+      "children": [
+       {
+        "type": "text",
+        "text": "$data.gen.description",
+        "style": "muted",
+        "wrap": true
+       },
+       {
+        "type": "fields",
+        "items": "$data.gen.fields",
+        "bind": "gen"
+       }
+      ]
+     },
+     {
+      "type": "column",
+      "gap": "small",
+      "children": [
+       {
+        "type": "row",
+        "gap": "small",
+        "children": [
+         {
+          "type": "icon",
+          "icon": "eye",
+          "tone": "muted"
+         },
+         {
+          "type": "text",
+          "text": "preview.title",
+          "style": "strong",
+          "stretch": true
+         },
+         {
+          "type": "button",
+          "icon": "refresh-cw",
+          "variant": "ghost",
+          "small": true,
+          "tooltip": "preview.title",
+          "action": {
+           "call": {
+            "method": "POST",
+            "path": "/native/:op",
+            "params": {
+             "op": "preview"
+            },
+            "body": {
+             "project": "$state.project",
+             "collection": "$state.gCollection",
+             "schematic": "$state.gSchematic",
+             "values": "$state.gen"
+            }
+           }
+          },
+          "label": "preview.refresh"
+         }
+        ]
+       },
+       {
+        "type": "value",
+        "value": "$state.preview.command",
+        "style": "mono",
+        "visible": "$state.preview.shown"
+       },
+       {
+        "type": "text",
+        "text": "preview.failed",
+        "style": "danger",
+        "visible": "$state.preview.failed"
+       },
+       {
+        "type": "log",
+        "value": "$state.preview.output",
+        "visible": "$state.preview.failed",
+        "stretch": true
+       },
+       {
+        "type": "text",
+        "text": "preview.nothing",
+        "style": "muted",
+        "visible": "$state.preview.nothing"
+       },
+       {
+        "type": "table",
+        "rows": "$state.preview.files",
+        "as": "f",
+        "fit": true,
+        "columns": [
+         {
+          "width": 90,
+          "cell": {
+           "type": "badge",
+           "text": {
+            "$if": [
+             {
+              "$eq": [
+               "$f.action",
+               "action.create"
+              ]
+             },
+             "action.create",
+             {
+              "$if": [
+               {
+                "$eq": [
+                 "$f.action",
+                 "action.delete"
+                ]
+               },
+               "action.delete",
+               {
+                "$if": [
+                 {
+                  "$eq": [
+                   "$f.action",
+                   "action.rename"
+                  ]
+                 },
+                 "action.rename",
+                 "action.update"
+                ]
+               }
+              ]
+             }
+            ]
+           },
+           "tone": "$f.tone"
+          }
+         },
+         {
+          "cell": {
+           "type": "value",
+           "value": "$f.path",
+           "style": "mono"
+          }
+         },
+         {
+          "width": 90,
+          "cell": {
+           "type": "text",
+           "text": "preview.conflictShort",
+           "style": "danger",
+           "visible": "$f.conflict"
+          }
+         }
+        ],
+        "visible": {
+         "$and": [
+          "$state.preview.shown",
+          {
+           "$not": "$state.preview.failed"
+          },
+          {
+           "$not": "$state.preview.nothing"
+          }
+         ]
+        }
+       },
+       {
+        "type": "text",
+        "text": {
+         "key": "preview.conflicts",
+         "params": {
+          "count": "$state.preview.conflicts"
+         }
+        },
+        "style": "danger",
+        "wrap": true,
+        "visible": "$state.preview.hasConflicts"
+       }
+      ]
+     }
+    ]
+   },
+   "buttons": [
+    {
+     "label": "core.action.cancel",
+     "variant": "ghost",
+     "action": {
+      "close": true
+     }
+    },
+    {
+     "label": "dialog.generate",
+     "icon": "wand-sparkles",
+     "variant": "primary",
+     "action": {
+      "call": {
+       "method": "POST",
+       "path": "/native/:op",
+       "params": {
+        "op": "generate"
+       },
+       "body": {
+        "project": "$state.project",
+        "collection": "$state.gCollection",
+        "schematic": "$state.gSchematic",
+        "values": "$state.gen"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "job": {
+   "title": "$data.job.title",
+   "size": "large",
+   "body": {
+    "type": "column",
+    "height": 460,
+    "children": [
+     {
+      "type": "log",
+      "value": "$data.job.text",
+      "follow": true,
+      "stretch": true
+     },
+     {
+      "type": "text",
+      "text": {
+       "key": "output.written",
+       "params": {
+        "count": "$data.job.files.length"
+       }
+      },
+      "style": "muted",
+      "visible": "$data.job.hasFiles"
+     },
+     {
+      "type": "table",
+      "rows": "$data.job.files",
+      "as": "f",
+      "fit": true,
+      "visible": "$data.job.hasFiles",
+      "columns": [
+       {
+        "width": 90,
+        "cell": {
+         "type": "badge",
+         "text": {
+          "$if": [
+           {
+            "$eq": [
+             "$f.action",
+             "action.create"
+            ]
+           },
+           "action.create",
+           {
+            "$if": [
+             {
+              "$eq": [
+               "$f.action",
+               "action.delete"
+              ]
+             },
+             "action.delete",
+             {
+              "$if": [
+               {
+                "$eq": [
+                 "$f.action",
+                 "action.rename"
+                ]
+               },
+               "action.rename",
+               "action.update"
+              ]
+             }
+            ]
+           }
+          ]
+         },
+         "tone": "accent"
+        }
+       },
+       {
+        "cell": {
+         "type": "value",
+         "value": "$f.path",
+         "style": "mono"
+        }
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": {
+       "key": "output.exit",
+       "params": {
+        "code": "$data.job.code"
+       }
+      },
+      "style": "success",
+      "visible": "$data.job.ok"
+     },
+     {
+      "type": "text",
+      "text": {
+       "key": "output.exit",
+       "params": {
+        "code": "$data.job.code"
+       }
+      },
+      "style": "danger",
+      "visible": "$data.job.failed"
+     }
+    ]
+   },
+   "buttons": [
+    {
+     "label": "core.action.close",
+     "variant": "ghost",
+     "action": {
+      "do": [
+       {
+        "set": {
+         "jobId": ""
+        }
+       },
+       {
+        "reload": [
+         "view"
+        ]
+       },
+       {
+        "close": true
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "add": {
+   "title": "add.title",
+   "body": {
+    "type": "column",
+    "children": [
+     {
+      "type": "input",
+      "bind": "addPkg",
+      "label": "add.package",
+      "placeholder": "add.placeholder",
+      "mono": true,
+      "enter": {
+       "set": {
+        "addAsk": "$state.addPkg"
+       }
+      }
+     },
+     {
+      "type": "text",
+      "text": "add.hint",
+      "style": "muted",
+      "wrap": true
+     },
+     {
+      "type": "row",
+      "children": [
+       {
+        "type": "button",
+        "icon": "list-checks",
+        "variant": "ghost",
+        "small": true,
+        "tooltip": "add.readOptions",
+        "label": "add.readOptions",
+        "action": {
+         "set": {
+          "addAsk": "$state.addPkg"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": "add.options",
+      "style": "muted",
+      "visible": "$data.addFields.hasFields"
+     },
+     {
+      "type": "fields",
+      "items": "$data.addFields.fields",
+      "bind": "addValues"
+     }
+    ]
+   },
+   "buttons": [
+    {
+     "label": "core.action.cancel",
+     "variant": "ghost",
+     "action": {
+      "close": true
+     }
+    },
+    {
+     "label": "add.run",
+     "icon": "package-plus",
+     "variant": "primary",
+     "action": {
+      "call": {
+       "method": "POST",
+       "path": "/native/:op",
+       "params": {
+        "op": "add"
+       },
+       "body": {
+        "project": "$state.project",
+        "package": "$state.addPkg",
+        "values": "$state.addValues"
+       }
+      }
+     }
+    }
+   ]
+  }
+ }
+}

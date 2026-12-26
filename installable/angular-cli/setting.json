@@ -6,7 +6,7 @@
   "code": "angular-cli",
   "version": "2.0.0",
   "kelbo": ">=3",
-  "kelbo3": ">=3.0.0-alpha.5",
+  "kelbo3": ">=3.0.0-alpha.7",
   "devdock": ">=3",
   "description": {
     "it": "Generatori della Angular CLI dei workspace Angular (component, service, guard… e quelli di Material, NgRx) con un form dalle loro opzioni e l'anteprima dei file prima di scriverli; ng add e ng update",
@@ -94,14 +94,51 @@
         "path": "/projects/:id/update",
         "handler": "update",
         "stream": true
+      },
+      {
+        "method": "GET",
+        "path": "/native/projects",
+        "handler": "nativeProjects"
+      },
+      {
+        "method": "GET",
+        "path": "/native/view",
+        "handler": "nativeView"
+      },
+      {
+        "method": "GET",
+        "path": "/native/generator",
+        "handler": "nativeGenerator"
+      },
+      {
+        "method": "GET",
+        "path": "/native/add-fields",
+        "handler": "nativeAddFields"
+      },
+      {
+        "method": "GET",
+        "path": "/native/updates",
+        "handler": "nativeUpdates"
+      },
+      {
+        "method": "GET",
+        "path": "/native/job",
+        "handler": "nativeJob"
+      },
+      {
+        "method": "GET",
+        "path": "/native/widget",
+        "handler": "nativeWidget"
+      },
+      {
+        "method": "POST",
+        "path": "/native/:op",
+        "handler": "nativeOp"
       }
     ]
   },
   "frontend": {
-    "html": "view.html",
-    "sidebar": "sidebar.html",
-    "js": "view.js",
-    "css": "style.css"
+    "ui": "ui.json"
   },
   "widgets": [
     {
@@ -115,7 +152,7 @@
         "en": "CLI version, quick generators and the ones used recently in the project"
       },
       "size": "s",
-      "js": "widget.js"
+      "ui": "widget.json"
     }
   ],
   "mcp": {
@@ -197,5 +234,11 @@
         }
       }
     ]
-  }
+  },
+  "dependencies": [
+    {
+      "code": "npm",
+      "required": false
+    }
+  ]
 }

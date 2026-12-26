@@ -7,6 +7,7 @@
 #![allow(clippy::result_large_err)]
 
 mod angular;
+mod native;
 
 use angular::{DEFAULT_COLLECTION, Schema, Workspace, fail};
 use kelbo_ext::process::{self, Options, Proc};
@@ -651,6 +652,12 @@ impl Inner {
     // ---- rotte ----
 
     fn route(self: &Arc<Self>, handler: &str, req: &Request) -> Result<Value> {
+        if handler == "nativeWidget" {
+            return self.native_widget(req);
+        }
+        if let Some(r) = self.native_route(handler, req) {
+            return r;
+        }
         match handler {
             // Workspace, collezioni con i loro generatori, recenti
             "workspace" => {
@@ -929,6 +936,14 @@ impl Extension for AngularCli {
             "add",
             "updates",
             "update",
+            "nativeProjects",
+            "nativeView",
+            "nativeGenerator",
+            "nativeAddFields",
+            "nativeUpdates",
+            "nativeJob",
+            "nativeOp",
+            "nativeWidget",
         ]
     }
     fn tools(&self) -> &'static [&'static str] {

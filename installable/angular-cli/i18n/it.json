@@ -19,32 +19,19 @@
   "featured.serviceHint": "Servizio iniettabile, providedIn root",
   "featured.module": "Module",
   "featured.moduleHint": "NgModule, anche con routing",
-  "folder.label": "Cartella",
-  "folder.browse": "Scegli fra le cartelle del progetto",
-  "folder.reset": "Torna alla cartella predefinita del progetto",
-  "folder.hint": "I file andranno in {path}",
-  "folder.none": "Nessuna cartella trovata nei sorgenti",
   "recent.title": "Usati di recente",
   "recent.clear": "Svuota la lista dei recenti",
   "recent.repeat": "Di nuovo, con le stesse opzioni",
   "recent.defaults": "opzioni predefinite",
-  "dialog.project": "Progetto del workspace",
-  "dialog.default": "predefinito ({value})",
-  "dialog.namePlaceholder": "features/ordini/lista-ordini",
-  "dialog.nameHint": "Nome, anche con sottocartelle (features/ordini/lista-ordini), dentro la cartella qui sotto",
   "dialog.generate": "Genera",
   "preview.title": "Anteprima (--dry-run)",
-  "preview.needName": "Scrivi {name} per vedere i file",
   "preview.failed": "La CLI ha rifiutato il comando:",
   "preview.nothing": "Niente da fare: i file esistono già uguali.",
-  "preview.conflict": "Il file esiste già con un altro contenuto: la CLI non lo sovrascrive",
   "preview.conflictShort": "esiste già",
-  "preview.exists": "Il file esiste già",
   "preview.conflicts": {
     "one": "{count} file esiste già con un altro contenuto: cambia nome o percorso",
     "other": "{count} file esistono già con un altro contenuto: cambia nome o percorso"
   },
-  "preview.blocked": "L'anteprima mostra un errore o un conflitto: correggi le opzioni prima di generare",
   "action.create": "crea",
   "action.update": "modifica",
   "action.delete": "elimina",
@@ -54,8 +41,6 @@
     "other": "{count} file:"
   },
   "output.exit": "terminato, codice {code}",
-  "toast.done": "{command}: fatto",
-  "toast.failed": "{command}: non riuscito, vedi l'output",
   "add.title": "Aggiungi una libreria con ng add",
   "add.package": "Pacchetto",
   "add.hint": "Nome npm, con versione o tag facoltativi (@angular/material, @ngrx/store@19). Le domande della libreria hanno le risposte predefinite; se il pacchetto è già installato e dichiara opzioni, compaiono qui sotto.",
@@ -71,7 +56,6 @@
     "one": "C'è {count} file cambiato e non ancora committato. Conviene committare prima, così le modifiche della CLI restano separate.",
     "other": "Ci sono {count} file cambiati e non ancora committati. Conviene committare prima, così le modifiche della CLI restano separate."
   },
-  "dirty.openGit": "Apri Git",
   "dirty.proceed": "Procedi lo stesso",
   "widget.open": "Apri Angular CLI",
   "links.recent": {
@@ -100,5 +84,12 @@
     "other": "Ci sono {count} file non committati"
   },
   "errors.folder_invalid": "Cartella non valida: \"{folder}\". Un percorso relativo al workspace, senza .. e senza / iniziale",
-  "errors.folder_unsupported": "Questo generatore non permette di scegliere la cartella"
+  "errors.folder_unsupported": "Questo generatore non permette di scegliere la cartella",
+  "updates.run": "ng update",
+  "preview.refresh": "Aggiorna",
+  "add.placeholder": "@angular/material",
+  "add.readOptions": "Leggi le opzioni",
+  "toast.npmInstall": "npm install avviato: l'output è nella sezione NPM",
+  "widget.generate": "Genera",
+  "widget.generateTitle": "ng generate"
 }

@@ -1,0 +1,151 @@
+{
+ "version": 1,
+ "state": {
+  "project": ""
+ },
+ "data": {
+  "widget": {
+   "get": "/native/widget",
+   "query": {
+    "project": "$state.project"
+   },
+   "when": "$state.project",
+   "reloadOn": [
+    "show",
+    "refresh",
+    "state"
+   ]
+  }
+ },
+ "root": {
+  "type": "column",
+  "scroll": true,
+  "gap": "small",
+  "children": [
+   {
+    "type": "text",
+    "text": {
+     "error": "$data.widget.error"
+    },
+    "style": "muted",
+    "wrap": true,
+    "visible": "$data.widget.error"
+   },
+   {
+    "type": "text",
+    "text": "notInstalled",
+    "style": "muted",
+    "wrap": true,
+    "visible": {
+     "$eq": [
+      "$data.widget.notice",
+      "notInstalled"
+     ]
+    }
+   },
+   {
+    "type": "text",
+    "text": "notInstalledCli",
+    "style": "muted",
+    "wrap": true,
+    "visible": {
+     "$eq": [
+      "$data.widget.notice",
+      "notInstalledCli"
+     ]
+    }
+   },
+   {
+    "type": "button",
+    "icon": "shield-plus",
+    "variant": "ghost",
+    "small": true,
+    "tooltip": "widget.open",
+    "label": "widget.open",
+    "visible": "$data.widget.notice",
+    "action": {
+     "section": "angular-cli",
+     "set": {
+      "project": "$state.project"
+     }
+    }
+   },
+   {
+    "type": "badge",
+    "text": {
+     "key": "version.cli",
+     "params": {
+      "version": "$data.widget.cli"
+     }
+    },
+    "tone": "danger",
+    "visible": "$data.widget.cli"
+   },
+   {
+    "type": "each",
+    "items": "$data.widget.quick",
+    "as": "g",
+    "direction": "wrap",
+    "gap": "small",
+    "children": [
+     {
+      "type": "button",
+      "icon": "$g.icon",
+      "label": "widget.generate",
+      "small": true,
+      "variant": "ghost",
+      "tooltip": "widget.generateTitle",
+      "action": {
+       "section": "angular-cli",
+       "set": {
+        "project": "$state.project",
+        "gCollection": "@schematics/angular",
+        "gSchematic": "$g.name",
+        "gen": {},
+        "preview": {}
+       },
+       "open": "gen"
+      }
+     }
+    ]
+   },
+   {
+    "type": "text",
+    "text": "recent.title",
+    "style": "muted",
+    "visible": "$data.widget.hasRecent"
+   },
+   {
+    "type": "each",
+    "items": "$data.widget.recent",
+    "as": "r",
+    "gap": "none",
+    "children": [
+     {
+      "type": "item",
+      "title": "$r.schematic",
+      "subtitle": "$r.options",
+      "icon": "$r.icon",
+      "tooltip": "recent.repeat",
+      "action": {
+       "section": "angular-cli",
+       "set": {
+        "project": "$state.project",
+        "gCollection": "$r.collection",
+        "gSchematic": "$r.schematic",
+        "gen": "$r.values",
+        "preview": {}
+       },
+       "open": "gen"
+      }
+     }
+    ]
+   },
+   {
+    "type": "value",
+    "value": "$data.widget.apps",
+    "style": "muted"
+   }
+  ]
+ }
+}

@@ -176,3 +176,42 @@ test('strumenti MCP: workspace, generatori con opzioni, generate in prova se non
   r = await mcp.callTool({ name: 'angular_cli_generate', arguments: { project: 'shop', schematic: 'component', name: 'taken', apply: true } });
   assert.deepEqual([r.structuredContent.applied, r.structuredContent.ok], [false, false]);
 });
+
+test('sezione nativa: workspace, form del generatore, anteprima, generazione come lavoro, conferma Git', async () => {
+  assert.ok((await api('GET', '/native/projects')).json.some(p => p.id === 'shop'));
+  const view = (await api('GET', '/native/view?project=shop')).json;
+  assert.deepEqual(view.featured.map(f => f.name), ['component', 'service', 'module']);
+  assert.equal(view.hasCli, true);
+  assert.ok(view.collections.some(c => c.name === '@schematics/angular' && c.items.some(x => x.name === 'component')));
+  assert.equal((await api('GET', '/native/view?project=shop&q=zzzz')).json.empty, 'noMatch');
+  const gen = (await api('GET', '/native/generator?project=shop&collection=%40schematics%2Fangular&schematic=component')).json;
+  const byKey = Object.fromEntries(gen.fields.map(f => [f.key, f]));
+  assert.equal(gen.fields[0].key, '__name');
+  assert.equal(byKey.__name.type, 'text');
+  assert.equal(byKey.standalone.type, 'checkbox');
+  assert.equal(byKey.changeDetection.type, 'select');
+  assert.equal(byKey.skipTests.type, 'checkbox');
+  assert.equal(byKey.skipTests.default, true); // da angular.json del progetto
+  const body = { project: 'shop', collection: '@schematics/angular', schematic: 'component', values: { __name: 'native-card', changeDetection: 'OnPush' } };
+  const pv = (await api('POST', '/native/preview', body)).json.ui.set.preview;
+  assert.equal(pv.shown, true);
+  assert.ok(pv.files.some(f => f.path === 'src/app/native-card/native-card.ts' && f.action === 'action.create'));
+  const r = (await api('POST', '/native/generate', body)).json;
+  assert.equal(r.ui.open, 'job');
+  let job;
+  for (let i = 0; i < 100; i++) {
+    job = (await api('GET', `/native/job?id=${r.job}`)).json;
+    if (job.done) break;
+    await new Promise(res => setTimeout(res, 50));
+  }
+  assert.equal(job.ok, true, job.text);
+  assert.ok(job.files.some(f => f.path === 'src/app/native-card/native-card.ts'));
+  assert.ok(fs.existsSync(path.join(dir, 'src/app/native-card/native-card.ts')));
+  // ng update con file non committati: la domanda, poi la stessa chiamata con confirmDirty
+  const u = (await api('POST', '/native/update', { project: 'shop', packages: ['@angular/core@20'] })).json;
+  assert.equal(u.ui.confirm.title, 'dirty.title');
+  assert.equal(u.ui.then.body.confirmDirty, true);
+  const w = (await api('GET', '/native/widget?project=shop')).json;
+  assert.ok(w.quick.some(q => q.name === 'component'));
+  assert.equal(w.recent[0].schematic, 'component');
+});
