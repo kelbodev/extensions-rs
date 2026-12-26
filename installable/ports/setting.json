@@ -68,9 +68,7 @@
     ]
   },
   "frontend": {
-    "html": "view.html",
-    "js": "view.js",
-    "css": "style.css"
+    "ui": "ui.json"
   },
   "widgets": [
     {

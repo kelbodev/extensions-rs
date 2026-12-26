@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "state": { "search": "", "mine": true, "shown": 0 },
+  "data": { "list": { "get": "/list", "reloadOn": ["show", "refresh"] } },
+  "root": {
+    "type": "column",
+    "children": [
+      {
+        "type": "toolbar",
+        "children": [
+          { "type": "input", "bind": "search", "placeholder": "search" },
+          { "type": "checkbox", "bind": "mine", "label": "onlyMine" },
+          { "type": "text", "text": { "key": "count", "params": { "count": "$state.shown" } }, "style": "muted" },
+          { "type": "button", "label": "refresh", "icon": "refresh-cw", "variant": "ghost", "action": { "reload": "list" } }
+        ]
+      },
+      {
+        "type": "table",
+        "rows": "$data.list.ports",
+        "search": { "query": "$state.search", "fields": ["port", "pid", "name", "command", "owner.label"] },
+        "where": [{ "field": "own", "is": true, "when": "$state.mine" }],
+        "count": "shown",
+        "empty": "noMatch",
+        "columns": [
+          { "header": "col.port", "cell": { "type": "value", "value": "$row.port", "style": "title" } },
+          { "header": "col.process", "cell": { "type": "value", "value": "$row.name" } },
+          { "header": "col.pid", "cell": { "type": "value", "value": "$row.pid" } },
+          { "header": "col.user", "cell": { "type": "value", "value": "$row.user" } },
+          { "header": "col.startedBy", "cell": { "type": "value", "value": "$row.owner.label", "style": "badge" } },
+          { "header": "col.command", "cell": { "type": "value", "value": "$row.command", "style": "mono" } },
+          {
+            "width": 90,
+            "cell": {
+              "type": "button",
+              "label": "stop",
+              "variant": "ghost",
+              "visible": "$row.canStop",
+              "action": {
+                "call": { "method": "POST", "path": "/stop", "body": { "port": "$row.port", "pid": "$row.pid", "force": false } },
+                "confirm": {
+                  "title": { "key": "confirm.title", "params": { "port": "$row.port" } },
+                  "text": { "key": "confirm.text", "params": { "name": "$row.name", "pid": "$row.pid", "port": "$row.port" } },
+                  "code": "$row.command",
+                  "notes": [
+                    { "text": { "key": "confirm.via", "params": { "owner": "$row.owner.label" } }, "visible": "$row.owner.label" },
+                    { "text": "confirm.forceHint", "visible": { "$not": { "$eq": ["$data.list.platform", "win32"] } } },
+                    { "text": "confirm.forceHintWin", "visible": { "$eq": ["$data.list.platform", "win32"] } }
+                  ],
+                  "ok": "stop",
+                  "variant": "primary",
+                  "alternatives": [{ "label": "forceStop", "variant": "danger", "body": { "force": true } }]
+                }
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
