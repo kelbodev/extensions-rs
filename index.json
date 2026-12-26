@@ -381,9 +381,7 @@
       "version": "2.0.0",
       "kelbo": ">=3",
       "kelbo3": ">=3.0.0-alpha.5",
-      "kinds": [
-        "component"
-      ],
+      "kinds": [],
       "repo": "https://github.com/kelbodev/extensions-rs.git",
       "path": "installable/ports"
     },

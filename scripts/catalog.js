@@ -19,7 +19,10 @@ function build() {
   const extensions = folders.map(folder => {
     const raw = JSON.parse(fs.readFileSync(path.join(DIR, folder, 'setting.json'), 'utf8'));
     let m;
-    try { m = validateManifest(raw, folder); } catch (e) { throw new Error(`${folder}: ${e.message}`); }
+    // il validatore è quello di Kelbo 2, che vuole il file web dei widget: un widget nativo
+    // (`ui`, il file descritto della shell di Kelbo 3) conta come quel file
+    const checked = { ...raw, widgets: (raw.widgets || []).map(w => (w.ui && !w.js ? { ...w, js: w.ui } : w)) };
+    try { m = validateManifest(checked, folder); } catch (e) { throw new Error(`${folder}: ${e.message}`); }
     return {
       code: m.code, name: m.name, description: m.description || '', icon: m.icon || null,
       version: m.version, kelbo: m.kelbo, ...(raw.kelbo3 ? { kelbo3: raw.kelbo3 } : {}), kinds: extensionKinds(m), repo: REPO, path: `installable/${folder}`,

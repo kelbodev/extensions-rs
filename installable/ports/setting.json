@@ -43,6 +43,11 @@
         "method": "POST",
         "path": "/stop",
         "handler": "stop"
+      },
+      {
+        "method": "GET",
+        "path": "/projects/:id/ports",
+        "handler": "projectPorts"
       }
     ]
   },
@@ -82,7 +87,7 @@
         "en": "Listening ports of the project's npm processes, with stop"
       },
       "size": "s",
-      "js": "widget.js"
+      "ui": "widget.json"
     }
   ]
 }

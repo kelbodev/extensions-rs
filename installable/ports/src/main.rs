@@ -435,7 +435,7 @@ fn kill(pid: u32, force: bool) -> std::result::Result<(), (bool, String)> {
 
 impl Extension for Ports {
     fn handlers(&self) -> &'static [&'static str] {
-        &["list", "stop"]
+        &["list", "stop", "projectPorts"]
     }
     fn tools(&self) -> &'static [&'static str] {
         &["list"]
@@ -443,6 +443,24 @@ impl Extension for Ports {
     fn route(&self, handler: &str, req: &Request) -> Result<Value> {
         match handler {
             "list" => Ok(json!({ "ports": self.ports(), "platform": platform() })),
+            // il widget di un progetto: le porte dei suoi processi npm, la più bassa prima
+            "projectPorts" => {
+                let id = req.param("id");
+                let mut list: Vec<Value> = self
+                    .ports()
+                    .into_iter()
+                    .map(Value::Object)
+                    .filter(|p| p["owner"]["type"] == "npm" && p["owner"]["projectId"] == id)
+                    .map(|mut p| {
+                        let label = kelbo_ext::js::string_or_empty(p["owner"].get("label"));
+                        let short = label.rsplit(" — ").next().unwrap_or("").to_string();
+                        p["ownerShort"] = json!(short);
+                        p
+                    })
+                    .collect();
+                list.sort_by_key(|p| p["port"].as_u64().unwrap_or(0));
+                Ok(json!({ "ports": list }))
+            }
             "stop" => self.stop(req),
             _ => Err(Error::internal(format!("gestore sconosciuto: {handler}"))),
         }

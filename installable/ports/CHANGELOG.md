@@ -5,9 +5,11 @@ All notable changes to the `ports` extension. The format follows [Keep a Changel
 ## [Unreleased]
 
 ### Changed
+- The widget is native too (`widget.json`): `widget.js` is gone.
 - The section is native (`ui.json`, drawn by Kelbo 3's native shell): the web page (`view.html`, `view.js`, `style.css`) is gone.
 
 ### Added
+- `GET /projects/:id/ports`: the listening ports of a project's npm processes, lowest first, with the short name of the script (`ownerShort`), for the widget.
 - `canStop` in each port of the list: a process of the user that is not Kelbo itself, the ones Stop works on.
 - The answer of `/stop` says what the interface shows next, in `ui`: a toast with the port freed (`stopped.<via>`, with `forced` after a forced stop), or, when the port is still in use, the question to force it with the call to make (`confirm` and `then`), or after a forced stop the warning `stillListeningForced`; the list is reloaded. The decision moves from the page to the backend, for the native interface of Kelbo 3.
 

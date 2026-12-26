@@ -57,6 +57,10 @@ test('porta di uno script npm avviato da Kelbo: fermata tramite npm', { skip: pr
   assert.ok(p);
   assert.equal(p.owner.type, 'npm');
   assert.equal(p.owner.label, 'Web — serve');
+  // il widget del progetto: la porta dello script, con il nome breve
+  const w = (await srv.request('GET', '/api/ext/ports/projects/web/ports')).json.ports;
+  assert.deepEqual(w.map(x => [x.port, x.ownerShort]), [[npmPort, 'serve']]);
+  assert.deepEqual((await srv.request('GET', '/api/ext/ports/projects/altro/ports')).json.ports, []);
   const r = await srv.request('POST', '/api/ext/ports/stop', { body: { port: npmPort, pid: p.pid } });
   assert.equal(r.json.via, 'npm');
   assert.deepEqual((await srv.request('GET', '/api/ext/npm/processes')).json, []);

@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "state": { "project": "" },
+  "data": {
+    "list": {
+      "get": "/projects/:id/ports",
+      "params": { "id": "$state.project" },
+      "when": "$state.project",
+      "reloadOn": ["show", "refresh", "state", "every:5"]
+    }
+  },
+  "root": {
+    "type": "column",
+    "scroll": true,
+    "gap": "none",
+    "children": [
+      { "type": "text", "text": "widget.none", "style": "muted", "wrap": true, "visible": { "$and": ["$data.list", { "$empty": "$data.list.ports" }] } },
+      {
+        "type": "each",
+        "items": "$data.list.ports",
+        "as": "p",
+        "gap": "none",
+        "children": [
+          {
+            "type": "row",
+            "gap": "small",
+            "height": 30,
+            "children": [
+              { "type": "value", "value": "$p.port", "style": "accent", "width": 56 },
+              { "type": "value", "value": "$p.ownerShort", "style": "strong", "stretch": true, "tooltip": "$p.command" },
+              { "type": "value", "value": "$p.name", "style": "muted" },
+              { "type": "value", "value": "$p.pid", "style": "muted" },
+              {
+                "type": "button",
+                "icon": "square",
+                "variant": "plain",
+                "small": true,
+                "tooltip": "stop",
+                "visible": "$p.own",
+                "action": {
+                  "call": { "method": "POST", "path": "/stop", "body": { "port": "$p.port", "pid": "$p.pid", "force": false } },
+                  "confirm": {
+                    "title": { "key": "confirm.title", "params": { "port": "$p.port" } },
+                    "text": { "key": "widget.confirmStop", "params": { "port": "$p.port", "owner": "$p.owner.label" } },
+                    "ok": "stop",
+                    "variant": "danger"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
