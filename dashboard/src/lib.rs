@@ -117,6 +117,22 @@ impl Dashboard {
         Ok(id.to_string())
     }
 
+    /// I widget mostrati: la scelta salvata (solo quelli che ci sono ancora), o tutti con la
+    /// dimensione iniziale
+    fn current(&self, id: &str, available: &[Value]) -> Vec<Value> {
+        match self.layouts().get(id).and_then(|l| l["widgets"].as_array()) {
+            Some(saved) => saved
+                .iter()
+                .filter(|w| available.iter().any(|a| a["key"] == w["key"]))
+                .cloned()
+                .collect(),
+            None => available
+                .iter()
+                .map(|w| json!({ "key": w["key"], "size": w["size"].as_str().unwrap_or("m") }))
+                .collect(),
+        }
+    }
+
     fn save(&self, layouts: Map<String, Value>) -> Result<()> {
         let mut m = Map::new();
         m.insert("dashboards".into(), Value::Object(layouts));
@@ -126,7 +142,14 @@ impl Dashboard {
 
 impl Extension for Dashboard {
     fn handlers(&self) -> &'static [&'static str] {
-        &["getLayout", "saveLayout", "resetLayout"]
+        &[
+            "getLayout",
+            "saveLayout",
+            "resetLayout",
+            "projects",
+            "board",
+            "boardChange",
+        ]
     }
 
     fn sections(&self) -> Vec<Section> {
@@ -183,7 +206,98 @@ impl Extension for Dashboard {
                 let mut all = self.layouts();
                 all.shift_remove(&id);
                 self.save(all)?;
-                Ok(json!({ "widgets": null }))
+                Ok(json!({ "widgets": null, "ui": { "reload": ["board"] } }))
+            }
+            // la sezione nativa: i progetti della sidebar
+            "projects" => Ok(Value::Array(
+                self.ctx
+                    .projects(&[])
+                    .iter()
+                    .map(|p| json!({ "id": p.id, "label": p.label, "path": p.path, "folder": p.folder }))
+                    .collect(),
+            )),
+            // la griglia del progetto: i widget mostrati (scelta salvata, o tutti) e quelli che si
+            // possono aggiungere, con il titolo nella lingua `lang`
+            "board" => {
+                let id = self.project_or_404(req)?;
+                let lang = req.query("lang").unwrap_or("it");
+                let p = self.ctx.project(&id);
+                let available = self.ctx.widgets(&id);
+                let title = |key: &str| -> Value {
+                    let t = available
+                        .iter()
+                        .find(|w| w["key"] == key)
+                        .map(|w| w["title"].clone())
+                        .unwrap_or(Value::Null);
+                    match &t {
+                        Value::String(_) => t,
+                        Value::Object(m) => m
+                            .get(lang)
+                            .or_else(|| m.get("it"))
+                            .cloned()
+                            .unwrap_or(json!(key)),
+                        _ => json!(key),
+                    }
+                };
+                let shown = self.current(&id, &available);
+                let keys: Vec<&str> = shown.iter().filter_map(|w| w["key"].as_str()).collect();
+                let widgets: Vec<Value> = shown
+                    .iter()
+                    .map(|w| {
+                        let k = w["key"].as_str().unwrap_or("");
+                        json!({ "key": k, "size": w["size"], "title": title(k) })
+                    })
+                    .collect();
+                let addable: Vec<Value> = available
+                    .iter()
+                    .filter_map(|w| w["key"].as_str())
+                    .filter(|k| !keys.contains(k))
+                    .map(|k| json!({ "key": k, "title": title(k) }))
+                    .collect();
+                Ok(json!({
+                    "project": id,
+                    "label": p.as_ref().map(|p| p.label.clone()),
+                    "path": p.as_ref().map(|p| p.path.clone()),
+                    "custom": self.layouts().get(&id).is_some(),
+                    "widgets": widgets,
+                    "addable": addable,
+                }))
+            }
+            // aggiungi, togli, cambia dimensione (s → m → l → s) di un widget, poi salva
+            "boardChange" => {
+                let id = self.project_or_404(req)?;
+                let available = self.ctx.widgets(&id);
+                let mut list = self.current(&id, &available);
+                let key = req.body["key"].as_str().unwrap_or("");
+                match req.param("op") {
+                    "add" => {
+                        let Some(w) = available.iter().find(|w| w["key"] == key) else {
+                            return Err(Error::new(400, "widget_key", json!({ "key": key })));
+                        };
+                        if !list.iter().any(|x| x["key"] == key) {
+                            list.push(json!({ "key": key, "size": w["size"].as_str().unwrap_or("m") }));
+                        }
+                    }
+                    "remove" => list.retain(|x| x["key"] != key),
+                    "resize" => {
+                        for x in list.iter_mut().filter(|x| x["key"] == key) {
+                            let next = match x["size"].as_str() {
+                                Some("s") => "m",
+                                Some("m") => "l",
+                                _ => "s",
+                            };
+                            x["size"] = json!(next);
+                        }
+                    }
+                    other => return Err(Error::new(404, "widget_key", json!({ "key": other }))),
+                }
+                let widgets = check_widgets(Some(&Value::Array(list)), &|name, p| {
+                    Error::new(400, name, Value::Object(p))
+                })?;
+                let mut all = self.layouts();
+                all.insert(id, json!({ "widgets": widgets }));
+                self.save(all)?;
+                Ok(json!({ "widgets": widgets, "ui": { "close": true, "reload": ["board"] } }))
             }
             other => Err(Error::internal(format!("gestore sconosciuto: {other}"))),
         }

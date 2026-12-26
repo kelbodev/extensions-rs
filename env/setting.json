@@ -88,7 +88,7 @@
         "en": "The project's .env files with the keys missing or empty compared with the template (never the values)"
       },
       "size": "s",
-      "js": "widget.js"
+      "ui": "widget.json"
     }
   ],
   "projects": {

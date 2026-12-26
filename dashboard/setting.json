@@ -50,13 +50,25 @@
         "method": "DELETE",
         "path": "/layouts/:project",
         "handler": "resetLayout"
+      },
+      {
+        "method": "GET",
+        "path": "/projects",
+        "handler": "projects"
+      },
+      {
+        "method": "GET",
+        "path": "/board/:project",
+        "handler": "board"
+      },
+      {
+        "method": "POST",
+        "path": "/board/:project/:op",
+        "handler": "boardChange"
       }
     ]
   },
   "frontend": {
-    "html": "view.html",
-    "sidebar": "sidebar.html",
-    "js": "view.js",
-    "css": "style.css"
+    "ui": "ui.json"
   }
 }

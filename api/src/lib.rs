@@ -213,6 +213,12 @@ pub trait Ctx: Send + Sync {
     fn projects(&self, traits: &[&str]) -> Vec<Project>;
     /// `ctx.projects.get(id)`
     fn project(&self, id: &str) -> Option<Project>;
+    /// I widget delle estensioni attive per un progetto (quelle senza tratti, o con un tratto
+    /// attivo nel progetto): `{ key: "<codice>/<id>", extension, title, size }`, nell'ordine
+    /// delle estensioni. Solo per le estensioni incluse nel core (la dashboard)
+    fn widgets(&self, _project: &str) -> Vec<Value> {
+        vec![]
+    }
     /// Il messaggio di un errore nella lingua sorgente (`err.message` in JavaScript)
     fn message(&self, error: &Error) -> String;
     /// `ctx.error.message(name, params)`: testo del catalogo dell'estensione

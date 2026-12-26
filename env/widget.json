@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "state": { "project": "" },
+  "data": {
+    "project": {
+      "get": "/projects/:id",
+      "params": { "id": "$state.project" },
+      "when": "$state.project",
+      "reloadOn": ["show", "refresh", "state"]
+    }
+  },
+  "root": {
+    "type": "column",
+    "scroll": true,
+    "gap": "small",
+    "children": [
+      { "type": "text", "text": "widget.noFiles", "style": "muted", "visible": { "$empty": "$data.project.files" } },
+      {
+        "type": "each",
+        "items": "$data.project.files",
+        "as": "f",
+        "gap": "small",
+        "children": [
+          {
+            "type": "column",
+            "gap": "none",
+            "children": [
+              {
+                "type": "row",
+                "gap": "small",
+                "children": [
+                  { "type": "value", "value": "$f.name", "style": "mono" },
+                  { "type": "text", "text": "widget.template", "style": "muted", "visible": { "$eq": ["$f.name", "$data.project.template"] } },
+                  {
+                    "type": "text",
+                    "text": "widget.ok",
+                    "style": "success",
+                    "visible": {
+                      "$and": [
+                        "$data.project.template",
+                        { "$ne": ["$f.name", "$data.project.template"] },
+                        { "$empty": "$f.missing" },
+                        { "$empty": "$f.empty" },
+                        { "$not": "$f.error" }
+                      ]
+                    }
+                  },
+                  { "type": "spacer" },
+                  {
+                    "type": "button",
+                    "icon": "plus",
+                    "label": { "key": "addMissing", "params": { "count": "$f.missing.length" } },
+                    "variant": "ghost",
+                    "small": true,
+                    "visible": { "$not": { "$empty": "$f.missing" } },
+                    "action": {
+                      "call": {
+                        "method": "POST",
+                        "path": "/projects/:id/files/:file/add-missing",
+                        "params": { "id": "$state.project", "file": "$f.name" },
+                        "body": { "version": "$f.version" }
+                      },
+                      "confirm": {
+                        "title": "addMissingTitle",
+                        "text": { "key": "confirmAddMissing", "params": { "count": "$f.missing.length", "file": "$f.name", "template": "$data.project.template" } },
+                        "ok": "core.action.add",
+                        "variant": "primary"
+                      }
+                    }
+                  }
+                ]
+              },
+              { "type": "value", "value": "$f.error", "style": "danger", "wrap": true, "visible": "$f.error" },
+              { "type": "text", "text": { "key": "widget.missingKeys", "params": { "list": "$f.missing" } }, "style": "danger", "wrap": true, "visible": { "$not": { "$empty": "$f.missing" } } },
+              {
+                "type": "text",
+                "text": { "key": "widget.emptyKeys", "params": { "list": "$f.empty" } },
+                "style": "warning",
+                "wrap": true,
+                "visible": { "$and": [{ "$ne": ["$f.name", "$data.project.template"] }, { "$not": { "$empty": "$f.empty" } }] }
+              }
+            ]
+          }
+        ]
+      },
+      { "type": "text", "text": "widget.noTemplate", "style": "muted", "wrap": true, "visible": { "$and": [{ "$not": "$data.project.template" }, { "$not": { "$empty": "$data.project.files" } }] } }
+    ]
+  }
+}
