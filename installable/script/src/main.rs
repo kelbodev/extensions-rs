@@ -8,6 +8,7 @@
 
 #![allow(clippy::result_large_err)]
 
+mod native;
 use kelbo_ext::process::{self, Options, Proc};
 use kelbo_ext::validate::KEY_RE;
 use kelbo_ext::{
@@ -1476,6 +1477,9 @@ impl Extension for Script {
             "dismissProcess",
             "processStream",
             "processLogText",
+            "nativeProjects",
+            "nativeView",
+            "nativeOp",
         ]
     }
 
@@ -1663,6 +1667,9 @@ impl Extension for Script {
     }
 
     fn route(&self, handler: &str, req: &Request) -> Result<Value> {
+        if let Some(r) = self.native_route(handler, req) {
+            return r;
+        }
         let me = &self.0;
         match handler {
             "list" => me.list(req),

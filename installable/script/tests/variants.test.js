@@ -144,3 +144,28 @@ test('copie nell\'import: sezione validata', async () => {
   r = await imp({ scriptVariants: { app: [{ id: 'aaaaaaaabbbb', script: 'release.sh', label: 'x', args: 'a' }] } });
   assert.notEqual(r.status, 200);
 });
+
+test('sezione nativa: progetti, script per cartella, copie, avvio con argomenti e finestra dell\'output', { skip: WIN }, async () => {
+  const projects = (await api('GET', '/native/projects')).json;
+  assert.equal(projects.find(p => p.id === 'app')?.label, 'App');
+  let r = await api('POST', '/native/saveVariant', { project: 'app', script: 'deploy/publish-production.sh', label: 'Nativa', args: "--x 'due parole'" });
+  assert.equal(r.json.ui.close, true);
+  let view = (await api('GET', '/native/view?project=app')).json;
+  const deploy = view.groups.find(g => g.folder === 'deploy/');
+  const copy = deploy.rows.find(x => x.variant && x.label === 'Nativa');
+  assert.equal(copy.args, "--x 'due parole'");
+  assert.equal(view.empty, '');
+  assert.equal((await api('GET', '/native/view?project=app&q=nessuno')).json.empty, 'noMatch');
+  r = await api('POST', '/native/run', { project: 'app', script: 'deploy/publish-production.sh', args: "uno 'due tre'" });
+  assert.equal(r.json.ui.open, 'logs');
+  assert.equal(r.json.ui.set.logId, r.json.id);
+  await finished(r.json.id);
+  const log = (await api('GET', `/processes/${r.json.id}/log-text`)).json;
+  assert.match(log.text, /publish uno due tre/);
+  view = (await api('GET', '/native/view?project=app')).json;
+  const row = view.groups.find(g => g.folder === 'deploy/').rows.find(x => !x.variant && x.script === 'deploy/publish-production.sh');
+  assert.equal(row.lastId, r.json.id);
+  assert.equal(row.tone, 'accent');
+  r = await api('POST', '/native/deleteVariant', { project: 'app', id: copy.variantId });
+  assert.equal(r.json.ui.toast.text.key, 'variant.deleted');
+});

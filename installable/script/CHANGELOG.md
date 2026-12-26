@@ -8,6 +8,10 @@ All notable changes to the `script` extension. The format follows [Keep a Change
 - `GET /processes/:id/log-text`: the last lines of a process's output as text, with its state.
 - `call` service: the process routes (`listProcesses`, `processLogText`, `run`, `restartProcess`, `stopProcess`) for Monitor, with the same checks.
 
+### Changed
+- Native section of Kelbo 3 (`ui.json`) in place of the web page (`view.html`, `view.js`, `sidebar.html`, `style.css` removed): projects with script folders in the sidebar, scripts grouped by folder with their runner, prescript badge, copies, state dot and uptime; run, run with arguments, copies (create, edit, duplicate, delete), prescripts of a script or of the project, stop, restart, dismiss. Starting a script opens its output in a window (last lines, refreshed every second) with restart, stop or run again. Encrypted prescripts with the vault locked ask for the master password (core `vault` action). Routes `GET /native/projects`, `GET /native/view`, `POST /native/:op`.
+- Reduced for now: no header pills for the running scripts, the arguments typed last are not remembered, the output window polls instead of streaming. Needs Kelbo 3.0.0-alpha.7 (core `vault` action).
+
 ## [2.0.0] - 2026-12-25
 
 ### Changed

@@ -3,7 +3,6 @@
   "sidebar.none": "No project with a scripts folder (bin, scripts, tools, deploy…).",
   "empty": "Choose a project in the sidebar",
   "filter": "Filter scripts",
-  "loading": "Looking for scripts…",
   "noFolders": "No scripts folder in this project.",
   "noneInFolders": "No runnable script in {folders}.",
   "noMatch": "No script matches the filter",
@@ -11,8 +10,6 @@
     "one": "{count} running",
     "other": "{count} running"
   },
-  "runningPid": "Running (pid {pid})",
-  "exited": "Exited (code {code})",
   "missing": "{command} is not installed on this computer",
   "run": "Run",
   "runWithArgs": "Run with arguments…",
@@ -25,8 +22,6 @@
   "argsHint": "Separated by spaces; quotes for arguments with spaces. Passed to the script as they are, without a shell.",
   "toast.stopped": "Script stopped",
   "stream.ended": "[exited, code {code}]",
-  "stream.removed": "[process removed from the list]",
-  "stream.lost": "[connection to the output lost]",
   "errors.project_not_found": "Project \"{id}\" not found",
   "errors.script_required": "Give the script to run",
   "errors.script_not_found": "Script \"{script}\" not found in the project's script folders",
@@ -77,5 +72,10 @@
   "errors.variant_not_found": "Script copy not found",
   "errors.variant_label": "The copy needs a name, at most {max} characters",
   "errors.variants_too_many": "At most {max} script copies per project",
-  "errors.variants_invalid": "Invalid scriptVariants section: { <project>: [{ id, script, label, args }] }"
+  "errors.variants_invalid": "Invalid scriptVariants section: { <project>: [{ id, script, label, args }] }",
+  "toast.started": "Script started",
+  "toast.restarted": "Script restarted",
+  "argsPlaceholder": "--verbose 'two words'",
+  "variant.argsPlaceholder": "--env production",
+  "prescript.placeholder": "source ~/.nvm/nvm.sh && nvm use"
 }

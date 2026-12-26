@@ -3,7 +3,6 @@
   "sidebar.none": "Nessun progetto con una cartella di script (bin, scripts, tools, deploy…).",
   "empty": "Scegli un progetto nella sidebar",
   "filter": "Filtra gli script",
-  "loading": "Ricerca degli script…",
   "noFolders": "Nessuna cartella di script in questo progetto.",
   "noneInFolders": "Nessuno script eseguibile in {folders}.",
   "noMatch": "Nessuno script corrisponde al filtro",
@@ -11,8 +10,6 @@
     "one": "{count} in esecuzione",
     "other": "{count} in esecuzione"
   },
-  "runningPid": "In esecuzione (pid {pid})",
-  "exited": "Terminato (codice {code})",
   "missing": "{command} non è installato su questo computer",
   "run": "Avvia",
   "runWithArgs": "Avvia con argomenti…",
@@ -25,8 +22,6 @@
   "argsHint": "Separati da spazi; virgolette per gli argomenti con spazi. Passati allo script così come sono, senza shell.",
   "toast.stopped": "Script fermato",
   "stream.ended": "[terminato, codice {code}]",
-  "stream.removed": "[processo tolto dalla lista]",
-  "stream.lost": "[collegamento all'output perso]",
   "errors.project_not_found": "Progetto \"{id}\" non trovato",
   "errors.script_required": "Indica lo script da avviare",
   "errors.script_not_found": "Script \"{script}\" non trovato nelle cartelle di script del progetto",
@@ -77,5 +72,10 @@
   "errors.variant_not_found": "Copia dello script non trovata",
   "errors.variant_label": "Nome della copia obbligatorio, al massimo {max} caratteri",
   "errors.variants_too_many": "Al massimo {max} copie di script per progetto",
-  "errors.variants_invalid": "Sezione scriptVariants non valida: { <progetto>: [{ id, script, label, args }] }"
+  "errors.variants_invalid": "Sezione scriptVariants non valida: { <progetto>: [{ id, script, label, args }] }",
+  "toast.started": "Script avviato",
+  "toast.restarted": "Script riavviato",
+  "argsPlaceholder": "--verbose 'due parole'",
+  "variant.argsPlaceholder": "--env production",
+  "prescript.placeholder": "source ~/.nvm/nvm.sh && nvm use"
 }

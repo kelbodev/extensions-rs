@@ -6,7 +6,7 @@
   "code": "script",
   "version": "2.0.0",
   "kelbo": ">=3",
-  "kelbo3": ">=3.0.0-alpha.5",
+  "kelbo3": ">=3.0.0-alpha.7",
   "description": {
     "it": "Script delle cartelle bin, scripts, tools… dei progetti (JavaScript, TypeScript, shell, fish, PowerShell) avviati come processi tracciati, con l'output nel pannello in basso",
     "en": "Scripts in the projects' bin, scripts, tools… folders (JavaScript, TypeScript, shell, fish, PowerShell) run as tracked processes, with their output in the bottom panel"
@@ -144,15 +144,26 @@
         "method": "GET",
         "path": "/processes/:id/log-text",
         "handler": "processLogText"
+      },
+      {
+        "method": "GET",
+        "path": "/native/projects",
+        "handler": "nativeProjects"
+      },
+      {
+        "method": "GET",
+        "path": "/native/view",
+        "handler": "nativeView"
+      },
+      {
+        "method": "POST",
+        "path": "/native/:op",
+        "handler": "nativeOp"
       }
     ]
   },
   "frontend": {
-    "html": "view.html",
-    "sidebar": "sidebar.html",
-    "js": "view.js",
-    "css": "style.css",
-    "preload": true
+    "ui": "ui.json"
   },
   "mcp": {
     "tools": [
