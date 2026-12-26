@@ -453,7 +453,3 @@ test('eliminazione di una tipologia: le richieste restano senza autorizzazione',
   assert.equal(after.requests.find(r => r.id === req.id).userType, undefined);
 });
 
-test('host di add-on: punti response-actions (pulsanti sulla risposta) e request-sent (richieste inviate)', async () => {
-  const ext = (await srv.request('GET', '/api/core/extensions')).json.find(e => e.code === 'http-client');
-  assert.deepEqual(ext.addonPoints.map(p => p.id), ['response-actions', 'request-sent']);
-});

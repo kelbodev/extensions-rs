@@ -7,6 +7,7 @@
 mod auth;
 mod discover;
 mod mime;
+mod native;
 mod send;
 mod tls;
 
@@ -1399,6 +1400,9 @@ impl Inner {
     }
 
     fn route(&self, handler: &str, req: &Request) -> Result<Value> {
+        if let Some(r) = self.native_route(handler, req) {
+            return r;
+        }
         let empty = json!({});
         let body = if req.body.is_object() {
             &req.body
@@ -2046,6 +2050,13 @@ impl Extension for HttpClient {
             "discoverRoutes",
             "oidcDiscovery",
             "send",
+            "nativeSections",
+            "nativeSection",
+            "nativeResponse",
+            "nativeUsers",
+            "nativeWidget",
+            "nativeOp",
+            "nativeProjects",
         ]
     }
 

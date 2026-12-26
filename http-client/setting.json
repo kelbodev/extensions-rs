@@ -177,14 +177,46 @@
         "method": "POST",
         "path": "/send",
         "handler": "send"
+      },
+      {
+        "method": "GET",
+        "path": "/native/sections",
+        "handler": "nativeSections"
+      },
+      {
+        "method": "GET",
+        "path": "/native/section",
+        "handler": "nativeSection"
+      },
+      {
+        "method": "GET",
+        "path": "/native/response",
+        "handler": "nativeResponse"
+      },
+      {
+        "method": "GET",
+        "path": "/native/users",
+        "handler": "nativeUsers"
+      },
+      {
+        "method": "GET",
+        "path": "/native/widget",
+        "handler": "nativeWidget"
+      },
+      {
+        "method": "GET",
+        "path": "/native/projects",
+        "handler": "nativeProjects"
+      },
+      {
+        "method": "POST",
+        "path": "/native/:op",
+        "handler": "nativeOp"
       }
     ]
   },
   "frontend": {
-    "html": "view.html",
-    "sidebar": "sidebar.html",
-    "js": "view.js",
-    "css": "style.css"
+    "ui": "ui.json"
   },
   "widgets": [
     {
@@ -198,23 +230,7 @@
         "en": "Requests of the sections linked to the project, sent from the widget, with the status of the last answer"
       },
       "size": "m",
-      "js": "widget.js"
-    }
-  ],
-  "addonPoints": [
-    {
-      "id": "response-actions",
-      "description": {
-        "it": "Pulsanti sulla risposta di una richiesta (accanto a Copia)",
-        "en": "Buttons on the response of a request (next to Copy)"
-      }
-    },
-    {
-      "id": "request-sent",
-      "description": {
-        "it": "Avviso a ogni richiesta inviata dalla sezione (con la richiesta e l'esito)",
-        "en": "Notice of every request sent from the section (with the request and the outcome)"
-      }
+      "ui": "widget.json"
     }
   ]
 }

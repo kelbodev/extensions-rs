@@ -1,0 +1,96 @@
+{
+ "version": 1,
+ "state": {
+  "project": ""
+ },
+ "data": {
+  "w": {
+   "get": "/native/widget",
+   "query": {
+    "project": "$state.project"
+   },
+   "when": "$state.project",
+   "reloadOn": [
+    "show",
+    "refresh"
+   ]
+  }
+ },
+ "root": {
+  "type": "column",
+  "gap": "small",
+  "children": [
+   {
+    "type": "text",
+    "text": "widget.none",
+    "style": "muted",
+    "wrap": true,
+    "visible": "$data.w.none"
+   },
+   {
+    "type": "each",
+    "items": "$data.w.rows",
+    "as": "r",
+    "gap": "small",
+    "children": [
+     {
+      "type": "row",
+      "gap": "small",
+      "children": [
+       {
+        "type": "badge",
+        "text": "$r.method",
+        "tone": "$r.tone"
+       },
+       {
+        "type": "text",
+        "text": "$r.label",
+        "stretch": true
+       },
+       {
+        "type": "badge",
+        "text": "$r.status",
+        "tone": "$r.statusTone",
+        "visible": "$r.status"
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "small": true,
+        "icon": "send",
+        "tooltip": "widget.sendTitle",
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/native/:op",
+          "params": {
+           "op": "sendSaved"
+          },
+          "body": {
+           "sec": "$r.sec",
+           "id": "$r.id"
+          }
+         }
+        }
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "small": true,
+        "icon": "arrow-up-right",
+        "tooltip": "widget.openTitle",
+        "action": {
+         "section": "http-client",
+         "set": {
+          "sec": "$r.sec",
+          "req": "$r.id"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}
