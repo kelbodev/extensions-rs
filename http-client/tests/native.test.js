@@ -80,8 +80,19 @@ test('utenze con il token incollato', async () => {
   assert.equal(JSON.parse((await get('response', { sec, req: r.req })).body).auth, 'Bearer abc123');
   await op('forgetToken', { sec, id: uid });
   assert.equal((await get('users', { sec })).rows[0].hasToken, false);
+  await op('saveUser', { sec, id: '', label: 'sso', type: 'oauth', issuer: 'https://id.example.invalid', clientId: 'kelbo', scope: 'openid', flow: 'pkce', redirectUri: 'http://127.0.0.1:8765/callback', header: '', format: '' });
+  const conf = (await srv.request('GET', '/api/ext/http-client/sections')).json.find(x => x.id === sec);
+  const sso = conf.userTypes.find(u => u.label === 'sso');
+  await srv.request('PUT', `/api/ext/http-client/sections/${sec}/users/${sso.id}`, { body: { ...sso, auth: { ...sso.auth, container: 'lavoro' } } });
+  await op('saveUser', { sec, id: sso.id, label: 'sso2', type: 'oauth', issuer: 'https://id.example.invalid', clientId: 'kelbo', scope: 'openid email', flow: 'code', redirectUri: 'http://127.0.0.1:8765/cb', header: '', format: '' });
+  const kept = (await srv.request('GET', '/api/ext/http-client/sections')).json.find(x => x.id === sec).userTypes.find(u => u.id === sso.id);
+  assert.equal(kept.label, 'sso2');
+  assert.equal(kept.auth.scope, 'openid email');
+  assert.equal(kept.auth.flow, 'code');
+  assert.equal(kept.auth.redirectUri, 'http://127.0.0.1:8765/cb');
+  assert.equal(kept.auth.container, 'lavoro');
   const tree = (await get('sections', { sec })).sections[0].rows;
-  assert.deepEqual(tree.filter(x => x.kind === 'user').map(x => x.label), ['admin', null]);
+  assert.deepEqual(tree.filter(x => x.kind === 'user').map(x => x.label), ['admin', 'sso2', null]);
 });
 
 test('widget e invio della richiesta salvata', async () => {

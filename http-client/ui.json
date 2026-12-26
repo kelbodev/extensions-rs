@@ -41,6 +41,8 @@
   "uIssuer": "",
   "uClientId": "",
   "uScope": "",
+  "uFlow": "pkce",
+  "uRedirect": "",
   "uHeader": "",
   "uFormat": "",
   "tokenUser": "",
@@ -1996,6 +1998,45 @@
         ]
        },
        {
+        "type": "row",
+        "gap": "small",
+        "children": [
+         {
+          "type": "select",
+          "bind": "uFlow",
+          "label": "userDlg.flow",
+          "options": [
+           {
+            "value": "pkce",
+            "label": "userDlg.flows.pkce"
+           },
+           {
+            "value": "code",
+            "label": "userDlg.flows.code"
+           },
+           {
+            "value": "implicit",
+            "label": "userDlg.flows.implicit"
+           }
+          ],
+          "stretch": true
+         },
+         {
+          "type": "input",
+          "bind": "uRedirect",
+          "label": "userDlg.redirectUri",
+          "mono": true,
+          "stretch": true
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": "userDlg.redirectHint",
+        "style": "muted",
+        "wrap": true
+       },
+       {
         "type": "text",
         "text": "userDlg.oauthNative",
         "style": "muted",
@@ -2101,6 +2142,8 @@
         "issuer": "$state.uIssuer",
         "clientId": "$state.uClientId",
         "scope": "$state.uScope",
+        "flow": "$state.uFlow",
+        "redirectUri": "$state.uRedirect",
         "header": "$state.uHeader",
         "format": "$state.uFormat"
        }

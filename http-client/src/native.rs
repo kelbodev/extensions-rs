@@ -726,7 +726,7 @@ impl Inner {
             "editUser" => {
                 let set = if s("id").is_empty() {
                     json!({ "uId": "", "uLabel": "", "uType": "manual", "uUsername": "", "uPassword": "", "uHasPassword": false, "uUrl": "", "uMethod": "POST",
-                        "uContentType": "json", "uBody": "", "uTokenPath": "", "uExpiresPath": "", "uIssuer": "", "uClientId": "", "uScope": "", "uHeader": "", "uFormat": "" })
+                        "uContentType": "json", "uBody": "", "uTokenPath": "", "uExpiresPath": "", "uIssuer": "", "uClientId": "", "uScope": "", "uFlow": "pkce", "uRedirect": "http://127.0.0.1:8765/callback", "uHeader": "", "uFormat": "" })
                 } else {
                     let sx = self.find_section(Some(&json!(sec)))?;
                     let u = Self::user_or_404(&sx, &json!(s("id")))?;
@@ -736,13 +736,24 @@ impl Inner {
                         "uUsername": f("username"), "uPassword": "", "uHasPassword": js::truthy(get(&a, "hasPassword")) || js::truthy(get(&a, "password")),
                         "uUrl": f("url"), "uMethod": if f("method").is_empty() { "POST".into() } else { f("method") }, "uContentType": if f("contentType").is_empty() { "json".into() } else { f("contentType") },
                         "uBody": f("body"), "uTokenPath": f("tokenPath"), "uExpiresPath": f("expiresPath"), "uIssuer": f("issuer"), "uClientId": f("clientId"),
-                        "uScope": f("scope"), "uHeader": jstr(get(&u, "header")), "uFormat": jstr(get(&u, "format")) })
+                        "uScope": f("scope"), "uFlow": if f("flow").is_empty() { "pkce".into() } else { f("flow") }, "uRedirect": if f("redirectUri").is_empty() { "http://127.0.0.1:8765/callback".into() } else { f("redirectUri") }, "uHeader": jstr(get(&u, "header")), "uFormat": jstr(get(&u, "format")) })
                 };
                 Ok(json!({ "ok": true, "ui": { "set": set, "open": "user" } }))
             }
             "saveUser" => {
                 let ty = s("type");
-                let mut auth = json!({ "type": ty });
+                // i campi che la finestra non mostra restano quelli salvati (i segreti li tiene build_user)
+                let mut auth = self
+                    .find_section(Some(&json!(sec)))
+                    .ok()
+                    .and_then(|sx| Self::user_or_404(&sx, &json!(s("id"))).ok())
+                    .and_then(|u| u.get("auth").cloned())
+                    .filter(|a| jstr(get(a, "type")) == ty && a.is_object())
+                    .unwrap_or(json!({ "type": ty }));
+                if let Some(m) = auth.as_object_mut() {
+                    m.remove("password");
+                    m.remove("clientSecret");
+                }
                 let keep = |a: &mut Value, keys: &[&str]| {
                     for k in keys {
                         a[*k] = json!(jstr(get(b, k)));
@@ -762,7 +773,10 @@ impl Inner {
                             "expiresPath",
                         ],
                     ),
-                    "oauth" => keep(&mut auth, &["issuer", "clientId", "scope"]),
+                    "oauth" => keep(
+                        &mut auth,
+                        &["issuer", "clientId", "scope", "flow", "redirectUri"],
+                    ),
                     _ => {}
                 }
                 if (ty == "basic" || ty == "login") && !s("password").is_empty() {
