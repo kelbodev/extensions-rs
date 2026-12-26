@@ -16,6 +16,8 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 use std::time::Duration;
 
+mod native;
+
 const MAX_LOG_LINES: usize = 500;
 const MAX_TUNNELS: usize = 20;
 const LOGS_SHOWN: usize = 200;
@@ -29,7 +31,7 @@ pub fn create(ctx: Arc<dyn Ctx>) -> Box<dyn Extension> {
     Box::new(Npm(inner))
 }
 
-struct Npm(Arc<Inner>);
+pub(crate) struct Npm(Arc<Inner>);
 
 struct Line {
     ts: i64,
@@ -77,9 +79,9 @@ impl State {
     }
 }
 
-struct Inner {
+pub(crate) struct Inner {
     me: Weak<Inner>,
-    ctx: Arc<dyn Ctx>,
+    pub(crate) ctx: Arc<dyn Ctx>,
     st: Mutex<State>,
 }
 
@@ -193,14 +195,14 @@ impl Inner {
 
     // ---- tunnel collegati ai progetti: { <progetto>: [<chiave del server tunnel>, …] } ----
 
-    fn linked(&self) -> Map<String, Value> {
+    pub(crate) fn linked(&self) -> Map<String, Value> {
         match self.ctx.config_get("npmTunnels") {
             Value::Object(m) => m,
             _ => Map::new(),
         }
     }
 
-    fn has_tunnels(&self) -> bool {
+    pub(crate) fn has_tunnels(&self) -> bool {
         self.ctx.require("tunnels")
     }
 
@@ -554,7 +556,7 @@ impl Inner {
             .unwrap_or(Value::Null)
     }
 
-    fn public_all(&self) -> Vec<Value> {
+    pub(crate) fn public_all(&self) -> Vec<Value> {
         let uids: Vec<u64> = self.lock().processes.iter().map(|p| p.uid).collect();
         uids.into_iter()
             .map(|u| self.public(u))
@@ -562,7 +564,7 @@ impl Inner {
             .collect()
     }
 
-    fn project_or_404(&self, req: &Request) -> Result<Project> {
+    pub(crate) fn project_or_404(&self, req: &Request) -> Result<Project> {
         let id = req.param("id");
         self.ctx
             .project(id)
@@ -594,7 +596,7 @@ impl Inner {
         self.ctx.data_dir().join("runs.json")
     }
 
-    fn read_usage(&self) -> Value {
+    pub(crate) fn read_usage(&self) -> Value {
         std::fs::read_to_string(self.usage_file())
             .ok()
             .and_then(|t| serde_json::from_str::<Value>(&t).ok())
@@ -765,6 +767,12 @@ impl Extension for Npm {
             "dismissProcess",
             "processLogs",
             "processStream",
+            "projectsView",
+            "view",
+            "logText",
+            "tunnelsView",
+            "toggleTunnel",
+            "widgetView",
         ]
     }
 
@@ -962,6 +970,29 @@ impl Extension for Npm {
     }
 
     fn route(&self, handler: &str, req: &Request) -> Result<Value> {
+        if let Some(r) = self.native_route(handler, req) {
+            return r;
+        }
+        let v = self.route_inner(handler, req)?;
+        Ok(self.with_ui(handler, req, v))
+    }
+
+    fn stream(&self, handler: &str, req: &Request, sse: Arc<dyn Sse>) -> Result<()> {
+        match handler {
+            "processStream" => self.0.stream(req, sse),
+            other => Err(Error::internal(format!("gestore sconosciuto: {other}"))),
+        }
+    }
+
+    fn shutdown(&self) {
+        for pd in &self.0.lock().processes {
+            kill_group(pd, false);
+        }
+    }
+}
+
+impl Npm {
+    pub(crate) fn route_inner(&self, handler: &str, req: &Request) -> Result<Value> {
         let me = &self.0;
         match handler {
             "packageInfo" => {
@@ -1196,19 +1227,6 @@ impl Extension for Npm {
                 Ok(json!({ "running": pd.running, "exitCode": pd.exit_code, "logs": logs }))
             }
             other => Err(Error::internal(format!("gestore sconosciuto: {other}"))),
-        }
-    }
-
-    fn stream(&self, handler: &str, req: &Request, sse: Arc<dyn Sse>) -> Result<()> {
-        match handler {
-            "processStream" => self.0.stream(req, sse),
-            other => Err(Error::internal(format!("gestore sconosciuto: {other}"))),
-        }
-    }
-
-    fn shutdown(&self) {
-        for pd in &self.0.lock().processes {
-            kill_group(pd, false);
         }
     }
 }

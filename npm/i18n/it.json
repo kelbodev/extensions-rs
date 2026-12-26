@@ -94,5 +94,13 @@
     "other": "{count} script npm in esecuzione ({names})"
   },
   "addons.failed": "L'add-on non ha funzionato: {error}",
-  "output.start": "Avvia"
+  "output.start": "Avvia",
+  "angular.button": "Angular CLI",
+  "packages.install": "npm install",
+  "packages.latest": "Ultima",
+  "packages.updateShort": "update",
+  "packages.section": "{name} ({count})",
+  "logs.empty": "Nessun output",
+  "tunnels.link": "Collega",
+  "tunnels.unlink": "Scollega"
 }

@@ -1,0 +1,413 @@
+{
+  "version": 1,
+  "state": {
+    "project": "",
+    "tab": "scripts",
+    "outdatedFor": "",
+    "logId": "",
+    "logName": "",
+    "tunnelsFor": "",
+    "tunnelSearch": ""
+  },
+  "data": {
+    "projects": { "get": "/native/projects", "reloadOn": ["show", "refresh", "event:processes", "event:core-projects-changed"] },
+    "view": {
+      "get": "/projects/:id/view",
+      "params": { "id": "$state.project" },
+      "query": { "outdated": { "$eq": ["$state.outdatedFor", "$state.project"] } },
+      "when": "$state.project",
+      "reloadOn": ["show", "refresh", "event:processes", "every:5"]
+    },
+    "log": {
+      "get": "/processes/:id/log-text",
+      "params": { "id": "$state.logId" },
+      "when": "$state.logId",
+      "reloadOn": ["every:1", "event:processes"]
+    },
+    "tunnels": {
+      "get": "/projects/:id/tunnels-view",
+      "params": { "id": "$state.tunnelsFor" },
+      "when": "$state.tunnelsFor"
+    }
+  },
+  "sidebar": {
+    "type": "column",
+    "gap": "none",
+    "children": [
+      {
+        "type": "section-head",
+        "title": "sidebar.title",
+        "actions": {
+          "type": "row",
+          "gap": "small",
+          "children": [
+            { "type": "button", "icon": "folder", "variant": "ghost", "small": true, "tooltip": "core.projects.buttonTitle", "action": { "core": "projects" } }
+          ]
+        }
+      },
+      {
+        "type": "each",
+        "items": "$data.projects",
+        "as": "p",
+        "scroll": true,
+        "gap": "none",
+        "empty": {
+          "type": "column",
+          "children": [
+            { "type": "text", "text": "sidebar.none", "style": "muted", "wrap": true },
+            { "type": "button", "icon": "folder-git-2", "label": "sidebar.add", "variant": "ghost", "small": true, "action": { "core": "projects" } }
+          ]
+        },
+        "children": [
+          {
+            "type": "item",
+            "title": "$p.label",
+            "subtitle": "$p.path",
+            "icon": "circle-play",
+            "tone": "success",
+            "badge": "$p.running",
+            "visible": { "$gt": ["$p.running", 0] },
+            "active": { "$eq": ["$p.id", "$state.project"] },
+            "action": { "set": { "project": "$p.id" } }
+          },
+          {
+            "type": "item",
+            "title": "$p.label",
+            "subtitle": "$p.path",
+            "icon": "package",
+            "visible": { "$not": { "$gt": ["$p.running", 0] } },
+            "active": { "$eq": ["$p.id", "$state.project"] },
+            "action": { "set": { "project": "$p.id" } }
+          }
+        ]
+      }
+    ]
+  },
+  "root": {
+    "type": "column",
+    "children": [
+      { "type": "empty", "icon": "package", "text": "empty", "visible": { "$not": "$state.project" } },
+      {
+        "type": "column",
+        "stretch": true,
+        "visible": "$state.project",
+        "children": [
+          {
+            "type": "row",
+            "children": [
+              {
+                "type": "column",
+                "gap": "none",
+                "stretch": true,
+                "children": [
+                  { "type": "value", "value": "$data.view.label", "style": "heading" },
+                  { "type": "value", "value": "$data.view.path", "style": "muted" }
+                ]
+              },
+              { "type": "text", "text": { "key": "running", "params": { "count": "$data.view.running" } }, "style": "success", "visible": { "$gt": ["$data.view.running", 0] } },
+              {
+                "type": "button",
+                "icon": "cable",
+                "label": { "key": "tunnels.linked", "params": { "count": "$data.view.tunnels" } },
+                "variant": "ghost",
+                "small": true,
+                "tooltip": "tunnels.buttonTitle",
+                "visible": { "$gt": ["$data.view.tunnels", 0] },
+                "action": { "open": "tunnels", "set": { "tunnelsFor": "$state.project", "tunnelSearch": "" } }
+              },
+              {
+                "type": "button",
+                "icon": "cable",
+                "label": "tunnels.button",
+                "variant": "ghost",
+                "small": true,
+                "tooltip": "tunnels.buttonTitle",
+                "visible": { "$eq": ["$data.view.tunnels", 0] },
+                "action": { "open": "tunnels", "set": { "tunnelsFor": "$state.project", "tunnelSearch": "" } }
+              },
+              {
+                "type": "button",
+                "icon": "triangle",
+                "label": "angular.button",
+                "variant": "ghost",
+                "small": true,
+                "tooltip": "angular.title",
+                "visible": "$data.view.angular",
+                "action": { "section": "angular-cli" }
+              }
+            ]
+          },
+          {
+            "type": "tabs",
+            "bind": "tab",
+            "tabs": [
+              {
+                "id": "scripts",
+                "label": "tab.scripts",
+                "child": {
+                  "type": "each",
+                  "items": "$data.view.scripts",
+                  "as": "s",
+                  "scroll": true,
+                  "stretch": true,
+                  "gap": "none",
+                  "children": [
+                    {
+                      "type": "row",
+                      "height": 40,
+                      "children": [
+                        { "type": "dot", "tone": "success", "visible": "$s.proc.running", "tooltip": { "key": "script.running", "params": { "pid": "$s.proc.pid" } } },
+                        { "type": "dot", "tone": "danger", "visible": { "$and": ["$s.proc", { "$not": "$s.proc.running" }] }, "tooltip": { "key": "script.exited", "params": { "code": "$s.proc.exitCode" } } },
+                        { "type": "value", "value": "$s.name", "style": "strong", "width": 160 },
+                        { "type": "value", "value": "$s.cmd", "style": "mono", "stretch": true, "tooltip": "$s.cmd" },
+                        { "type": "value", "value": "$s.proc.uptime", "style": "muted", "visible": "$s.proc.running" },
+                        { "type": "value", "value": "$s.proc.portsText", "style": "accent", "visible": { "$and": ["$s.proc.running", "$s.proc.portsText"] }, "tooltip": "script.portInUse" },
+                        {
+                          "type": "button",
+                          "icon": "scroll-text",
+                          "variant": "ghost",
+                          "small": true,
+                          "tooltip": "script.logs",
+                          "visible": "$s.proc",
+                          "action": { "open": "logs", "set": { "logId": "$s.proc.id", "logName": "$s.proc.label" } }
+                        },
+                        {
+                          "type": "button",
+                          "icon": "rotate-ccw",
+                          "variant": "ghost",
+                          "small": true,
+                          "tooltip": "script.restart",
+                          "visible": "$s.proc.running",
+                          "action": { "call": { "method": "POST", "path": "/processes/:id/restart", "params": { "id": "$s.proc.id" } } }
+                        },
+                        {
+                          "type": "button",
+                          "icon": "square",
+                          "variant": "danger",
+                          "small": true,
+                          "tooltip": "script.stop",
+                          "visible": "$s.proc.running",
+                          "action": { "call": { "method": "DELETE", "path": "/processes/:id", "params": { "id": "$s.proc.id" } } }
+                        },
+                        {
+                          "type": "button",
+                          "icon": "play",
+                          "label": "script.rerun",
+                          "variant": "primary",
+                          "small": true,
+                          "visible": { "$and": ["$s.proc", { "$not": "$s.proc.running" }] },
+                          "action": { "call": { "method": "POST", "path": "/projects/:id/run", "params": { "id": "$state.project" }, "body": { "script": "$s.name" } } }
+                        },
+                        {
+                          "type": "button",
+                          "icon": "x",
+                          "variant": "ghost",
+                          "small": true,
+                          "tooltip": "script.dismiss",
+                          "visible": { "$and": ["$s.proc", { "$not": "$s.proc.running" }] },
+                          "action": { "call": { "method": "DELETE", "path": "/processes/:id/dismiss", "params": { "id": "$s.proc.id" } } }
+                        },
+                        {
+                          "type": "button",
+                          "icon": "play",
+                          "label": "script.run",
+                          "variant": "primary",
+                          "small": true,
+                          "visible": { "$not": "$s.proc" },
+                          "action": { "call": { "method": "POST", "path": "/projects/:id/run", "params": { "id": "$state.project" }, "body": { "script": "$s.name" } } }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "packages",
+                "label": "tab.packages",
+                "child": {
+                  "type": "column",
+                  "stretch": true,
+                  "children": [
+                    {
+                      "type": "row",
+                      "children": [
+                        {
+                          "type": "button",
+                          "icon": "download",
+                          "label": "packages.install",
+                          "variant": "primary",
+                          "small": true,
+                          "action": { "call": { "method": "POST", "path": "/projects/:id/run", "params": { "id": "$state.project" }, "body": { "script": "install" } } }
+                        },
+                        {
+                          "type": "button",
+                          "icon": "search-check",
+                          "label": "packages.checkUpdates",
+                          "variant": "ghost",
+                          "small": true,
+                          "action": { "do": [{ "set": { "outdatedFor": "" } }, { "set": { "outdatedFor": "$state.project" } }, { "reload": ["view"] }] }
+                        },
+                        { "type": "text", "text": { "key": "packages.available", "params": { "count": "$data.view.outdated.count" } }, "style": "warning", "visible": { "$gt": ["$data.view.outdated.count", 0] } },
+                        { "type": "text", "text": "packages.upToDate", "style": "success", "visible": { "$and": ["$data.view.outdated", { "$eq": ["$data.view.outdated.count", 0] }] } },
+                        { "type": "text", "text": { "key": "packages.error", "params": { "error": "$data.view.outdated.error" } }, "style": "danger", "visible": "$data.view.outdated.error" }
+                      ]
+                    },
+                    { "type": "text", "text": "packages.none", "style": "muted", "visible": { "$and": [{ "$empty": "$data.view.deps" }, { "$empty": "$data.view.devDeps" }] } },
+                    {
+                      "type": "column",
+                      "scroll": true,
+                      "stretch": true,
+                      "children": [
+                        { "type": "text", "text": { "key": "packages.section", "params": { "name": "dependencies", "count": "$data.view.deps.length" } }, "style": "strong", "visible": { "$not": { "$empty": "$data.view.deps" } } },
+                        {
+                          "type": "table",
+                          "rows": "$data.view.deps",
+                          "as": "d",
+                          "visible": { "$not": { "$empty": "$data.view.deps" } },
+                          "columns": [
+                            { "header": "packages.package", "cell": { "type": "value", "value": "$d.name", "style": "mono" } },
+                            { "header": "packages.configVersion", "cell": { "type": "value", "value": "$d.version", "style": "muted" } },
+                            { "header": "packages.installed", "cell": { "type": "value", "value": "$d.installed", "missing": "packages.notInstalled", "style": "success" } },
+                            { "header": "packages.latest", "cell": { "type": "value", "value": "$d.latest", "style": "warning" } },
+                            {
+                              "cell": {
+                                "type": "button",
+                                "icon": "arrow-up",
+                                "label": "packages.updateShort",
+                                "variant": "ghost",
+                                "small": true,
+                                "tooltip": "packages.update",
+                                "action": { "call": { "method": "POST", "path": "/projects/:id/update", "params": { "id": "$state.project" }, "body": { "package": "$d.name" } } }
+                              }
+                            }
+                          ]
+                        },
+                        { "type": "text", "text": { "key": "packages.section", "params": { "name": "devDependencies", "count": "$data.view.devDeps.length" } }, "style": "strong", "visible": { "$not": { "$empty": "$data.view.devDeps" } } },
+                        {
+                          "type": "table",
+                          "rows": "$data.view.devDeps",
+                          "as": "d",
+                          "visible": { "$not": { "$empty": "$data.view.devDeps" } },
+                          "columns": [
+                            { "header": "packages.package", "cell": { "type": "value", "value": "$d.name", "style": "mono" } },
+                            { "header": "packages.configVersion", "cell": { "type": "value", "value": "$d.version", "style": "muted" } },
+                            { "header": "packages.installed", "cell": { "type": "value", "value": "$d.installed", "missing": "packages.notInstalled", "style": "success" } },
+                            { "header": "packages.latest", "cell": { "type": "value", "value": "$d.latest", "style": "warning" } },
+                            {
+                              "cell": {
+                                "type": "button",
+                                "icon": "arrow-up",
+                                "label": "packages.updateShort",
+                                "variant": "ghost",
+                                "small": true,
+                                "tooltip": "packages.update",
+                                "action": { "call": { "method": "POST", "path": "/projects/:id/update", "params": { "id": "$state.project" }, "body": { "package": "$d.name" } } }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "dialogs": {
+    "logs": {
+      "title": "$state.logName",
+      "size": "large",
+      "body": {
+        "type": "column",
+        "height": 460,
+        "children": [
+          { "type": "log", "value": "$data.log.text", "empty": "logs.empty", "follow": true, "stretch": true },
+          { "type": "text", "text": { "key": "stream.ended", "params": { "code": "$data.log.exitCode" } }, "style": "muted", "visible": { "$and": ["$data.log", { "$not": "$data.log.running" }] } }
+        ]
+      },
+      "buttons": [
+        {
+          "label": "script.restart",
+          "variant": "ghost",
+          "visible": "$data.log.running",
+          "action": { "call": { "method": "POST", "path": "/processes/:id/restart", "params": { "id": "$state.logId" } } }
+        },
+        {
+          "label": "script.stop",
+          "variant": "danger",
+          "visible": "$data.log.running",
+          "action": { "call": { "method": "DELETE", "path": "/processes/:id", "params": { "id": "$state.logId" } } }
+        },
+        {
+          "label": "output.start",
+          "variant": "primary",
+          "visible": { "$and": ["$data.log", { "$not": "$data.log.running" }, { "$ne": ["$data.log.process.script", "install"] }, "$data.log.process"] },
+          "action": { "call": { "method": "POST", "path": "/projects/:id/run", "params": { "id": "$data.log.process.projectId" }, "body": { "script": "$data.log.process.script" } } }
+        },
+        { "label": "core.action.close", "variant": "ghost", "action": { "do": [{ "set": { "logId": "" } }, { "close": true }] } }
+      ]
+    },
+    "tunnels": {
+      "title": { "key": "tunnels.title", "params": { "project": "$data.view.label" } },
+      "body": {
+        "type": "column",
+        "children": [
+          { "type": "text", "text": "tunnels.intro", "style": "muted", "wrap": true },
+          { "type": "text", "text": "tunnels.none", "style": "muted", "wrap": true, "visible": { "$empty": "$data.tunnels.rows" } },
+          { "type": "input", "bind": "tunnelSearch", "placeholder": "tunnels.search", "visible": { "$not": { "$empty": "$data.tunnels.rows" } } },
+          {
+            "type": "each",
+            "items": "$data.tunnels.rows",
+            "as": "t",
+            "scroll": true,
+            "height": 320,
+            "gap": "none",
+            "search": { "query": "$state.tunnelSearch", "fields": ["label", "key", "meta", "group"] },
+            "empty": { "type": "text", "text": "tunnels.noMatch", "style": "muted" },
+            "children": [
+              {
+                "type": "row",
+                "height": 40,
+                "children": [
+                  { "type": "icon", "icon": { "$if": ["$t.linked", "square-check", "square"] }, "tone": "accent" },
+                  {
+                    "type": "column",
+                    "gap": "none",
+                    "stretch": true,
+                    "children": [
+                      { "type": "value", "value": "$t.label", "style": "strong" },
+                      { "type": "value", "value": "$t.meta", "style": "muted" }
+                    ]
+                  },
+                  { "type": "value", "value": "$t.group", "style": "muted" },
+                  {
+                    "type": "button",
+                    "label": "tunnels.unlink",
+                    "variant": "ghost",
+                    "small": true,
+                    "visible": "$t.linked",
+                    "action": { "call": { "method": "POST", "path": "/projects/:id/tunnels/toggle", "params": { "id": "$state.tunnelsFor" }, "body": { "key": "$t.key" } } }
+                  },
+                  {
+                    "type": "button",
+                    "label": "tunnels.link",
+                    "variant": "primary",
+                    "small": true,
+                    "visible": { "$not": "$t.linked" },
+                    "action": { "call": { "method": "POST", "path": "/projects/:id/tunnels/toggle", "params": { "id": "$state.tunnelsFor" }, "body": { "key": "$t.key" } } }
+                  }
+                ]
+              }
+            ]
+          },
+          { "type": "text", "text": { "key": "tunnels.selected", "params": { "count": "$data.tunnels.count" } }, "style": "muted" }
+        ]
+      },
+      "buttons": [{ "label": "core.action.close", "variant": "ghost", "action": { "do": [{ "set": { "tunnelsFor": "" } }, { "close": true }] } }]
+    }
+  }
+}

@@ -130,7 +130,7 @@ test('vista nativa: server con tunnel e righe, gruppi, risposte ui', async () =>
   assert.deepEqual((await srv.request('GET', '/api/ext/tunnels/state')).json.tunnels, []);
 });
 
-test('server in un gruppo e fuori; server disponibili; widget senza database', async () => {
+test('server in un gruppo e fuori; server disponibili; tunnel usati da un progetto', async () => {
   await srv.request('POST', '/api/ext/tunnels/servers', { body: server({ key: 'free', label: 'Free' }) });
   const av = (await srv.request('GET', '/api/ext/tunnels/groups/g/available')).json.available;
   assert.ok(av.some(o => o.value === 'free'));
@@ -144,6 +144,8 @@ test('server in un gruppo e fuori; server disponibili; widget senza database', a
   assert.ok(!g.servers.some(s => s.key === 'free'));
   await srv.request('DELETE', '/api/ext/tunnels/servers/free');
 
-  const w = (await srv.request('GET', '/api/ext/tunnels/widget/p1')).json;
-  assert.deepEqual(w.rows, []);
+  // il widget legge da db-client i tunnel usati dalle connessioni del progetto
+  const w = await srv.request('GET', '/api/ext/db-client/projects/p1/tunnels-used');
+  assert.equal(w.status, 200);
+  assert.deepEqual(w.json.rows, []);
 });

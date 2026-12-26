@@ -130,11 +130,6 @@
       },
       {
         "method": "GET",
-        "path": "/widget/:project",
-        "handler": "widgetView"
-      },
-      {
-        "method": "GET",
         "path": "/groups/:key/available",
         "handler": "groupAvailable"
       }

@@ -841,13 +841,14 @@ impl Inner {
                 .map(|p| pick(&p["title"], lang))
                 .unwrap_or_else(|| js::string(Some(id)))
         };
-        let now = kelbo_ext::now_ms() as i64;
+        let now = kelbo_ext::now_ms();
         let enrich = |s: &Value| -> Value {
             let mut m = params(s.clone());
             let tn = tunnels.iter().find(|t| t["serverKey"] == s["key"]).cloned();
             let tn = tn.map(|mut t| {
-                let since = ms_of_iso(t["startedAt"].as_str().unwrap_or("")).unwrap_or(now);
-                t["uptime"] = json!(uptime(now - since));
+                let since =
+                    kelbo_ext::ms_from_iso(t["startedAt"].as_str().unwrap_or("")).unwrap_or(now);
+                t["uptime"] = json!(kelbo_ext::uptime_text(now - since));
                 t
             });
             m.insert("tunnel".into(), tn.unwrap_or(Value::Null));
@@ -1178,7 +1179,6 @@ impl Extension for Tunnels {
             "groupAdd",
             "groupRemove",
             "logsView",
-            "widgetView",
             "groupAvailable",
         ]
     }
@@ -1207,6 +1207,10 @@ impl Extension for Tunnels {
             },
             Service {
                 name: "stopTunnel",
+                is_async: false,
+            },
+            Service {
+                name: "listServers",
                 is_async: false,
             },
         ]
@@ -1279,6 +1283,30 @@ impl Extension for Tunnels {
         let me = &self.0;
         match name {
             "getServer" => Ok(me.get_server(args.first()).unwrap_or(Value::Null)),
+            // per chi usa i tunnel (npm, db-client): i server con una riga di dettaglio, i loro gruppi
+            // e il tunnel attivo
+            "listServers" => {
+                let v = me.view("it");
+                let groups = v["groups"].as_array().cloned().unwrap_or_default();
+                let list: Vec<Value> = v["servers"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .map(|s| {
+                        let group: Vec<String> = groups
+                            .iter()
+                            .filter(|g| {
+                                g["servers"]
+                                    .as_array()
+                                    .is_some_and(|l| l.iter().any(|x| x["key"] == s["key"]))
+                            })
+                            .map(|g| js::string_or_empty(g.get("label")))
+                            .collect();
+                        json!({ "key": s["key"], "label": s["label"], "meta": s["meta"], "group": group.join(", "), "tunnel": s["tunnel"] })
+                    })
+                    .collect();
+                Ok(Value::Array(list))
+            }
             "ensureTunnel" => {
                 let timeout = match args.get(1) {
                     None => 10000.0,
@@ -1410,37 +1438,6 @@ fn field_view(f: &Value, lang: &str) -> Value {
     Value::Object(m)
 }
 
-/// Millisecondi di una data ISO (`2026-01-02T03:04:05.678Z`)
-fn ms_of_iso(s: &str) -> Option<i64> {
-    let n = |a: usize, b: usize| s.get(a..b)?.parse::<i64>().ok();
-    let (y, mo, d) = (n(0, 4)?, n(5, 7)?, n(8, 10)?);
-    let (h, mi, se) = (n(11, 13)?, n(14, 16)?, n(17, 19)?);
-    let ms = n(20, 23).unwrap_or(0);
-    // giorni dal 1970-01-01 (algoritmo di Howard Hinnant)
-    let y2 = if mo <= 2 { y - 1 } else { y };
-    let era = y2.div_euclid(400);
-    let yoe = y2 - era * 400;
-    let doy = (153 * (if mo > 2 { mo - 3 } else { mo + 9 }) + 2) / 5 + d - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    let days = era * 146097 + doe - 719468;
-    Some(((days * 24 + h) * 60 + mi) * 60_000 + se * 1000 + ms)
-}
-
-/// Da quanto è attivo un tunnel: `45s`, `12m 03s`, `2h 05m`, `3d 04h`
-fn uptime(ms: i64) -> String {
-    let s = (ms / 1000).max(0);
-    let (d, h, m, sec) = (s / 86400, s / 3600 % 24, s / 60 % 60, s % 60);
-    if d > 0 {
-        format!("{d}d {h:02}h")
-    } else if h > 0 {
-        format!("{h}h {m:02}m")
-    } else if m > 0 {
-        format!("{m}m {sec:02}s")
-    } else {
-        format!("{sec}s")
-    }
-}
-
 impl Tunnels {
     fn route_inner(&self, handler: &str, req: &Request) -> Result<Value> {
         let me = &self.0;
@@ -1526,56 +1523,6 @@ impl Tunnels {
                     .flatten()
                     .find(|g| g["key"] == req.param("key"));
                 Ok(json!({ "available": g.map(|g| g["available"].clone()).unwrap_or(json!([])) }))
-            }
-            // il widget di un progetto: i tunnel usati dalle sue connessioni database
-            "widgetView" => {
-                let project = json!(req.param("project"));
-                let lang = req.query("lang").unwrap_or("it");
-                let mut used: Vec<(Value, Vec<String>)> = vec![];
-                let mut any = false;
-                for code in ["db-client", "mongo-client"] {
-                    let Ok(list) =
-                        me.ctx
-                            .service_call(code, "projectTunnels", std::slice::from_ref(&project))
-                    else {
-                        continue;
-                    };
-                    any = true;
-                    for c in list.as_array().into_iter().flatten() {
-                        let label = js::string_or_empty(c.get("label"));
-                        match used.iter_mut().find(|(k, _)| *k == c["tunnel"]) {
-                            Some((_, l)) => l.push(label),
-                            None => used.push((c["tunnel"].clone(), vec![label])),
-                        }
-                    }
-                }
-                let view = me.view(lang);
-                let servers = view["servers"].as_array().cloned().unwrap_or_default();
-                let rows: Vec<Value> = used
-                    .into_iter()
-                    .map(|(k, by)| {
-                        let s = servers.iter().find(|s| s["key"] == k);
-                        let tn = s.map(|s| s["tunnel"].clone()).unwrap_or(Value::Null);
-                        let state = match (&tn, s) {
-                            (_, None) => "missing",
-                            (Value::Null, _) => "off",
-                            (t, _) if t["reconnecting"] == true => "wait",
-                            _ => "on",
-                        };
-                        json!({
-                            "key": k,
-                            "label": s.map(|s| s["label"].clone()).unwrap_or(k.clone()),
-                            "tunnel": tn,
-                            "state": state,
-                            "usedBy": by.join(", "),
-                        })
-                    })
-                    .collect();
-                let open = rows
-                    .iter()
-                    .filter(|r| r["state"] != "off" && r["state"] != "missing")
-                    .count();
-                Ok(json!({ "noDb": !any, "rows": rows, "open": open }))
             }
             // le ultime righe del log come testo (la finestra dei log)
             "logsView" => {

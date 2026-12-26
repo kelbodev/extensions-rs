@@ -529,6 +529,37 @@ pub fn iso_now() -> String {
     iso_from_ms(now_ms())
 }
 
+/// Millisecondi di una data ISO (`2026-01-02T03:04:05.678Z`)
+pub fn ms_from_iso(s: &str) -> Option<i64> {
+    let n = |a: usize, b: usize| s.get(a..b)?.parse::<i64>().ok();
+    let (y, mo, d) = (n(0, 4)?, n(5, 7)?, n(8, 10)?);
+    let (h, mi, se) = (n(11, 13)?, n(14, 16)?, n(17, 19)?);
+    let ms = n(20, 23).unwrap_or(0);
+    // giorni dal 1970-01-01 (algoritmo di Howard Hinnant)
+    let y2 = if mo <= 2 { y - 1 } else { y };
+    let era = y2.div_euclid(400);
+    let yoe = y2 - era * 400;
+    let doy = (153 * (if mo > 2 { mo - 3 } else { mo + 9 }) + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    let days = era * 146097 + doe - 719468;
+    Some(((days * 24 + h) * 60 + mi) * 60_000 + se * 1000 + ms)
+}
+
+/// Da quanto è attivo un tunnel: `45s`, `12m 03s`, `2h 05m`, `3d 04h`
+pub fn uptime_text(ms: i64) -> String {
+    let s = (ms / 1000).max(0);
+    let (d, h, m, sec) = (s / 86400, s / 3600 % 24, s / 60 % 60, s % 60);
+    if d > 0 {
+        format!("{d}d {h:02}h")
+    } else if h > 0 {
+        format!("{h}h {m:02}m")
+    } else if m > 0 {
+        format!("{m}m {sec:02}s")
+    } else {
+        format!("{sec}s")
+    }
+}
+
 /// `new Date(ms).toISOString()`
 pub fn iso_from_ms(ms: i64) -> String {
     let (secs, millis) = (ms.div_euclid(1000), ms.rem_euclid(1000));

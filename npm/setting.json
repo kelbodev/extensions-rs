@@ -114,15 +114,41 @@
         "path": "/processes/:id/stream",
         "handler": "processStream",
         "stream": true
+      },
+      {
+        "method": "GET",
+        "path": "/native/projects",
+        "handler": "projectsView"
+      },
+      {
+        "method": "GET",
+        "path": "/projects/:id/view",
+        "handler": "view"
+      },
+      {
+        "method": "GET",
+        "path": "/processes/:id/log-text",
+        "handler": "logText"
+      },
+      {
+        "method": "GET",
+        "path": "/projects/:id/tunnels-view",
+        "handler": "tunnelsView"
+      },
+      {
+        "method": "POST",
+        "path": "/projects/:id/tunnels/toggle",
+        "handler": "toggleTunnel"
+      },
+      {
+        "method": "GET",
+        "path": "/projects/:id/widget",
+        "handler": "widgetView"
       }
     ]
   },
   "frontend": {
-    "html": "view.html",
-    "sidebar": "sidebar.html",
-    "js": "view.js",
-    "css": "style.css",
-    "preload": true
+    "ui": "ui.json"
   },
   "mcp": {
     "tools": [
@@ -224,7 +250,7 @@
         "en": "Running processes with their ports and the project's most used scripts"
       },
       "size": "m",
-      "js": "widget.js"
+      "ui": "widget.json"
     }
   ],
   "projects": {

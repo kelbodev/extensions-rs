@@ -86,3 +86,29 @@ test('host di add-on: punto script-actions (pulsanti sulla riga di uno script)',
   const [major, minor] = npm.version.split('.').map(Number);
   assert.ok(major === 1 && minor >= 1, npm.version);
 });
+
+test('vista nativa: progetti, script con il processo, dipendenze, log e risposte ui', async () => {
+  const list = (await srv.request('GET', '/api/ext/npm/native/projects')).json;
+  assert.ok(list.some(p => p.id === 'app'));
+  const r = await start('serve');
+  assert.equal(r.json.ui.open, 'logs');
+  assert.equal(r.json.ui.set.logName, 'npm run serve');
+  await sleep(300);
+  const v = (await srv.request('GET', '/api/ext/npm/projects/app/view')).json;
+  assert.deepEqual(v.scripts.map(s => s.name), ['install', 'hello', 'serve']);
+  const serve = v.scripts.find(s => s.name === 'serve');
+  assert.equal(serve.proc.running, true);
+  assert.equal(serve.proc.label, 'npm run serve');
+  assert.equal(v.deps[0].name, 'left-pad');
+  assert.equal(v.outdated, null);
+  const log = (await srv.request('GET', `/api/ext/npm/processes/${r.json.id}/log-text`)).json;
+  assert.equal(log.running, true);
+  assert.equal(log.process.script, 'serve');
+  const stop = await srv.request('DELETE', `/api/ext/npm/processes/${r.json.id}`);
+  assert.equal(stop.json.ui.toast.text.key, 'toast.stopped');
+  const w = (await srv.request('GET', '/api/ext/npm/projects/app/widget')).json;
+  assert.ok(w.ranked.some(s => s.name === 'serve' && s.count >= 1));
+  // senza server dei tunnel configurati: nessuna riga, nessun tunnel collegato
+  const tn = (await srv.request('GET', '/api/ext/npm/projects/app/tunnels-view')).json;
+  assert.deepEqual([tn.rows, tn.count], [[], 0]);
+});

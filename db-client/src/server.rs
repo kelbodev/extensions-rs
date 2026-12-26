@@ -3474,6 +3474,7 @@ impl Extension for DbClient {
         &[
             "info",
             "listConnections",
+            "projectTunnels",
             "createConnection",
             "updateConnection",
             "deleteConnection",
@@ -3577,16 +3578,10 @@ impl Extension for DbClient {
     }
 
     fn services(&self) -> &'static [Service] {
-        &[
-            Service {
-                name: "decryptPassword",
-                is_async: false,
-            },
-            Service {
-                name: "projectTunnels",
-                is_async: false,
-            },
-        ]
+        &[Service {
+            name: "decryptPassword",
+            is_async: false,
+        }]
     }
 
     fn service(&self, name: &str, args: &[Value]) -> Result<Value> {
@@ -3595,19 +3590,6 @@ impl Extension for DbClient {
                 self.0
                     .decrypt_password(args.first().unwrap_or(&Value::Null))?
             )),
-            // le connessioni di un progetto che passano da un tunnel: [{ tunnel, label }]
-            "projectTunnels" => {
-                let project = args.first().cloned().unwrap_or(Value::Null);
-                Ok(Value::Array(
-                    self.0
-                        .connections()
-                        .iter()
-                        .filter(|c| c.get("projectId") == Some(&project) && !project.is_null())
-                        .filter(|c| c["tunnel"].as_str().is_some_and(|t| !t.is_empty()))
-                        .map(|c| json!({ "tunnel": c["tunnel"], "label": c["label"] }))
-                        .collect(),
-                ))
-            }
             other => Err(Error::internal(format!("servizio sconosciuto: {other}"))),
         }
     }
@@ -3630,6 +3612,49 @@ impl Extension for DbClient {
             "paramValues" => me.param_values(b),
             "saveParamValues" => me.save_param_values(b),
             "listConnections" => Ok(me.list_connections()),
+            // per il widget dei tunnel: i tunnel usati dalle connessioni di un progetto, con il
+            // loro stato (on, off, wait: in riconnessione, missing: server che non c'è più)
+            "projectTunnels" => {
+                let project = json!(req.param("id"));
+                let servers = me
+                    .ctx
+                    .service_call("tunnels", "listServers", &[])
+                    .ok()
+                    .and_then(|v| v.as_array().cloned())
+                    .unwrap_or_default();
+                let mut used: Vec<(Value, Vec<String>)> = vec![];
+                for c in me.connections() {
+                    if c.get("projectId") != Some(&project) {
+                        continue;
+                    }
+                    let Some(t) = c["tunnel"].as_str().filter(|t| !t.is_empty()) else {
+                        continue;
+                    };
+                    let label = js::string_or_empty(c.get("label"));
+                    match used.iter_mut().find(|(k, _)| *k == t) {
+                        Some((_, l)) => l.push(label),
+                        None => used.push((json!(t), vec![label])),
+                    }
+                }
+                let rows: Vec<Value> = used
+                    .into_iter()
+                    .map(|(k, by)| {
+                        let s = servers.iter().find(|s| s["key"] == k);
+                        let tn = s.map(|s| s["tunnel"].clone()).unwrap_or(Value::Null);
+                        let state = match (&tn, s) {
+                            (_, None) => "missing",
+                            (Value::Null, _) => "off",
+                            (t, _) if t["reconnecting"] == true => "wait",
+                            _ => "on",
+                        };
+                        json!({
+                            "key": k, "label": s.map_or(k.clone(), |s| s["label"].clone()),
+                            "tunnel": tn, "state": state, "usedBy": by.join(", "),
+                        })
+                    })
+                    .collect();
+                Ok(json!({ "rows": rows }))
+            }
             "createFolder" => me.create_folder(b),
             "updateFolder" => me.update_folder(id, b),
             "deleteFolder" => me.delete_folder(id),

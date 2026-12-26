@@ -226,6 +226,11 @@
         "method": "DELETE",
         "path": "/connections/:id/migrations",
         "handler": "unlinkMigrations"
+      },
+      {
+        "method": "GET",
+        "path": "/projects/:id/tunnels-used",
+        "handler": "projectTunnels"
       }
     ]
   },
