@@ -1,6 +1,6 @@
 [package]
 name = "kelbo-angular-cli"
-version = "2.0.0"
+version = "3.0.0"
 description = "Angular CLI for Kelbo 3: schematics of the Angular workspaces, ng add and ng update"
 edition.workspace = true
 license.workspace = true

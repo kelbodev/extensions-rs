@@ -4,6 +4,8 @@ All notable changes to the `angular-cli` extension. The format follows [Keep a C
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-26
+
 ### Changed
 - **Native interface of Kelbo 3.** The section and the widget are described in `ui.json` and `widget.json` (rendered by the native shell) instead of the web page: workspaces in the sidebar, versions and apps, the featured generators, the recent ones (opened again with their options), the collections with a filter; the generator dialog builds its form from the schema (`fields`: project, name, folder, then the options, boolean options as checkboxes with the defaults of `angular.json`), shows the `--dry-run` preview beside it, and runs the generation in an output window read every second. `ng add` asks for the package and reads its options; `ng update` shows its table in a card. Uncommitted Git changes are asked about before `ng add`/`ng update`. New routes `/native/*` (`src/native.rs`); `view.html`, `view.js`, `sidebar.html`, `style.css` and `widget.js` are removed. Requires `kelbo3 >=3.0.0-alpha.8`.
 - Reduced compared with the web page: no folder browser (the folder is written as text, with the project's default as placeholder) and no "Open Git" button in the uncommitted-changes question.
