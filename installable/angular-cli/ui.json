@@ -587,6 +587,9 @@
             }
            },
            {
+            "type": "spacer"
+           },
+           {
             "type": "button",
             "icon": "wand-sparkles",
             "variant": "primary",
@@ -702,7 +705,7 @@
            },
            {
             "cell": {
-             "type": "column",
+             "type": "row",
              "gap": "none",
              "children": [
               {
@@ -1055,7 +1058,8 @@
        }
       ]
      }
-    ]
+    ],
+    "height": 460
    },
    "buttons": [
     {
