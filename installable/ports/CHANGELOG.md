@@ -4,6 +4,8 @@ All notable changes to the `ports` extension. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-26
+
 ### Changed
 - The widget is native too (`widget.json`): `widget.js` is gone.
 - The section is native (`ui.json`, drawn by Kelbo 3's native shell): the web page (`view.html`, `view.js`, `style.css`) is gone.

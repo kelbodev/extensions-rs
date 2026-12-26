@@ -380,7 +380,7 @@
         "en": "Listening TCP ports with the process using them, linked to npm scripts, PM2 and tunnels; stop the process that holds a port"
       },
       "icon": "plug",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "kelbo": ">=3",
       "kelbo3": ">=3.0.0-alpha.8",
       "kinds": [

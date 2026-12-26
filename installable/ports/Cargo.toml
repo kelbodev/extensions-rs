@@ -1,6 +1,6 @@
 [package]
 name = "kelbo-ports"
-version = "2.0.0"
+version = "3.0.0"
 description = "Ports for Kelbo 3: listening TCP ports with their process, linked to npm, PM2 and tunnels"
 edition.workspace = true
 license.workspace = true
