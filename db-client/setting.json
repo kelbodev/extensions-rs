@@ -231,14 +231,51 @@
         "method": "GET",
         "path": "/projects/:id/tunnels-used",
         "handler": "projectTunnels"
+      },
+      {
+        "method": "GET",
+        "path": "/native/conns",
+        "handler": "nativeConns"
+      },
+      {
+        "method": "GET",
+        "path": "/native/view",
+        "handler": "nativeView"
+      },
+      {
+        "method": "GET",
+        "path": "/native/dbs",
+        "handler": "nativeDbs"
+      },
+      {
+        "method": "GET",
+        "path": "/native/data",
+        "handler": "nativeData"
+      },
+      {
+        "method": "GET",
+        "path": "/native/result",
+        "handler": "nativeResult"
+      },
+      {
+        "method": "GET",
+        "path": "/native/options",
+        "handler": "nativeOptions"
+      },
+      {
+        "method": "GET",
+        "path": "/native/widget",
+        "handler": "nativeWidget"
+      },
+      {
+        "method": "POST",
+        "path": "/native/:op",
+        "handler": "nativeOp"
       }
     ]
   },
   "frontend": {
-    "html": "view.html",
-    "sidebar": "sidebar.html",
-    "js": "view.js",
-    "css": "style.css"
+    "ui": "ui.json"
   },
   "mcp": {
     "tools": [
@@ -365,30 +402,7 @@
         "en": "Connections linked to the project: status, migrations of the linked repository, open in the Database section"
       },
       "size": "m",
-      "js": "widget.js"
-    }
-  ],
-  "addonPoints": [
-    {
-      "id": "database-menu",
-      "description": {
-        "it": "Voci nel menu di un database dell'albero (tasto destro)",
-        "en": "Items in the menu of a database in the tree (right click)"
-      }
-    },
-    {
-      "id": "table-menu",
-      "description": {
-        "it": "Voci nel menu di una tabella o vista dell'albero",
-        "en": "Items in the menu of a table or view in the tree"
-      }
-    },
-    {
-      "id": "workspace-tab",
-      "description": {
-        "it": "Tab proprie accanto alle tab delle query",
-        "en": "Own tabs next to the query tabs"
-      }
+      "ui": "widget.json"
     }
   ]
 }

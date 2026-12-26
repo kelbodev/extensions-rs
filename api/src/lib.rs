@@ -399,6 +399,7 @@ pub trait Extension: Send + Sync {
         Err(Error::internal(format!("gestore sconosciuto: {handler}")))
     }
     /// L'oggetto di un provider dichiarato nel manifest (`provides[].handler`)
+    /// sempre lo stesso finché l'estensione è caricata: chi lo usa può riconoscerlo dal puntatore
     fn provider_object(&self, _handler: &str) -> Option<Arc<dyn std::any::Any + Send + Sync>> {
         None
     }

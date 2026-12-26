@@ -609,5 +609,39 @@
   "fk.loading": "Caricamento…",
   "errors.fk_not_found": "La colonna {column} non è una chiave esterna su una sola colonna",
   "errors.fk_display_invalid": "Campi mostrati non validi (al massimo {max})",
-  "errors.connection_fk_display": "connessione \"{id}\": campi mostrati delle chiavi esterne non validi"
+  "errors.connection_fk_display": "connessione \"{id}\": campi mostrati delle chiavi esterne non validi",
+  "native.num": "#",
+  "native.range": "{from}–{to} di {total}",
+  "native.rowsSummary": {
+    "one": "{count} riga · {ms} ms",
+    "other": "{count} righe · {ms} ms"
+  },
+  "native.affected": {
+    "one": "{count} riga modificata",
+    "other": "{count} righe modificate"
+  },
+  "native.truncated": "risultato limitato",
+  "native.noResult": "Scrivi una query ed eseguila",
+  "native.sqlPlaceholder": "SELECT * FROM tabella LIMIT 100",
+  "native.prev": "Pagina precedente",
+  "native.next": "Pagina successiva",
+  "native.reload": "Ricarica",
+  "native.tabQuery": "Query",
+  "native.tabData": "Dati · {table}",
+  "native.tabDataNone": "Dati",
+  "native.tabStructure": "Struttura",
+  "native.pickTable": "Scegli una tabella nell'albero",
+  "native.pickConn": "Scegli una connessione nella sidebar o creane una",
+  "native.editConn": "Connessione",
+  "native.portPlaceholder": "3306",
+  "native.tunnel": "Tunnel SSH",
+  "native.confirmDelete": "La connessione {name} viene eliminata (la password salvata con lei).",
+  "native.confirmDeleteFolder": "La cartella {name} viene eliminata; le sue connessioni vanno nella radice.",
+  "native.saved": "Connessione salvata",
+  "native.testOk": "Connessione riuscita in {ms} ms {version}",
+  "native.confirmTitle": "Eseguire {verb}?",
+  "native.confirmText": "L'istruzione modifica i dati del database {db}.",
+  "native.run": "Esegui",
+  "structure.pk": "PK",
+  "errors.native_op": "Operazione sconosciuta: {op}"
 }

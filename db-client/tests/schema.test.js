@@ -1,6 +1,5 @@
-// Database come host di add-on (db-client 1.1): punti dichiarati, add-on accettato con la versione
-// giusta e rifiutato con una che non c'è, schema di un database per gli add-on (route schema) con
-// un motore finto: tabelle dall'introspect, viste con le colonne, chiavi esterne
+// Schema di un database (route schema) con un motore finto: tabelle dall'introspect, viste con
+// le colonne, chiavi esterne
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('path');
@@ -34,33 +33,17 @@ module.exports = () => ({
 });`;
 
 before(async () => {
-  const root = tmpDir('kelbo-dbaddons-');
+  const root = tmpDir('kelbo-dbschema-');
   writeExtension(root, 'fakedb', {
     'setting.json': manifest('fakedb', { position: undefined, backend: { module: 'server.js', routes: [] }, provides: [{ capability: 'db-engine', id: 'fake', title: 'Fake', handler: 'fake' }] }),
     'server.js': FAKE_ENGINE,
   });
-  const addon = (code, version) => writeExtension(root, code, {
-    'setting.json': manifest(code, { position: undefined, addon: { host: 'db-client', version, js: 'addon.js', points: ['database-menu', 'table-menu', 'workspace-tab'] } }),
-    'addon.js': 'export default { activate() {} };',
-  });
-  addon('erd', '>=1.1');
-  addon('future', '>=2');
-  srv = await startServer({ projects: [] }, { install: [path.join(root, 'fakedb'), path.join(root, 'erd'), path.join(root, 'future')] });
+  srv = await startServer({ projects: [] }, { install: [path.join(root, 'fakedb')] });
   await srv.request('POST', '/api/core/vault/init', { body: { password: 'master-password-db' } });
   const r = await api('POST', '/connections', { id: 'f', label: 'F', type: 'fake', host: 'h', port: 1, user: 'u', database: 'shop' });
   assert.equal(r.status, 200, r.text);
 });
 after(() => srv?.stop());
-
-test('db-client accoglie add-on: punti, versione, add-on compatibile e no', async () => {
-  const list = (await srv.request('GET', '/api/core/extensions')).json;
-  const host = list.find(e => e.code === 'db-client');
-  assert.match(host.version, /^1\.([1-9]|\d{2,})\./, 'db-client >= 1.1');
-  assert.deepEqual(host.addonPoints.map(p => p.id), ['database-menu', 'table-menu', 'workspace-tab']);
-  assert.equal(list.find(e => e.code === 'erd').state, 'ok');
-  const future = list.find(e => e.code === 'future');
-  assert.deepEqual([future.state, future.errorInfo.code], ['disabled', 'core.ext_addon_host_version']);
-});
 
 test('schema di un database: tabelle con colonne, chiavi e relazioni, viste con le colonne', async () => {
   const r = await api('GET', '/connections/f/databases/shop/schema');

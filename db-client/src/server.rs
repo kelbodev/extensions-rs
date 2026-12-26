@@ -291,7 +291,7 @@ impl Target {
 }
 
 pub struct Inner {
-    ctx: Arc<dyn Ctx>,
+    pub(crate) ctx: Arc<dyn Ctx>,
     /// motori JavaScript già visti (estensione, id): la stessa identità per i pool
     js_engines: Mutex<HashMap<(String, String), Arc<dyn Engine>>>,
     pools: Mutex<HashMap<String, PoolEntry>>,
@@ -3475,6 +3475,14 @@ impl Extension for DbClient {
             "info",
             "listConnections",
             "projectTunnels",
+            "nativeConns",
+            "nativeView",
+            "nativeData",
+            "nativeResult",
+            "nativeOptions",
+            "nativeDbs",
+            "nativeWidget",
+            "nativeOp",
             "createConnection",
             "updateConnection",
             "deleteConnection",
@@ -3604,6 +3612,9 @@ impl Extension for DbClient {
     }
 
     fn route(&self, handler: &str, req: &Request) -> Result<Value> {
+        if let Some(r) = self.native_route(handler, req) {
+            return r;
+        }
         let me = &self.0;
         let b = &req.body;
         let id = param(req, "id");

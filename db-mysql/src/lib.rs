@@ -12,11 +12,18 @@ use kelbo_ext_db_client::engine::Engine;
 use std::sync::Arc;
 
 /// db-mysql: nessuna rotta, solo il motore `mysql` della capacità `db-engine`
-struct DbMysql;
+/// Il motore resta lo stesso oggetto finché l'estensione è caricata: db-client riconosce
+/// i propri pool da qui (un oggetto nuovo a ogni richiesta chiudeva i pool di quelle parallele)
+struct DbMysql {
+    engine: Arc<dyn std::any::Any + Send + Sync>,
+}
 
 /// `module.exports = function createDbMysql(ctx)`
 pub fn create(_ctx: Arc<dyn Ctx>) -> Box<dyn Extension> {
-    Box::new(DbMysql)
+    let engine: Arc<dyn Engine> = Arc::new(engine::MysqlEngine);
+    Box::new(DbMysql {
+        engine: Arc::new(engine),
+    })
 }
 
 impl Extension for DbMysql {
@@ -36,9 +43,6 @@ impl Extension for DbMysql {
 
     // per db-client: `downcast_ref::<Arc<dyn Engine>>()`
     fn provider_object(&self, handler: &str) -> Option<Arc<dyn std::any::Any + Send + Sync>> {
-        (handler == "mysql").then(|| {
-            let engine: Arc<dyn Engine> = Arc::new(engine::MysqlEngine);
-            Arc::new(engine) as Arc<dyn std::any::Any + Send + Sync>
-        })
+        (handler == "mysql").then(|| self.engine.clone())
     }
 }

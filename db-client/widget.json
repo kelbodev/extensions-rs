@@ -1,0 +1,109 @@
+{
+ "version": 1,
+ "state": {
+  "project": ""
+ },
+ "data": {
+  "w": {
+   "get": "/native/widget",
+   "query": {
+    "project": "$state.project"
+   },
+   "when": "$state.project",
+   "reloadOn": [
+    "show",
+    "refresh",
+    "state"
+   ]
+  }
+ },
+ "root": {
+  "type": "column",
+  "gap": "small",
+  "children": [
+   {
+    "type": "text",
+    "text": "widget.none",
+    "style": "muted",
+    "wrap": true,
+    "visible": "$data.w.none"
+   },
+   {
+    "type": "each",
+    "items": "$data.w.rows",
+    "as": "c",
+    "gap": "small",
+    "children": [
+     {
+      "type": "row",
+      "gap": "small",
+      "children": [
+       {
+        "type": "icon",
+        "icon": "database",
+        "tone": "accent"
+       },
+       {
+        "type": "column",
+        "gap": "none",
+        "children": [
+         {
+          "type": "text",
+          "text": "$c.label",
+          "style": "strong"
+         },
+         {
+          "type": "text",
+          "text": "$c.sub",
+          "style": "muted"
+         }
+        ],
+        "stretch": true
+       },
+       {
+        "type": "badge",
+        "text": "conn.readOnly",
+        "tone": "warning",
+        "visible": "$c.readOnly"
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "small": true,
+        "icon": "plug-zap",
+        "tooltip": "widget.retest",
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/native/:op",
+          "params": {
+           "op": "testConn"
+          },
+          "body": {
+           "conn": "$c.id"
+          }
+         }
+        }
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "small": true,
+        "icon": "arrow-up-right",
+        "tooltip": "widget.openTitle",
+        "action": {
+         "section": "db-client",
+         "set": {
+          "conn": "$c.id",
+          "db": "",
+          "table": ""
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}
