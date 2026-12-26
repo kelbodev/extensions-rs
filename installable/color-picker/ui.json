@@ -68,22 +68,38 @@
       "height": 120
      },
      {
-      "type": "input",
-      "bind": "input",
-      "placeholder": "picker.inputPlaceholder",
-      "mono": true,
-      "enter": {
-       "call": {
-        "method": "POST",
-        "path": "/native/:op",
-        "params": {
-         "op": "parse"
+      "type": "row",
+      "gap": "small",
+      "children": [
+       {
+        "type": "input",
+        "bind": "input",
+        "placeholder": "picker.inputPlaceholder",
+        "mono": true,
+        "enter": {
+         "call": {
+          "method": "POST",
+          "path": "/native/:op",
+          "params": {
+           "op": "parse"
+          },
+          "body": {
+           "input": "$state.input"
+          }
+         }
         },
-        "body": {
-         "input": "$state.input"
+        "stretch": true
+       },
+       {
+        "type": "button",
+        "icon": "pipette",
+        "variant": "ghost",
+        "tooltip": "picker.eyedropper",
+        "action": {
+         "eyedropper": "pick"
         }
        }
-      }
+      ]
      },
      {
       "type": "row",
@@ -321,7 +337,7 @@
          },
          {
           "type": "button",
-          "icon": "pipette",
+          "icon": "check",
           "label": "pick.use",
           "small": true,
           "action": {

@@ -75,5 +75,6 @@
   "palettes.saved": "Palette salvata",
   "pick.title": "Colore selezionato: il colore principale non cambia",
   "pick.use": "Usa come principale",
-  "pick.close": "Chiudi"
+  "pick.close": "Chiudi",
+  "picker.eyedropper": "Contagocce: prendi un colore da qualsiasi punto dello schermo"
 }
