@@ -610,38 +610,7 @@
   "errors.fk_not_found": "Column {column} is not a single-column foreign key",
   "errors.fk_display_invalid": "Invalid fields shown (at most {max})",
   "errors.connection_fk_display": "connection \"{id}\": invalid foreign key display fields",
-  "native.num": "#",
-  "native.range": "{from}–{to} of {total}",
-  "native.rowsSummary": {
-    "one": "{count} row · {ms} ms",
-    "other": "{count} rows · {ms} ms"
-  },
-  "native.affected": {
-    "one": "{count} row changed",
-    "other": "{count} rows changed"
-  },
-  "native.truncated": "result limited",
-  "native.noResult": "Write a query and run it",
-  "native.sqlPlaceholder": "SELECT * FROM table LIMIT 100",
-  "native.prev": "Previous page",
-  "native.next": "Next page",
-  "native.reload": "Reload",
-  "native.tabQuery": "Query",
-  "native.tabData": "Data · {table}",
-  "native.tabDataNone": "Data",
-  "native.tabStructure": "Structure",
-  "native.pickTable": "Pick a table in the tree",
-  "native.pickConn": "Pick a connection in the sidebar or create one",
-  "native.editConn": "Connection",
-  "native.portPlaceholder": "3306",
-  "native.tunnel": "SSH tunnel",
-  "native.confirmDelete": "The connection {name} is deleted (with its saved password).",
-  "native.confirmDeleteFolder": "The folder {name} is deleted; its connections go to the root.",
-  "native.saved": "Connection saved",
-  "native.testOk": "Connected in {ms} ms {version}",
-  "native.confirmTitle": "Run {verb}?",
-  "native.confirmText": "The statement changes the data of the database {db}.",
-  "native.run": "Run",
-  "structure.pk": "PK",
-  "errors.native_op": "Unknown operation: {op}"
+  "errors.native_op": "Unknown operation: {op}",
+  "tree.actions": "Actions",
+  "tree.refresh": "Reload the schema"
 }

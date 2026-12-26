@@ -13,7 +13,8 @@
    "reloadOn": [
     "show",
     "refresh",
-    "state"
+    "state",
+    "event:core-vault-changed"
    ]
   }
  },
@@ -22,11 +23,47 @@
   "gap": "small",
   "children": [
    {
+    "type": "column",
+    "gap": "small",
+    "children": [
+     {
+      "type": "text",
+      "text": "widget.locked",
+      "style": "muted",
+      "wrap": true
+     },
+     {
+      "type": "row",
+      "gap": "small",
+      "children": [
+       {
+        "type": "button",
+        "variant": "primary",
+        "small": true,
+        "label": "widget.unlock",
+        "icon": "lock-open",
+        "action": {
+         "core": "vault"
+        }
+       }
+      ]
+     }
+    ],
+    "visible": "$data.w.locked"
+   },
+   {
     "type": "text",
     "text": "widget.none",
     "style": "muted",
     "wrap": true,
-    "visible": "$data.w.none"
+    "visible": {
+     "$and": [
+      "$data.w.none",
+      {
+       "$not": "$data.w.locked"
+      }
+     ]
+    }
    },
    {
     "type": "each",
@@ -35,18 +72,34 @@
     "gap": "small",
     "children": [
      {
-      "type": "row",
-      "gap": "small",
+      "type": "column",
+      "gap": "none",
       "children": [
        {
-        "type": "icon",
-        "icon": "database",
-        "tone": "accent"
-       },
-       {
-        "type": "column",
-        "gap": "none",
+        "type": "row",
+        "gap": "small",
         "children": [
+         {
+          "type": "dot",
+          "tone": {
+           "$if": [
+            "$c.ok",
+            "success",
+            {
+             "$if": [
+              "$c.failed",
+              "danger",
+              "muted"
+             ]
+            }
+           ]
+          }
+         },
+         {
+          "type": "icon",
+          "icon": "lock",
+          "visible": "$c.readOnly"
+         },
          {
           "type": "text",
           "text": "$c.label",
@@ -55,50 +108,131 @@
          {
           "type": "text",
           "text": "$c.sub",
-          "style": "muted"
-         }
-        ],
-        "stretch": true
-       },
-       {
-        "type": "badge",
-        "text": "conn.readOnly",
-        "tone": "warning",
-        "visible": "$c.readOnly"
-       },
-       {
-        "type": "button",
-        "variant": "ghost",
-        "small": true,
-        "icon": "plug-zap",
-        "tooltip": "widget.retest",
-        "action": {
-         "call": {
-          "method": "POST",
-          "path": "/native/:op",
-          "params": {
-           "op": "testConn"
-          },
-          "body": {
-           "conn": "$c.id"
+          "style": "muted",
+          "stretch": true
+         },
+         {
+          "type": "button",
+          "variant": "ghost",
+          "small": true,
+          "icon": "refresh-cw",
+          "tooltip": "widget.retest",
+          "action": {
+           "call": {
+            "method": "POST",
+            "path": "/native/:op",
+            "params": {
+             "op": "test"
+            },
+            "body": {
+             "conn": "$c.id"
+            }
+           }
+          }
+         },
+         {
+          "type": "button",
+          "variant": "ghost",
+          "small": true,
+          "label": "widget.open",
+          "tooltip": "widget.openTitle",
+          "action": {
+           "section": "db-client",
+           "set": {
+            "conn": "$c.id",
+            "db": ""
+           }
           }
          }
-        }
+        ]
        },
        {
-        "type": "button",
-        "variant": "ghost",
-        "small": true,
-        "icon": "arrow-up-right",
-        "tooltip": "widget.openTitle",
-        "action": {
-         "section": "db-client",
-         "set": {
-          "conn": "$c.id",
-          "db": "",
-          "table": ""
+        "type": "text",
+        "text": "$c.text",
+        "style": "muted",
+        "visible": "$c.ok"
+       },
+       {
+        "type": "text",
+        "text": {
+         "error": "$c.err"
+        },
+        "style": "danger",
+        "wrap": true,
+        "visible": "$c.failed"
+       },
+       {
+        "type": "text",
+        "text": "widget.tunnelNotTested",
+        "style": "muted",
+        "visible": "$c.notTested"
+       },
+       {
+        "type": "row",
+        "gap": "small",
+        "children": [
+         {
+          "type": "icon",
+          "icon": "folder"
+         },
+         {
+          "type": "text",
+          "text": "$c.place",
+          "style": "muted"
+         },
+         {
+          "type": "text",
+          "text": "widget.migrationsMissing",
+          "style": "muted",
+          "visible": "$c.missing"
+         },
+         {
+          "type": "text",
+          "text": {
+           "key": "widget.migrations",
+           "params": {
+            "count": "$c.count",
+            "last": "$c.last"
+           }
+          },
+          "style": "muted",
+          "visible": {
+           "$and": [
+            "$c.hasFiles",
+            {
+             "$not": "$c.missing"
+            }
+           ]
+          }
+         },
+         {
+          "type": "text",
+          "text": "widget.noMigrations",
+          "style": "muted",
+          "visible": {
+           "$and": [
+            {
+             "$not": "$c.hasFiles"
+            },
+            {
+             "$not": "$c.missing"
+            }
+           ]
+          }
+         },
+         {
+          "type": "text",
+          "text": {
+           "key": "widget.duplicates",
+           "params": {
+            "list": "$c.dups"
+           }
+          },
+          "style": "danger",
+          "visible": "$c.hasDups"
          }
-        }
+        ],
+        "visible": "$c.linked"
        }
       ]
      }
