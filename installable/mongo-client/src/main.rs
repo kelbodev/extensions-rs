@@ -7,6 +7,7 @@
 
 mod ejson;
 mod mongosh;
+mod native;
 mod runner;
 
 use ejson::{EjsonError, canonical, doc_json, from_canonical, shell, to_json};
@@ -1614,6 +1615,9 @@ impl Inner {
     }
 
     fn route(&self, handler: &str, req: &Request) -> Result<Value> {
+        if let Some(r) = self.native_route(handler, req) {
+            return r;
+        }
         self.require_vault()?;
         let p = |k: &str| req.params.get(k).cloned().unwrap_or_default();
         let pv = |k: &str| req.params.get(k).map(|s| json!(s));
@@ -2226,6 +2230,15 @@ impl Extension for MongoClient {
             "exportDocuments",
             "shell",
             "operation",
+            "nativeConns",
+            "nativeView",
+            "nativeDocs",
+            "nativeStructure",
+            "nativeIndexes",
+            "nativeResult",
+            "nativeOptions",
+            "nativeWidget",
+            "nativeOp",
         ]
     }
 

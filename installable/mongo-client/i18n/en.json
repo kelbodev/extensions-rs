@@ -59,7 +59,7 @@
   "query.find": "Find",
   "query.reset": "Reset",
   "docs.loading": "Loading…",
-  "docs.range": "{from}–{to}",
+  "docs.range": "{range} of {total}",
   "docs.rangeOf": {
     "one": "{from}–{to} of {count} document",
     "other": "{from}–{to} of {count} documents"
@@ -83,8 +83,8 @@
   "docs.delete": "Delete the document",
   "edit.titleInsert": "Insert into {collection}",
   "edit.titleEdit": "Edit a document of {collection}",
-  "edit.hintInsert": "Extended JSON: one document, or an array of documents to insert several. Special types like {\"$oid\": \"…\"} or {\"$date\": \"2026-01-01T00:00:00Z\"}. Ctrl+Enter to continue.",
-  "edit.hintEdit": "Extended JSON: the whole document is replaced; _id cannot be changed. Ctrl+Enter to continue.",
+  "edit.hintInsert": "Extended JSON: one document, or an array of documents to insert several. Special types like {\"$oid\": \"…\"} or {\"$date\": \"2026-01-01T00:00:00Z\"}.",
+  "edit.hintEdit": "Extended JSON: the whole document is replaced; _id cannot be changed.",
   "edit.continue": "Continue…",
   "confirm.title": "Confirm the operation",
   "confirm.insertOne": "Insert a document into {database}.{collection} ({connection})?",
@@ -165,7 +165,7 @@
   "history.error": "error",
   "history.none": "No statement run in this session",
   "history.clear": "Clear",
-  "result.hint": "Write a statement (e.g. db.users.find({ active: true })) and press Ctrl/Cmd+Enter, or open a collection from the sidebar",
+  "result.hint": "Write a statement (e.g. db.users.find({ active: true })) and press Run, or open a collection from the list of databases",
   "result.running": "Running…",
   "result.documents": {
     "one": "{count} document",
@@ -365,5 +365,30 @@
   "widget.retest": "Test again",
   "widget.open": "Open",
   "widget.tunnelNotTested": "Not tested: testing it (↻) opens the tunnel",
-  "links.connection": "Connection \"{name}\""
+  "links.connection": "Connection \"{name}\"",
+  "tree.databases": "Databases",
+  "shell.limit": "At most",
+  "shell.empty": "The statement's result shows here",
+  "shell.title": "Shell",
+  "tab.shell": "Shell",
+  "tab.indexes": "Indexes",
+  "docs.toggleView": "Table or JSON",
+  "docs.document": "Document",
+  "structure.none": "No fields in the sample",
+  "conn.labelPlaceholder": "e.g. Local Mongo",
+  "conn.uriPlaceholder": "mongodb://host:27017/?replicaSet=rs0",
+  "conn.project": "Project",
+  "coll.validatorPlaceholder": "optional: { \"$jsonSchema\": { … } }",
+  "confirm.text": "Run the operation below?",
+  "confirm.count": {
+    "one": "It concerns {count} document.",
+    "other": "It concerns {count} documents."
+  },
+  "widget.ok": "connected",
+  "errors.code_required": "Write a statement to run",
+  "errors.driver": "MongoDB: {message}",
+  "docs.num": "#",
+  "docs.id": "_id",
+  "conn.portPlaceholder": "27017",
+  "conn.authPlaceholder": "admin"
 }

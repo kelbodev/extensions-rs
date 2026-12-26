@@ -59,7 +59,7 @@
   "query.find": "Cerca",
   "query.reset": "Azzera",
   "docs.loading": "Caricamento…",
-  "docs.range": "{from}–{to}",
+  "docs.range": "{range} di {total}",
   "docs.rangeOf": {
     "one": "{from}–{to} di {count} documento",
     "other": "{from}–{to} di {count} documenti"
@@ -83,8 +83,8 @@
   "docs.delete": "Elimina il documento",
   "edit.titleInsert": "Inserisci in {collection}",
   "edit.titleEdit": "Modifica il documento di {collection}",
-  "edit.hintInsert": "Extended JSON: un documento, oppure un array di documenti per inserirne più di uno. Tipi speciali come {\"$oid\": \"…\"} o {\"$date\": \"2026-01-01T00:00:00Z\"}. Ctrl+Invio per continuare.",
-  "edit.hintEdit": "Extended JSON: il documento viene sostituito per intero; _id non si può cambiare. Ctrl+Invio per continuare.",
+  "edit.hintInsert": "Extended JSON: un documento, oppure un array di documenti per inserirne più di uno. Tipi speciali come {\"$oid\": \"…\"} o {\"$date\": \"2026-01-01T00:00:00Z\"}.",
+  "edit.hintEdit": "Extended JSON: il documento viene sostituito per intero; _id non si può cambiare.",
   "edit.continue": "Continua…",
   "confirm.title": "Conferma l'operazione",
   "confirm.insertOne": "Inserire un documento in {database}.{collection} ({connection})?",
@@ -165,7 +165,7 @@
   "history.error": "errore",
   "history.none": "Nessuna istruzione eseguita in questa sessione",
   "history.clear": "Svuota",
-  "result.hint": "Scrivi un'istruzione (es. db.users.find({ attivo: true })) e premi Ctrl/Cmd+Invio, oppure apri una collezione dalla sidebar",
+  "result.hint": "Scrivi un'istruzione (es. db.users.find({ attivo: true })) e premi Esegui, oppure apri una collezione dall'elenco dei database",
   "result.running": "Esecuzione…",
   "result.documents": {
     "one": "{count} documento",
@@ -365,5 +365,30 @@
   "widget.retest": "Prova di nuovo",
   "widget.open": "Apri",
   "widget.tunnelNotTested": "Non provata: la prova (↻) apre il tunnel",
-  "links.connection": "Connessione \"{name}\""
+  "links.connection": "Connessione \"{name}\"",
+  "tree.databases": "Database",
+  "shell.limit": "Massimo",
+  "shell.empty": "Il risultato dell'istruzione compare qui",
+  "shell.title": "Shell",
+  "tab.shell": "Shell",
+  "tab.indexes": "Indici",
+  "docs.toggleView": "Tabella o JSON",
+  "docs.document": "Documento",
+  "structure.none": "Nessun campo nel campione",
+  "conn.labelPlaceholder": "es. Mongo locale",
+  "conn.uriPlaceholder": "mongodb://host:27017/?replicaSet=rs0",
+  "conn.project": "Progetto",
+  "coll.validatorPlaceholder": "facoltativo: { \"$jsonSchema\": { … } }",
+  "confirm.text": "Eseguire l'operazione qui sotto?",
+  "confirm.count": {
+    "one": "Riguarda {count} documento.",
+    "other": "Riguarda {count} documenti."
+  },
+  "widget.ok": "connessa",
+  "errors.code_required": "Scrivi un'istruzione da eseguire",
+  "errors.driver": "MongoDB: {message}",
+  "docs.num": "#",
+  "docs.id": "_id",
+  "conn.portPlaceholder": "27017",
+  "conn.authPlaceholder": "admin"
 }

@@ -1,0 +1,138 @@
+{
+ "version": 1,
+ "state": {
+  "project": ""
+ },
+ "data": {
+  "w": {
+   "get": "/native/widget",
+   "query": {
+    "project": "$state.project"
+   },
+   "when": "$state.project",
+   "reloadOn": [
+    "show",
+    "refresh",
+    "state",
+    "event:core-vault-changed"
+   ]
+  }
+ },
+ "root": {
+  "type": "column",
+  "gap": "small",
+  "children": [
+   {
+    "type": "row",
+    "gap": "small",
+    "children": [
+     {
+      "type": "text",
+      "text": "sidebar.locked",
+      "style": "muted",
+      "wrap": true,
+      "stretch": true
+     },
+     {
+      "type": "button",
+      "variant": "ghost",
+      "small": true,
+      "icon": "lock-open",
+      "tooltip": "sidebar.unlock",
+      "action": {
+       "core": "vault"
+      }
+     }
+    ],
+    "visible": "$data.w.locked"
+   },
+   {
+    "type": "text",
+    "text": "widget.none",
+    "style": "muted",
+    "wrap": true,
+    "visible": {
+     "$and": [
+      "$data.w.none",
+      {
+       "$not": "$data.w.locked"
+      }
+     ]
+    }
+   },
+   {
+    "type": "each",
+    "items": "$data.w.rows",
+    "as": "c",
+    "gap": "small",
+    "children": [
+     {
+      "type": "row",
+      "gap": "small",
+      "children": [
+       {
+        "type": "icon",
+        "icon": "leaf",
+        "tone": "success"
+       },
+       {
+        "type": "text",
+        "text": "$c.label",
+        "style": "strong",
+        "stretch": true
+       },
+       {
+        "type": "badge",
+        "text": {
+         "error": "$c.detail"
+        },
+        "tone": "danger",
+        "visible": "$c.failed"
+       },
+       {
+        "type": "badge",
+        "text": "widget.ok",
+        "tone": "success",
+        "visible": "$c.ok"
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "small": true,
+        "icon": "plug",
+        "tooltip": "conn.test",
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/native/:op",
+          "params": {
+           "op": "testConn"
+          },
+          "body": {
+           "conn": "$c.id"
+          }
+         }
+        }
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "small": true,
+        "icon": "arrow-up-right",
+        "tooltip": "widget.open",
+        "action": {
+         "section": "mongo-client",
+         "set": {
+          "conn": "$c.id",
+          "db": "",
+          "coll": ""
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

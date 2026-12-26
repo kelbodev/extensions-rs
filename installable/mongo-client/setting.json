@@ -6,7 +6,7 @@
   "code": "mongo-client",
   "version": "2.0.0",
   "kelbo": ">=3",
-  "kelbo3": ">=3.0.0-alpha.5",
+  "kelbo3": ">=3.0.0-alpha.7",
   "devdock": ">=3",
   "description": {
     "it": "Client MongoDB: connessioni con password nel vault, editor mongosh, documenti in JSON o tabella, modifiche sempre confermate, collezioni e indici, export JSON/CSV/script",
@@ -138,6 +138,51 @@
         "method": "POST",
         "path": "/connections/:id/operation",
         "handler": "operation"
+      },
+      {
+        "method": "GET",
+        "path": "/native/conns",
+        "handler": "nativeConns"
+      },
+      {
+        "method": "GET",
+        "path": "/native/view",
+        "handler": "nativeView"
+      },
+      {
+        "method": "GET",
+        "path": "/native/docs",
+        "handler": "nativeDocs"
+      },
+      {
+        "method": "GET",
+        "path": "/native/structure",
+        "handler": "nativeStructure"
+      },
+      {
+        "method": "GET",
+        "path": "/native/indexes",
+        "handler": "nativeIndexes"
+      },
+      {
+        "method": "GET",
+        "path": "/native/result",
+        "handler": "nativeResult"
+      },
+      {
+        "method": "GET",
+        "path": "/native/options",
+        "handler": "nativeOptions"
+      },
+      {
+        "method": "GET",
+        "path": "/native/widget",
+        "handler": "nativeWidget"
+      },
+      {
+        "method": "POST",
+        "path": "/native/:op",
+        "handler": "nativeOp"
       }
     ]
   },
@@ -300,10 +345,7 @@
     ]
   },
   "frontend": {
-    "html": "view.html",
-    "sidebar": "sidebar.html",
-    "js": "view.js",
-    "css": "style.css"
+    "ui": "ui.json"
   },
   "widgets": [
     {
@@ -317,7 +359,7 @@
         "en": "MongoDB connections linked to the project, with test and opening in the section"
       },
       "size": "s",
-      "js": "widget.js"
+      "ui": "widget.json"
     }
   ]
 }

@@ -1,0 +1,2049 @@
+{
+ "version": 1,
+ "state": {
+  "conn": "",
+  "db": "",
+  "coll": "",
+  "tab": "shell",
+  "code": "",
+  "resultLimit": "100",
+  "filter": "",
+  "sort": "",
+  "projection": "",
+  "skip": 0,
+  "pageSize": "25",
+  "docView": "table",
+  "docText": "",
+  "docId": null,
+  "docNew": false,
+  "cId": "",
+  "cEdit": false,
+  "cLabel": "",
+  "cMode": "fields",
+  "cUri": "",
+  "cHost": "",
+  "cPort": "",
+  "cUser": "",
+  "cPassword": "",
+  "cHasPassword": false,
+  "cAuth": "",
+  "cDb": "",
+  "cTls": false,
+  "cTlsInsecure": false,
+  "cTunnel": "",
+  "cReadOnly": false,
+  "cFolder": "",
+  "cProject": "",
+  "fId": "",
+  "fLabel": "",
+  "ncDb": "",
+  "ncName": "",
+  "ncValidator": "",
+  "ixKeys": "",
+  "ixName": "",
+  "ixUnique": false,
+  "ixSparse": false,
+  "history": []
+ },
+ "data": {
+  "conns": {
+   "get": "/native/conns",
+   "reloadOn": [
+    "show",
+    "refresh",
+    "event:core-vault-changed"
+   ]
+  },
+  "options": {
+   "get": "/native/options",
+   "reloadOn": [
+    "show",
+    "event:core-projects-changed"
+   ]
+  },
+  "view": {
+   "get": "/native/view",
+   "query": {
+    "conn": "$state.conn",
+    "db": "$state.db",
+    "coll": "$state.coll"
+   },
+   "reloadOn": [
+    "show",
+    "refresh",
+    "event:core-vault-changed"
+   ]
+  },
+  "result": {
+   "get": "/native/result",
+   "query": {
+    "conn": "$state.conn"
+   },
+   "when": "$state.conn"
+  },
+  "docs": {
+   "get": "/native/docs",
+   "query": {
+    "conn": "$state.conn",
+    "db": "$state.db",
+    "coll": "$state.coll",
+    "filter": "$state.filter",
+    "sort": "$state.sort",
+    "projection": "$state.projection",
+    "skip": "$state.skip",
+    "limit": "$state.pageSize"
+   },
+   "when": {
+    "$and": [
+     "$state.coll",
+     {
+      "$eq": [
+       "$state.tab",
+       "docs"
+      ]
+     }
+    ]
+   },
+   "reloadOn": [
+    "refresh"
+   ]
+  },
+  "structure": {
+   "get": "/native/structure",
+   "query": {
+    "conn": "$state.conn",
+    "db": "$state.db",
+    "coll": "$state.coll"
+   },
+   "when": {
+    "$and": [
+     "$state.coll",
+     {
+      "$eq": [
+       "$state.tab",
+       "structure"
+      ]
+     }
+    ]
+   },
+   "reloadOn": [
+    "refresh"
+   ]
+  },
+  "indexes": {
+   "get": "/native/indexes",
+   "query": {
+    "conn": "$state.conn",
+    "db": "$state.db",
+    "coll": "$state.coll"
+   },
+   "when": {
+    "$and": [
+     "$state.coll",
+     {
+      "$eq": [
+       "$state.tab",
+       "indexes"
+      ]
+     }
+    ]
+   },
+   "reloadOn": [
+    "refresh"
+   ]
+  }
+ },
+ "sidebar": {
+  "type": "column",
+  "gap": "none",
+  "children": [
+   {
+    "type": "section-head",
+    "title": "sidebar.title",
+    "actions": {
+     "type": "row",
+     "gap": "small",
+     "children": [
+      {
+       "type": "button",
+       "variant": "ghost",
+       "small": true,
+       "icon": "folder-plus",
+       "tooltip": "folders.new",
+       "action": {
+        "open": "folder",
+        "set": {
+         "fId": "",
+         "fLabel": ""
+        }
+       },
+       "visible": {
+        "$not": "$data.conns.locked"
+       }
+      },
+      {
+       "type": "button",
+       "variant": "ghost",
+       "small": true,
+       "icon": "plus",
+       "tooltip": "sidebar.add",
+       "action": {
+        "call": {
+         "method": "POST",
+         "path": "/native/:op",
+         "params": {
+          "op": "newConn"
+         },
+         "body": {}
+        }
+       },
+       "visible": {
+        "$not": "$data.conns.locked"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "type": "column",
+    "gap": "small",
+    "children": [
+     {
+      "type": "text",
+      "text": "sidebar.locked",
+      "style": "muted",
+      "wrap": true
+     },
+     {
+      "type": "button",
+      "variant": "primary",
+      "small": true,
+      "label": "sidebar.unlock",
+      "icon": "lock-open",
+      "action": {
+       "core": "vault"
+      }
+     }
+    ],
+    "padding": "medium",
+    "visible": "$data.conns.locked"
+   },
+   {
+    "type": "column",
+    "gap": "small",
+    "children": [
+     {
+      "type": "text",
+      "text": "sidebar.none",
+      "style": "muted",
+      "wrap": true
+     },
+     {
+      "type": "button",
+      "variant": "primary",
+      "small": true,
+      "label": "sidebar.add",
+      "icon": "plus",
+      "action": {
+       "call": {
+        "method": "POST",
+        "path": "/native/:op",
+        "params": {
+         "op": "newConn"
+        },
+        "body": {}
+       }
+      }
+     }
+    ],
+    "padding": "medium",
+    "visible": {
+     "$and": [
+      "$data.conns.none",
+      {
+       "$not": "$data.conns.locked"
+      }
+     ]
+    }
+   },
+   {
+    "type": "each",
+    "items": "$data.conns.groups",
+    "as": "g",
+    "gap": "none",
+    "scroll": true,
+    "children": [
+     {
+      "type": "row",
+      "gap": "small",
+      "children": [
+       {
+        "type": "text",
+        "text": "$g.label",
+        "style": "small",
+        "stretch": true
+       },
+       {
+        "type": "button",
+        "variant": "plain",
+        "small": true,
+        "icon": "pencil",
+        "tooltip": "folders.rename",
+        "action": {
+         "open": "folder",
+         "set": {
+          "fId": "$g.id",
+          "fLabel": "$g.label"
+         }
+        }
+       }
+      ],
+      "padding": "medium",
+      "visible": "$g.folder"
+     },
+     {
+      "type": "each",
+      "items": "$g.conns",
+      "as": "c",
+      "gap": "none",
+      "children": [
+       {
+        "type": "item",
+        "title": "$c.label",
+        "subtitle": "$c.sub",
+        "icon": {
+         "$if": [
+          "$c.readOnly",
+          "lock",
+          "leaf"
+         ]
+        },
+        "active": {
+         "$eq": [
+          "$c.id",
+          "$state.conn"
+         ]
+        },
+        "action": {
+         "set": {
+          "conn": "$c.id",
+          "db": "",
+          "coll": ""
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "root": {
+  "type": "column",
+  "gap": "medium",
+  "children": [
+   {
+    "type": "empty",
+    "icon": "leaf",
+    "text": {
+     "$if": [
+      "$data.conns.locked",
+      "sidebar.locked",
+      "main.empty"
+     ]
+    },
+    "visible": "$data.view.none"
+   },
+   {
+    "type": "column",
+    "gap": "medium",
+    "children": [
+     {
+      "type": "row",
+      "gap": "small",
+      "children": [
+       {
+        "type": "icon",
+        "icon": "leaf",
+        "tone": "success"
+       },
+       {
+        "type": "text",
+        "text": "$data.view.label",
+        "style": "heading"
+       },
+       {
+        "type": "badge",
+        "text": "main.readOnly",
+        "tone": "warning",
+        "visible": "$data.view.readOnly"
+       },
+       {
+        "type": "badge",
+        "text": {
+         "key": "tree.viaTunnel",
+         "params": {
+          "tunnel": "$data.view.tunnel"
+         }
+        },
+        "tone": "accent",
+        "visible": {
+         "$and": [
+          "$data.view.tunnel",
+          {
+           "$not": "$data.view.tunnelMissing"
+          }
+         ]
+        }
+       },
+       {
+        "type": "badge",
+        "text": {
+         "key": "tree.tunnelMissing",
+         "params": {
+          "tunnel": "$data.view.tunnel"
+         }
+        },
+        "tone": "danger",
+        "visible": "$data.view.tunnelMissing"
+       },
+       {
+        "type": "spacer"
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "small": true,
+        "label": "conn.test",
+        "icon": "plug",
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/native/:op",
+          "params": {
+           "op": "testConn"
+          },
+          "body": {
+           "conn": "$state.conn"
+          }
+         }
+        }
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "small": true,
+        "icon": "pencil",
+        "tooltip": "conn.edit",
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/native/:op",
+          "params": {
+           "op": "editConn"
+          },
+          "body": {
+           "conn": "$state.conn"
+          }
+         }
+        }
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "small": true,
+        "icon": "trash-2",
+        "tooltip": "menu.delete",
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/native/:op",
+          "params": {
+           "op": "deleteConn"
+          },
+          "body": {
+           "conn": "$state.conn"
+          }
+         },
+         "confirm": {
+          "title": "menu.delete",
+          "text": {
+           "key": "form.confirmDelete",
+           "params": {
+            "name": "$data.view.label"
+           }
+          },
+          "ok": "core.action.delete",
+          "variant": "danger"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "type": "split",
+      "id": "mongo-tree",
+      "sizes": [
+       0.24,
+       0.76
+      ],
+      "stretch": true,
+      "children": [
+       {
+        "type": "column",
+        "gap": "small",
+        "children": [
+         {
+          "type": "row",
+          "gap": "small",
+          "children": [
+           {
+            "type": "text",
+            "text": "tree.databases",
+            "style": "strong",
+            "stretch": true
+           },
+           {
+            "type": "button",
+            "variant": "ghost",
+            "small": true,
+            "icon": "plus",
+            "tooltip": "menu.newCollection",
+            "action": {
+             "open": "newColl",
+             "set": {
+              "ncName": "",
+              "ncValidator": "",
+              "ncDb": "$state.db"
+             }
+            },
+            "visible": {
+             "$not": "$data.view.readOnly"
+            }
+           },
+           {
+            "type": "button",
+            "variant": "ghost",
+            "small": true,
+            "icon": "refresh-cw",
+            "tooltip": "core.action.refresh",
+            "action": {
+             "reload": [
+              "view"
+             ]
+            }
+           }
+          ]
+         },
+         {
+          "type": "text",
+          "text": {
+           "error": "$data.view.error"
+          },
+          "style": "danger",
+          "wrap": true,
+          "visible": "$data.view.error"
+         },
+         {
+          "type": "each",
+          "items": "$data.view.databases",
+          "as": "d",
+          "gap": "none",
+          "scroll": true,
+          "stretch": true,
+          "children": [
+           {
+            "type": "item",
+            "title": "$d.name",
+            "subtitle": "$d.size",
+            "icon": {
+             "$if": [
+              "$d.open",
+              "folder-open",
+              "database"
+             ]
+            },
+            "active": {
+             "$and": [
+              "$d.open",
+              {
+               "$not": "$state.coll"
+              }
+             ]
+            },
+            "action": {
+             "set": {
+              "db": {
+               "$if": [
+                "$d.open",
+                "",
+                "$d.name"
+               ]
+              },
+              "coll": ""
+             }
+            }
+           },
+           {
+            "type": "row",
+            "gap": "none",
+            "children": [
+             {
+              "type": "spacer",
+              "width": 18
+             },
+             {
+              "type": "each",
+              "items": "$d.collections",
+              "as": "k",
+              "gap": "none",
+              "stretch": true,
+              "children": [
+               {
+                "type": "item",
+                "title": "$k.name",
+                "subtitle": "$k.count",
+                "icon": {
+                 "$if": [
+                  "$k.view",
+                  "eye",
+                  "table-2"
+                 ]
+                },
+                "active": "$k.active",
+                "action": {
+                 "set": {
+                  "coll": "$k.name",
+                  "tab": {
+                   "$if": [
+                    {
+                     "$eq": [
+                      "$state.tab",
+                      "shell"
+                     ]
+                    },
+                    "docs",
+                    "$state.tab"
+                   ]
+                  },
+                  "skip": 0
+                 }
+                }
+               }
+              ]
+             }
+            ],
+            "visible": "$d.open"
+           },
+           {
+            "type": "text",
+            "text": "tree.none",
+            "style": "muted",
+            "visible": "$d.empty"
+           }
+          ]
+         }
+        ],
+        "stretch": true
+       },
+       {
+        "type": "column",
+        "gap": "small",
+        "children": [
+         {
+          "type": "row",
+          "gap": "small",
+          "children": [
+           {
+            "type": "text",
+            "text": {
+             "$if": [
+              "$state.coll",
+              "$state.coll",
+              {
+               "$if": [
+                "$state.db",
+                "$state.db",
+                "shell.title"
+               ]
+              }
+             ]
+            },
+            "style": "heading"
+           },
+           {
+            "type": "badge",
+            "text": "$state.db",
+            "visible": "$state.coll"
+           },
+           {
+            "type": "spacer"
+           },
+           {
+            "type": "button",
+            "variant": "ghost",
+            "small": true,
+            "icon": "trash-2",
+            "tooltip": "menu.drop",
+            "action": {
+             "call": {
+              "method": "POST",
+              "path": "/native/:op",
+              "params": {
+               "op": "dropCollection"
+              },
+              "body": {
+               "conn": "$state.conn",
+               "db": "$state.db",
+               "coll": "$state.coll"
+              }
+             }
+            },
+            "visible": {
+             "$and": [
+              "$state.coll",
+              {
+               "$not": "$data.view.readOnly"
+              }
+             ]
+            }
+           }
+          ]
+         },
+         {
+          "type": "tabs",
+          "bind": "tab",
+          "stretch": true,
+          "tabs": [
+           {
+            "id": "shell",
+            "label": "tab.shell",
+            "child": {
+             "type": "column",
+             "gap": "small",
+             "children": [
+              {
+               "type": "input",
+               "bind": "code",
+               "multiline": true,
+               "rows": 7,
+               "mono": true,
+               "placeholder": "result.hint"
+              },
+              {
+               "type": "row",
+               "gap": "small",
+               "children": [
+                {
+                 "type": "badge",
+                 "text": {
+                  "$if": [
+                   "$state.db",
+                   "$state.db",
+                   "toolbar.noDatabase"
+                  ]
+                 },
+                 "tone": "accent"
+                },
+                {
+                 "type": "text",
+                 "text": "shell.limit",
+                 "style": "muted"
+                },
+                {
+                 "type": "select",
+                 "bind": "resultLimit",
+                 "options": "$data.view.resultLimits",
+                 "width": 90
+                },
+                {
+                 "type": "spacer"
+                },
+                {
+                 "type": "button",
+                 "variant": "ghost",
+                 "small": true,
+                 "icon": "history",
+                 "tooltip": "toolbar.history",
+                 "action": {
+                  "call": {
+                   "method": "POST",
+                   "path": "/native/:op",
+                   "params": {
+                    "op": "history"
+                   },
+                   "body": {
+                    "conn": "$state.conn"
+                   }
+                  }
+                 }
+                },
+                {
+                 "type": "button",
+                 "variant": "primary",
+                 "small": true,
+                 "label": "toolbar.run",
+                 "icon": "play",
+                 "action": {
+                  "call": {
+                   "method": "POST",
+                   "path": "/native/:op",
+                   "params": {
+                    "op": "shell"
+                   },
+                   "body": {
+                    "conn": "$state.conn",
+                    "db": "$state.db",
+                    "code": "$state.code",
+                    "limit": "$state.resultLimit"
+                   }
+                  }
+                 }
+                }
+               ]
+              },
+              {
+               "type": "text",
+               "text": {
+                "error": "$data.result.error"
+               },
+               "style": "danger",
+               "wrap": true,
+               "visible": "$data.result.failed"
+              },
+              {
+               "type": "row",
+               "gap": "small",
+               "children": [
+                {
+                 "type": "text",
+                 "text": {
+                  "key": "result.documents",
+                  "params": {
+                   "count": "$data.result.count"
+                  }
+                 },
+                 "style": "muted",
+                 "visible": "$data.result.docs"
+                },
+                {
+                 "type": "text",
+                 "text": {
+                  "key": "result.truncated",
+                  "params": {
+                   "count": "$data.result.count"
+                  }
+                 },
+                 "style": "warning",
+                 "visible": "$data.result.truncated"
+                },
+                {
+                 "type": "text",
+                 "text": {
+                  "key": "docs.ms",
+                  "params": {
+                   "ms": "$data.result.ms"
+                  }
+                 },
+                 "style": "muted",
+                 "visible": {
+                  "$not": "$data.result.failed"
+                 }
+                }
+               ],
+               "visible": {
+                "$not": "$data.result.none"
+               }
+              },
+              {
+               "type": "log",
+               "value": "$data.result.text",
+               "empty": "shell.empty",
+               "stretch": true
+              }
+             ],
+             "stretch": true
+            }
+           },
+           {
+            "id": "docs",
+            "label": "main.documents",
+            "child": {
+             "type": "column",
+             "gap": "small",
+             "children": [
+              {
+               "type": "row",
+               "gap": "small",
+               "children": [
+                {
+                 "type": "input",
+                 "bind": "filter",
+                 "placeholder": "query.filter",
+                 "mono": true,
+                 "stretch": true,
+                 "enter": {
+                  "do": [
+                   {
+                    "set": {
+                     "skip": 0
+                    }
+                   },
+                   {
+                    "reload": [
+                     "docs"
+                    ]
+                   }
+                  ]
+                 }
+                },
+                {
+                 "type": "input",
+                 "bind": "sort",
+                 "placeholder": "query.sort",
+                 "mono": true,
+                 "width": 180
+                },
+                {
+                 "type": "input",
+                 "bind": "projection",
+                 "placeholder": "query.projection",
+                 "mono": true,
+                 "width": 180
+                },
+                {
+                 "type": "button",
+                 "variant": "ghost",
+                 "small": true,
+                 "icon": "x",
+                 "tooltip": "query.reset",
+                 "action": {
+                  "set": {
+                   "filter": "",
+                   "sort": "",
+                   "projection": "",
+                   "skip": 0
+                  }
+                 }
+                }
+               ]
+              },
+              {
+               "type": "text",
+               "text": {
+                "error": "$data.docs.error"
+               },
+               "style": "danger",
+               "wrap": true,
+               "visible": "$data.docs.error"
+              },
+              {
+               "type": "row",
+               "gap": "small",
+               "children": [
+                {
+                 "type": "text",
+                 "text": {
+                  "key": "docs.range",
+                  "params": {
+                   "range": "$data.docs.range",
+                   "total": "$data.docs.total"
+                  }
+                 },
+                 "style": "muted",
+                 "visible": {
+                  "$not": "$data.docs.empty"
+                 }
+                },
+                {
+                 "type": "text",
+                 "text": {
+                  "key": "docs.ms",
+                  "params": {
+                   "ms": "$data.docs.ms"
+                  }
+                 },
+                 "style": "muted",
+                 "visible": {
+                  "$not": "$data.docs.empty"
+                 }
+                },
+                {
+                 "type": "spacer"
+                },
+                {
+                 "type": "select",
+                 "bind": "pageSize",
+                 "options": "$data.view.pageSizes",
+                 "width": 80
+                },
+                {
+                 "type": "button",
+                 "variant": "ghost",
+                 "small": true,
+                 "icon": "chevron-left",
+                 "tooltip": "docs.prev",
+                 "action": {
+                  "set": {
+                   "skip": "$data.docs.prev"
+                  }
+                 },
+                 "disabled": {
+                  "$not": "$data.docs.hasPrev"
+                 }
+                },
+                {
+                 "type": "button",
+                 "variant": "ghost",
+                 "small": true,
+                 "icon": "chevron-right",
+                 "tooltip": "docs.next",
+                 "action": {
+                  "set": {
+                   "skip": "$data.docs.next"
+                  }
+                 },
+                 "disabled": {
+                  "$not": "$data.docs.hasMore"
+                 }
+                },
+                {
+                 "type": "button",
+                 "variant": "ghost",
+                 "small": true,
+                 "icon": "braces",
+                 "tooltip": "docs.viewJson",
+                 "action": {
+                  "set": {
+                   "docView": "json"
+                  }
+                 },
+                 "visible": {
+                  "$ne": [
+                   "$state.docView",
+                   "json"
+                  ]
+                 }
+                },
+                {
+                 "type": "button",
+                 "variant": "ghost",
+                 "small": true,
+                 "icon": "table-2",
+                 "tooltip": "docs.viewTable",
+                 "action": {
+                  "set": {
+                   "docView": "table"
+                  }
+                 },
+                 "visible": {
+                  "$eq": [
+                   "$state.docView",
+                   "json"
+                  ]
+                 }
+                },
+                {
+                 "type": "button",
+                 "variant": "ghost",
+                 "small": true,
+                 "label": "main.insert",
+                 "icon": "plus",
+                 "action": {
+                  "call": {
+                   "method": "POST",
+                   "path": "/native/:op",
+                   "params": {
+                    "op": "openDoc"
+                   },
+                   "body": {
+                    "conn": "$state.conn",
+                    "db": "$state.db",
+                    "coll": "$state.coll",
+                    "new": true
+                   }
+                  }
+                 },
+                 "visible": {
+                  "$not": "$data.view.readOnly"
+                 }
+                }
+               ]
+              },
+              {
+               "type": "table",
+               "rows": "$data.docs.rows",
+               "as": "r",
+               "stretch": true,
+               "empty": "docs.none",
+               "visible": {
+                "$ne": [
+                 "$state.docView",
+                 "json"
+                ]
+               },
+               "columns": [
+                {
+                 "header": "docs.num",
+                 "width": 50,
+                 "cell": {
+                  "type": "text",
+                  "text": "$r.n",
+                  "style": "muted"
+                 }
+                },
+                {
+                 "header": "docs.id",
+                 "width": 260,
+                 "cell": {
+                  "type": "text",
+                  "text": "$r.id",
+                  "style": "mono"
+                 }
+                },
+                {
+                 "header": "docs.document",
+                 "cell": {
+                  "type": "text",
+                  "text": "$r.summary",
+                  "style": "mono"
+                 }
+                },
+                {
+                 "width": 80,
+                 "cell": {
+                  "type": "row",
+                  "gap": "small",
+                  "children": [
+                   {
+                    "type": "spacer"
+                   },
+                   {
+                    "type": "button",
+                    "variant": "plain",
+                    "small": true,
+                    "icon": "pencil",
+                    "tooltip": "docs.edit",
+                    "action": {
+                     "call": {
+                      "method": "POST",
+                      "path": "/native/:op",
+                      "params": {
+                       "op": "openDoc"
+                      },
+                      "body": {
+                       "conn": "$state.conn",
+                       "db": "$state.db",
+                       "coll": "$state.coll",
+                       "i": "$r.i",
+                       "filter": "$state.filter",
+                       "sort": "$state.sort",
+                       "skip": "$state.skip",
+                       "limit": "$state.pageSize"
+                      }
+                     }
+                    }
+                   },
+                   {
+                    "type": "button",
+                    "variant": "plain",
+                    "small": true,
+                    "icon": "trash-2",
+                    "tooltip": "docs.delete",
+                    "action": {
+                     "call": {
+                      "method": "POST",
+                      "path": "/native/:op",
+                      "params": {
+                       "op": "deleteDoc"
+                      },
+                      "body": {
+                       "conn": "$state.conn",
+                       "db": "$state.db",
+                       "coll": "$state.coll",
+                       "id": "$r.idJson"
+                      }
+                     }
+                    },
+                    "visible": {
+                     "$and": [
+                      "$r.hasId",
+                      {
+                       "$not": "$data.view.readOnly"
+                      }
+                     ]
+                    }
+                   }
+                  ]
+                 }
+                }
+               ]
+              },
+              {
+               "type": "log",
+               "value": "$data.docs.text",
+               "stretch": true,
+               "visible": {
+                "$eq": [
+                 "$state.docView",
+                 "json"
+                ]
+               }
+              }
+             ],
+             "stretch": true
+            }
+           },
+           {
+            "id": "structure",
+            "label": "main.structure",
+            "child": {
+             "type": "column",
+             "gap": "small",
+             "children": [
+              {
+               "type": "text",
+               "text": {
+                "error": "$data.structure.error"
+               },
+               "style": "danger",
+               "wrap": true,
+               "visible": "$data.structure.error"
+              },
+              {
+               "type": "row",
+               "gap": "large",
+               "children": [
+                {
+                 "type": "row",
+                 "gap": "small",
+                 "children": [
+                  {
+                   "type": "text",
+                   "text": "structure.count",
+                   "style": "muted"
+                  },
+                  {
+                   "type": "text",
+                   "text": "$data.structure.count",
+                   "style": "strong"
+                  }
+                 ]
+                },
+                {
+                 "type": "row",
+                 "gap": "small",
+                 "children": [
+                  {
+                   "type": "text",
+                   "text": "structure.size",
+                   "style": "muted"
+                  },
+                  {
+                   "type": "text",
+                   "text": "$data.structure.size",
+                   "style": "strong"
+                  }
+                 ]
+                },
+                {
+                 "type": "row",
+                 "gap": "small",
+                 "children": [
+                  {
+                   "type": "text",
+                   "text": "structure.storageSize",
+                   "style": "muted"
+                  },
+                  {
+                   "type": "text",
+                   "text": "$data.structure.storage",
+                   "style": "strong"
+                  }
+                 ]
+                },
+                {
+                 "type": "row",
+                 "gap": "small",
+                 "children": [
+                  {
+                   "type": "text",
+                   "text": "structure.avgObjSize",
+                   "style": "muted"
+                  },
+                  {
+                   "type": "text",
+                   "text": "$data.structure.avg",
+                   "style": "strong"
+                  }
+                 ]
+                },
+                {
+                 "type": "row",
+                 "gap": "small",
+                 "children": [
+                  {
+                   "type": "text",
+                   "text": "structure.indexSize",
+                   "style": "muted"
+                  },
+                  {
+                   "type": "text",
+                   "text": "$data.structure.indexSize",
+                   "style": "strong"
+                  }
+                 ]
+                }
+               ],
+               "visible": "$data.structure.hasStats"
+              },
+              {
+               "type": "text",
+               "text": {
+                "key": "structure.schema",
+                "params": {
+                 "count": "$data.structure.sampled"
+                }
+               },
+               "style": "muted"
+              },
+              {
+               "type": "table",
+               "rows": "$data.structure.fields",
+               "as": "f",
+               "stretch": true,
+               "empty": "structure.none",
+               "columns": [
+                {
+                 "header": "structure.field",
+                 "cell": {
+                  "type": "text",
+                  "text": "$f.path",
+                  "style": "mono"
+                 }
+                },
+                {
+                 "header": "structure.types",
+                 "width": 240,
+                 "cell": {
+                  "type": "text",
+                  "text": "$f.types",
+                  "style": "muted"
+                 }
+                },
+                {
+                 "header": "structure.presence",
+                 "width": 90,
+                 "cell": {
+                  "type": "text",
+                  "text": "$f.share",
+                  "style": "muted",
+                  "align": "end"
+                 }
+                }
+               ]
+              },
+              {
+               "type": "log",
+               "value": "$data.structure.options",
+               "visible": "$data.structure.hasOptions"
+              }
+             ],
+             "stretch": true
+            }
+           },
+           {
+            "id": "indexes",
+            "label": "tab.indexes",
+            "child": {
+             "type": "column",
+             "gap": "small",
+             "children": [
+              {
+               "type": "row",
+               "gap": "small",
+               "children": [
+                {
+                 "type": "text",
+                 "text": {
+                  "error": "$data.indexes.error"
+                 },
+                 "style": "danger",
+                 "wrap": true,
+                 "visible": "$data.indexes.error",
+                 "stretch": true
+                },
+                {
+                 "type": "spacer"
+                },
+                {
+                 "type": "button",
+                 "variant": "ghost",
+                 "small": true,
+                 "label": "menu.newIndex",
+                 "icon": "plus",
+                 "action": {
+                  "open": "index",
+                  "set": {
+                   "ixKeys": "{ \"field\": 1 }",
+                   "ixName": "",
+                   "ixUnique": false,
+                   "ixSparse": false
+                  }
+                 },
+                 "visible": {
+                  "$not": "$data.view.readOnly"
+                 }
+                }
+               ]
+              },
+              {
+               "type": "table",
+               "rows": "$data.indexes.rows",
+               "as": "x",
+               "fit": true,
+               "columns": [
+                {
+                 "header": "indexes.name",
+                 "width": 220,
+                 "cell": {
+                  "type": "text",
+                  "text": "$x.name",
+                  "style": "strong"
+                 }
+                },
+                {
+                 "header": "indexes.keys",
+                 "cell": {
+                  "type": "text",
+                  "text": "$x.keys",
+                  "style": "mono"
+                 }
+                },
+                {
+                 "header": "indexes.options",
+                 "width": 180,
+                 "cell": {
+                  "type": "text",
+                  "text": "$x.flags",
+                  "style": "muted"
+                 }
+                },
+                {
+                 "width": 50,
+                 "cell": {
+                  "type": "button",
+                  "variant": "plain",
+                  "small": true,
+                  "icon": "trash-2",
+                  "tooltip": "indexes.drop",
+                  "action": {
+                   "call": {
+                    "method": "POST",
+                    "path": "/native/:op",
+                    "params": {
+                     "op": "dropIndex"
+                    },
+                    "body": {
+                     "conn": "$state.conn",
+                     "db": "$state.db",
+                     "coll": "$state.coll",
+                     "name": "$x.name"
+                    }
+                   }
+                  },
+                  "visible": {
+                   "$and": [
+                    {
+                     "$not": "$x.builtin"
+                    },
+                    {
+                     "$not": "$data.view.readOnly"
+                    }
+                   ]
+                  }
+                 }
+                }
+               ]
+              }
+             ],
+             "stretch": true
+            }
+           }
+          ]
+         }
+        ],
+        "stretch": true
+       }
+      ]
+     }
+    ],
+    "stretch": true,
+    "visible": {
+     "$not": "$data.view.none"
+    }
+   }
+  ],
+  "padding": "medium",
+  "stretch": true
+ },
+ "dialogs": {
+  "conn": {
+   "title": {
+    "$if": [
+     "$state.cEdit",
+     "form.editTitle",
+     "form.newTitle"
+    ]
+   },
+   "body": {
+    "type": "column",
+    "gap": "medium",
+    "children": [
+     {
+      "type": "input",
+      "bind": "cLabel",
+      "label": "form.label",
+      "placeholder": "conn.labelPlaceholder"
+     },
+     {
+      "type": "select",
+      "bind": "cMode",
+      "label": "form.mode",
+      "options": [
+       {
+        "value": "fields",
+        "label": "form.modeHost"
+       },
+       {
+        "value": "uri",
+        "label": "form.modeUri"
+       }
+      ]
+     },
+     {
+      "type": "input",
+      "bind": "cUri",
+      "label": "form.uri",
+      "placeholder": "conn.uriPlaceholder",
+      "mono": true,
+      "visible": {
+       "$eq": [
+        "$state.cMode",
+        "uri"
+       ]
+      }
+     },
+     {
+      "type": "row",
+      "gap": "small",
+      "children": [
+       {
+        "type": "input",
+        "bind": "cHost",
+        "label": "form.host",
+        "stretch": true
+       },
+       {
+        "type": "input",
+        "bind": "cPort",
+        "label": "form.port",
+        "kind": "number",
+        "placeholder": "conn.portPlaceholder",
+        "width": 120
+       }
+      ],
+      "visible": {
+       "$and": [
+        {
+         "$ne": [
+          "$state.cMode",
+          "uri"
+         ]
+        },
+        {
+         "$not": "$state.cTunnel"
+        }
+       ]
+      }
+     },
+     {
+      "type": "select",
+      "bind": "cTunnel",
+      "label": "form.tunnel",
+      "options": "$data.options.tunnels",
+      "visible": {
+       "$and": [
+        {
+         "$ne": [
+          "$state.cMode",
+          "uri"
+         ]
+        },
+        "$data.options.hasTunnels"
+       ]
+      }
+     },
+     {
+      "type": "row",
+      "gap": "small",
+      "children": [
+       {
+        "type": "input",
+        "bind": "cUser",
+        "label": "form.user",
+        "stretch": true
+       },
+       {
+        "type": "input",
+        "bind": "cPassword",
+        "label": "form.password",
+        "kind": "password",
+        "stretch": true,
+        "placeholder": {
+         "$if": [
+          "$state.cHasPassword",
+          "form.passwordUnchanged",
+          "conn.noPassword"
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "type": "row",
+      "gap": "small",
+      "children": [
+       {
+        "type": "input",
+        "bind": "cAuth",
+        "label": "form.authSource",
+        "placeholder": "conn.authPlaceholder",
+        "stretch": true
+       },
+       {
+        "type": "input",
+        "bind": "cDb",
+        "label": "form.database",
+        "stretch": true
+       }
+      ]
+     },
+     {
+      "type": "row",
+      "gap": "medium",
+      "children": [
+       {
+        "type": "checkbox",
+        "bind": "cTls",
+        "label": "form.tls"
+       },
+       {
+        "type": "checkbox",
+        "bind": "cTlsInsecure",
+        "label": "form.tlsInsecure"
+       },
+       {
+        "type": "checkbox",
+        "bind": "cReadOnly",
+        "label": "form.readOnly"
+       }
+      ]
+     },
+     {
+      "type": "row",
+      "gap": "small",
+      "children": [
+       {
+        "type": "select",
+        "bind": "cFolder",
+        "label": "form.folder",
+        "options": "$data.options.folders",
+        "stretch": true
+       },
+       {
+        "type": "select",
+        "bind": "cProject",
+        "label": "conn.project",
+        "options": "$data.options.projects",
+        "stretch": true
+       }
+      ]
+     }
+    ]
+   },
+   "buttons": [
+    {
+     "label": "core.action.cancel",
+     "variant": "ghost",
+     "action": {
+      "close": true
+     }
+    },
+    {
+     "label": "core.action.save",
+     "variant": "primary",
+     "action": {
+      "call": {
+       "method": "POST",
+       "path": "/native/:op",
+       "params": {
+        "op": "saveConn"
+       },
+       "body": {
+        "edit": "$state.cEdit",
+        "id": "$state.cId",
+        "label": "$state.cLabel",
+        "mode": "$state.cMode",
+        "uri": "$state.cUri",
+        "host": "$state.cHost",
+        "port": "$state.cPort",
+        "tunnel": "$state.cTunnel",
+        "user": "$state.cUser",
+        "password": "$state.cPassword",
+        "auth": "$state.cAuth",
+        "database": "$state.cDb",
+        "tls": "$state.cTls",
+        "tlsInsecure": "$state.cTlsInsecure",
+        "readOnly": "$state.cReadOnly",
+        "folder": "$state.cFolder",
+        "project": "$state.cProject"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "folder": {
+   "title": {
+    "$if": [
+     "$state.fId",
+     "folders.rename",
+     "folders.new"
+    ]
+   },
+   "body": {
+    "type": "column",
+    "gap": "small",
+    "children": [
+     {
+      "type": "input",
+      "bind": "fLabel",
+      "label": "folders.name"
+     }
+    ]
+   },
+   "buttons": [
+    {
+     "label": "folders.delete",
+     "variant": "danger",
+     "visible": "$state.fId",
+     "action": {
+      "call": {
+       "method": "POST",
+       "path": "/native/:op",
+       "params": {
+        "op": "deleteFolder"
+       },
+       "body": {
+        "id": "$state.fId"
+       }
+      },
+      "confirm": {
+       "title": "folders.delete",
+       "text": {
+        "key": "folders.confirmDelete",
+        "params": {
+         "name": "$state.fLabel"
+        }
+       },
+       "ok": "core.action.delete",
+       "variant": "danger"
+      }
+     }
+    },
+    {
+     "label": "core.action.cancel",
+     "variant": "ghost",
+     "action": {
+      "close": true
+     }
+    },
+    {
+     "label": "core.action.save",
+     "variant": "primary",
+     "action": {
+      "call": {
+       "method": "POST",
+       "path": "/native/:op",
+       "params": {
+        "op": "saveFolder"
+       },
+       "body": {
+        "id": "$state.fId",
+        "label": "$state.fLabel"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "doc": {
+   "title": {
+    "$if": [
+     "$state.docNew",
+     {
+      "key": "edit.titleInsert",
+      "params": {
+       "collection": "$state.coll"
+      }
+     },
+     {
+      "key": "edit.titleEdit",
+      "params": {
+       "collection": "$state.coll"
+      }
+     }
+    ]
+   },
+   "size": "large",
+   "body": {
+    "type": "column",
+    "gap": "small",
+    "children": [
+     {
+      "type": "text",
+      "text": {
+       "$if": [
+        "$state.docNew",
+        "edit.hintInsert",
+        "edit.hintEdit"
+       ]
+      },
+      "style": "muted",
+      "wrap": true
+     },
+     {
+      "type": "input",
+      "bind": "docText",
+      "multiline": true,
+      "rows": 18,
+      "mono": true
+     }
+    ]
+   },
+   "buttons": [
+    {
+     "label": "core.action.cancel",
+     "variant": "ghost",
+     "action": {
+      "close": true
+     }
+    },
+    {
+     "label": {
+      "$if": [
+       "$state.docNew",
+       "main.insert",
+       "core.action.save"
+      ]
+     },
+     "variant": "primary",
+     "visible": {
+      "$not": "$data.view.readOnly"
+     },
+     "action": {
+      "call": {
+       "method": "POST",
+       "path": "/native/:op",
+       "params": {
+        "op": "saveDoc"
+       },
+       "body": {
+        "conn": "$state.conn",
+        "db": "$state.db",
+        "coll": "$state.coll",
+        "new": "$state.docNew",
+        "id": "$state.docId",
+        "text": "$state.docText"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "newColl": {
+   "title": "menu.newCollection",
+   "body": {
+    "type": "column",
+    "gap": "medium",
+    "children": [
+     {
+      "type": "input",
+      "bind": "ncDb",
+      "label": "designer.database"
+     },
+     {
+      "type": "input",
+      "bind": "ncName",
+      "label": "designer.name"
+     },
+     {
+      "type": "input",
+      "bind": "ncValidator",
+      "label": "designer.validator",
+      "multiline": true,
+      "rows": 5,
+      "mono": true,
+      "placeholder": "coll.validatorPlaceholder"
+     }
+    ]
+   },
+   "buttons": [
+    {
+     "label": "core.action.cancel",
+     "variant": "ghost",
+     "action": {
+      "close": true
+     }
+    },
+    {
+     "label": "core.action.add",
+     "variant": "primary",
+     "action": {
+      "call": {
+       "method": "POST",
+       "path": "/native/:op",
+       "params": {
+        "op": "createCollection"
+       },
+       "body": {
+        "conn": "$state.conn",
+        "db": "$state.ncDb",
+        "name": "$state.ncName",
+        "validator": "$state.ncValidator"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "index": {
+   "title": "menu.newIndex",
+   "body": {
+    "type": "column",
+    "gap": "medium",
+    "children": [
+     {
+      "type": "input",
+      "bind": "ixKeys",
+      "label": "indexes.keys",
+      "mono": true
+     },
+     {
+      "type": "input",
+      "bind": "ixName",
+      "label": "indexes.name",
+      "placeholder": "designer.indexNameAuto"
+     },
+     {
+      "type": "row",
+      "gap": "medium",
+      "children": [
+       {
+        "type": "checkbox",
+        "bind": "ixUnique",
+        "label": "designer.unique"
+       },
+       {
+        "type": "checkbox",
+        "bind": "ixSparse",
+        "label": "designer.sparse"
+       }
+      ]
+     }
+    ]
+   },
+   "buttons": [
+    {
+     "label": "core.action.cancel",
+     "variant": "ghost",
+     "action": {
+      "close": true
+     }
+    },
+    {
+     "label": "core.action.add",
+     "variant": "primary",
+     "action": {
+      "call": {
+       "method": "POST",
+       "path": "/native/:op",
+       "params": {
+        "op": "createIndex"
+       },
+       "body": {
+        "conn": "$state.conn",
+        "db": "$state.db",
+        "coll": "$state.coll",
+        "keys": "$state.ixKeys",
+        "name": "$state.ixName",
+        "unique": "$state.ixUnique",
+        "sparse": "$state.ixSparse"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "history": {
+   "title": "toolbar.history",
+   "size": "large",
+   "body": {
+    "type": "column",
+    "gap": "small",
+    "children": [
+     {
+      "type": "table",
+      "rows": "$state.history",
+      "as": "h",
+      "fit": true,
+      "empty": "history.none",
+      "action": {
+       "do": [
+        {
+         "set": {
+          "code": "$h.code",
+          "tab": "shell"
+         }
+        },
+        {
+         "close": true
+        }
+       ]
+      },
+      "columns": [
+       {
+        "cell": {
+         "type": "text",
+         "text": "$h.line",
+         "style": "mono"
+        }
+       }
+      ]
+     }
+    ],
+    "height": 380
+   },
+   "buttons": [
+    {
+     "label": "core.action.close",
+     "variant": "ghost",
+     "action": {
+      "close": true
+     }
+    }
+   ]
+  }
+ }
+}
