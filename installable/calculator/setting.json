@@ -5,8 +5,9 @@
   },
   "code": "calculator",
   "version": "1.1.0",
-  "kelbo": "^2.54",
-  "devdock": "^2.54",
+  "kelbo": ">=3",
+  "kelbo3": ">=3.0.0-alpha.5",
+  "devdock": ">=3",
   "description": {
     "it": "Calcolatrice in una finestra mobile che non blocca la pagina, da aprire al volo dalla barra di destra, dall'intestazione degli output e dalla barra del database; i numeri degli output, delle risposte HTTP e delle celle si mandano alla calcolatrice con un clic. Espressioni con parentesi, potenze, funzioni, esadecimale e binario, cronologia",
     "en": "Calculator in a floating window that does not block the page, opened on the fly from the right bar, the header of the outputs and the database toolbar; numbers in the outputs, the HTTP responses and the cells go to the calculator with a click. Expressions with parentheses, powers, functions, hex and binary, history"
@@ -15,9 +16,32 @@
   "icon": "calculator",
   "position": "sidebar",
   "order": 82,
+  "backend": {
+    "executable": "kelbo-calculator",
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/eval",
+        "handler": "eval"
+      },
+      {
+        "method": "POST",
+        "path": "/key",
+        "handler": "key"
+      },
+      {
+        "method": "GET",
+        "path": "/history",
+        "handler": "history"
+      },
+      {
+        "method": "DELETE",
+        "path": "/history",
+        "handler": "clearHistory"
+      }
+    ]
+  },
   "frontend": {
-    "js": "view.js",
-    "css": "style.css",
-    "panel": false
+    "ui": "ui.json"
   }
 }

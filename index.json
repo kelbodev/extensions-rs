@@ -33,9 +33,10 @@
       },
       "icon": "calculator",
       "version": "1.1.0",
-      "kelbo": "^2.54",
+      "kelbo": ">=3",
+      "kelbo3": ">=3.0.0-alpha.5",
       "kinds": [
-        "addon"
+        "component"
       ],
       "repo": "https://github.com/kelbodev/extensions-rs.git",
       "path": "installable/calculator"
@@ -224,6 +225,7 @@
       "kelbo": ">=3",
       "kelbo3": ">=3.0.0-alpha.5",
       "kinds": [
+        "component",
         "provider"
       ],
       "repo": "https://github.com/kelbodev/extensions-rs.git",
@@ -323,7 +325,9 @@
       "version": "2.0.0",
       "kelbo": ">=3",
       "kelbo3": ">=3.0.0-alpha.5",
-      "kinds": [],
+      "kinds": [
+        "component"
+      ],
       "repo": "https://github.com/kelbodev/extensions-rs.git",
       "path": "installable/monitor"
     },
@@ -358,7 +362,9 @@
       "version": "2.0.0",
       "kelbo": ">=3",
       "kelbo3": ">=3.0.0-alpha.5",
-      "kinds": [],
+      "kinds": [
+        "component"
+      ],
       "repo": "https://github.com/kelbodev/extensions-rs.git",
       "path": "installable/pm2"
     },
@@ -376,7 +382,9 @@
       "version": "2.0.0",
       "kelbo": ">=3",
       "kelbo3": ">=3.0.0-alpha.5",
-      "kinds": [],
+      "kinds": [
+        "component"
+      ],
       "repo": "https://github.com/kelbodev/extensions-rs.git",
       "path": "installable/ports"
     },

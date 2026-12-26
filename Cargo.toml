@@ -5,7 +5,7 @@
 resolver = "3"
 members = ["api", "runtime", "lsp-support", "env", "tunnels", "dashboard", "mock-server", "npm", "git", "http-client", "db-client", "db-mysql",
   # estensioni installabili (installable/): un eseguibile ciascuna, scaricato da Kelbo 3 dalla release del tag
-  "installable/angular-cli", "installable/color-picker", "installable/db-diagram", "installable/db-mssql", "installable/db-postgres", "installable/db-sqlite", "installable/editor", "installable/kubectl", "installable/lsp-angular", "installable/lsp-php", "installable/lsp-typescript", "installable/mongo-client", "installable/monitor", "installable/notes", "installable/pm2", "installable/ports", "installable/script", "installable/terminal", "installable/toolbox"]
+  "installable/angular-cli", "installable/calculator", "installable/color-picker", "installable/db-diagram", "installable/db-mssql", "installable/db-postgres", "installable/db-sqlite", "installable/editor", "installable/kubectl", "installable/lsp-angular", "installable/lsp-php", "installable/lsp-typescript", "installable/mongo-client", "installable/monitor", "installable/notes", "installable/pm2", "installable/ports", "installable/script", "installable/terminal", "installable/toolbox"]
 
 [workspace.package]
 edition = "2024"

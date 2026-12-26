@@ -22,6 +22,10 @@ function build() {
     // il validatore è quello di Kelbo 2, che vuole il file web dei widget: un widget nativo
     // (`ui`, il file descritto della shell di Kelbo 3) conta come quel file
     const checked = { ...raw, widgets: (raw.widgets || []).map(w => (w.ui && !w.js ? { ...w, js: w.ui } : w)) };
+    // e un modulo JavaScript per il backend: quello di un'estensione solo Kelbo 3 è l'eseguibile
+    // la sezione nativa (`ui`) è un componente come quella web
+    if (raw.frontend?.ui && !raw.frontend.js) checked.frontend = { ...raw.frontend, js: raw.frontend.ui };
+    if (raw.backend?.executable && !raw.backend.module) checked.backend = { ...raw.backend, module: 'setting.json' };
     try { m = validateManifest(checked, folder); } catch (e) { throw new Error(`${folder}: ${e.message}`); }
     return {
       code: m.code, name: m.name, description: m.description || '', icon: m.icon || null,

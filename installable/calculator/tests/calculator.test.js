@@ -1,83 +1,51 @@
-// Calcolatrice: espressioni (precedenza, potenze, funzioni, esadecimale e binario, errori),
-// formato del risultato, aggiunta dei numeri cliccati e caricamento in Kelbo
+// Calcolatrice (Kelbo 3): il calcolo è in Rust (test in src/main.rs); qui le rotte della sezione
+// nativa: risultato mentre si scrive, errori con la chiave del catalogo, tasti, cronologia
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('path');
-const { pathToFileURL } = require('url');
-const { startServer, i18nProblems } = require('../../testkit');
+const kit = require('../../testkit');
+if (kit.missing) { test('calculator', { skip: kit.missing }, () => {}); return; }
+const { startServer, i18nProblems } = kit;
 
-const EXT = path.join(__dirname, '..');
-const load = () => import(pathToFileURL(path.join(EXT, 'view.js')).href);
+const DIR = kit.build(path.join(__dirname, '..'));
 let srv;
-before(async () => { srv = await startServer({ projects: [] }, { install: [EXT] }); });
+before(async () => { srv = await startServer({ projects: [] }, { install: [DIR] }); });
 after(() => srv?.stop());
+const api = (m, p, body) => srv.request(m, `/api/ext/calculator${p}`, body !== undefined ? { body } : {});
 
-test('traduzioni', () => assert.deepEqual(i18nProblems(EXT), []));
+test('traduzioni', () => assert.deepEqual(i18nProblems(DIR), []));
 
-test('si carica senza errori', async () => {
-  const { json: list } = await srv.request('GET', '/api/core/extensions');
-  const ext = list.find(e => e.code === 'calculator');
-  assert.ok(ext, 'estensione elencata');
-  assert.notEqual(ext.state, 'disabled', ext.error);
-  assert.equal(ext.frontend.panel, false);
-  assert.deepEqual(ext.kinds, ['addon']);
+test('si carica con la sezione nativa', async () => {
+  const ext = (await srv.request('GET', '/api/core/extensions')).json.find(e => e.code === 'calculator');
+  assert.equal(ext.state, 'ok', ext.error);
+  assert.equal(ext.frontend.ui, 'ui.json');
 });
 
-test('espressioni: precedenza, segni, potenze, funzioni, costanti', async () => {
-  const { evaluate } = await load();
-  assert.equal(evaluate('1 + 2 * 3'), 7);
-  assert.equal(evaluate('(1 + 2) * 3'), 9);
-  assert.equal(evaluate('10 / 4'), 2.5);
-  assert.equal(evaluate('10 % 4'), 2);
-  assert.equal(evaluate('2 ^ 3 ^ 2'), 512);
-  assert.equal(evaluate('-2 ^ 2'), -4);
-  assert.equal(evaluate('2 ^ -1'), 0.5);
-  assert.equal(evaluate('5 - -3'), 8);
-  assert.equal(evaluate('12 × 3 ÷ 4 − 1'), 8);
-  assert.equal(evaluate('sqrt(16) + abs(-2)'), 6);
-  assert.equal(evaluate('round(2.5) + floor(1.9) + ceil(1.1)'), 6);
-  assert.equal(evaluate('log(1000)'), 3);
-  assert.equal(evaluate('2 * PI'), 2 * Math.PI);
-  assert.equal(evaluate('0xff + 0b101'), 260);
-  assert.equal(evaluate('1.5e3 + .5'), 1500.5);
-  assert.equal(evaluate(''), null);
-  assert.equal(evaluate('   '), null);
+test('risultato mentre si scrive: decimale, basi, errori', async () => {
+  const ev = async e => (await api('GET', `/eval?expr=${encodeURIComponent(e)}`)).json;
+  assert.deepEqual(await ev('0xff + 0b101'), { empty: false, dec: '260', hex: '0x104', bin: '0b1 0000 0100', int: true });
+  assert.equal((await ev('0.1 + 0.2')).dec, '0.3');
+  assert.equal((await ev('1 / 3')).int, false);
+  assert.equal((await ev('')).empty, true);
+  assert.deepEqual((await ev('foo(2)')).error, { code: 'calculator.unknown', params: { name: 'foo' } });
+  assert.equal((await ev('1 / 0')).error.code, 'calculator.divZero');
+  assert.equal((await ev('(1')).error.code, 'calculator.paren');
 });
 
-test('espressioni: errori con la chiave del catalogo', async () => {
-  const { evaluate } = await load();
-  const key = expr => { try { evaluate(expr); return null; } catch (e) { return [e.key, e.params]; } };
-  assert.deepEqual(key('1 +'), ['error.syntax', {}]);
-  assert.deepEqual(key('(1 + 2'), ['error.paren', {}]);
-  assert.deepEqual(key('1 + 2)'), ['error.paren', {}]);
-  assert.deepEqual(key('1 / 0'), ['error.divZero', {}]);
-  assert.deepEqual(key('5 % 0'), ['error.divZero', {}]);
-  assert.deepEqual(key('foo(2)'), ['error.unknown', { name: 'foo' }]);
-  assert.deepEqual(key('10 ^ 400'), ['error.range', {}]);
-  assert.deepEqual(key('1 $ 2'), ['error.syntax', {}]);
-  assert.deepEqual(key('alert(1)'), ['error.unknown', { name: 'alert' }]);
-  assert.deepEqual(key('constructor'), ['error.unknown', { name: 'constructor' }]);
-});
-
-test('risultato: niente residui della virgola mobile, basi per gli interi', async () => {
-  const { evaluate, formatResult, radixes } = await load();
-  assert.equal(formatResult(evaluate('0.1 + 0.2')), '0.3');
-  assert.equal(formatResult(evaluate('1 / 3')), '0.333333333333333');
-  assert.equal(formatResult(-0), '0');
-  assert.deepEqual(radixes(255), { hex: '0xFF', bin: '0b11111111' });
-  assert.deepEqual(radixes(-10), { hex: '-0xA', bin: '-0b1010' });
-  assert.equal(radixes(1.5), null);
-  const { groupBits } = await load();
-  assert.equal(groupBits('0b1001111001000'), '0b1 0011 1100 1000');
-  assert.equal(groupBits('-0b1010'), '-0b1010');
-  assert.equal(groupBits('0b11111111'), '0b1111 1111');
-});
-
-test('numero cliccato: in fondo all\'espressione, con un + dopo un numero', async () => {
-  const { appendValue } = await load();
-  assert.equal(appendValue('', '12'), '12');
-  assert.equal(appendValue('12', '30'), '12 + 30');
-  assert.equal(appendValue('12 * ', '3'), '12 * 3');
-  assert.equal(appendValue('(', '-4'), '( -4');
-  assert.equal(appendValue('(1 + 2)', '3.5'), '(1 + 2) + 3.5');
+test('tasti, = in cronologia, ans, svuota', async () => {
+  const key = async (expr, k) => (await api('POST', '/key', { expr, key: k })).json;
+  assert.equal((await key('12', '+')).ui.set.expr, '12 + ');
+  assert.equal((await key('12 + ', '3')).ui.set.expr, '12 + 3');
+  assert.equal((await key('12 + 3', 'back')).ui.set.expr, '12 +');
+  assert.equal((await api('POST', '/key', { expr: '1', key: 'rm -rf' })).status, 400);
+  const eq = await key('12 × 3', 'equals');
+  assert.equal(eq.ui.set.expr, '36');
+  assert.deepEqual(eq.ui.reload, ['history']);
+  assert.equal((await key('2 ×', 'ans')).ui.set.expr, '2 × 36');
+  const bad = await api('POST', '/key', { expr: '1 +', key: 'equals' });
+  assert.equal(bad.status, 400);
+  assert.equal(bad.json.code, 'calculator.syntax');
+  assert.deepEqual((await api('GET', '/history')).json.items, [{ expr: '12 × 3', result: '36' }]);
+  await api('DELETE', '/history');
+  assert.deepEqual((await api('GET', '/history')).json.items, []);
 });

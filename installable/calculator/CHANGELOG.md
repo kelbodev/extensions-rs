@@ -4,6 +4,9 @@ All notable changes to the `calculator` extension. The format follows [Keep a Ch
 
 ## [Unreleased]
 
+### Changed
+- **Kelbo 3 only, native section.** The calculation moves to a backend in Rust (`src/main.rs`, executable `kelbo-calculator`) with the same rules and errors as 1.1.0 (now `errors.*` of the catalog), and the interface is a native section of the right bar (`ui.json`): the expression with its result while typing (decimal, hexadecimal, binary grouped by four, each with its copy button), the keys, `=` that puts the result in the history (kept in the extension's data folder instead of the browser), the history to reuse. Routes: `GET /eval?expr=`, `POST /key`, `GET /history`, `DELETE /history`. `view.js` and `style.css` are gone; the floating window, the quick tool registered in the core and the action on numbers of the other sections have no native counterpart yet. Kelbo 2 keeps installing 1.1.0.
+
 ## [1.1.0] - 2026-12-22
 
 ### Changed

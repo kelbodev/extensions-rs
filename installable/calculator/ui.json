@@ -1,0 +1,649 @@
+{
+ "version": 1,
+ "state": {
+  "expr": ""
+ },
+ "data": {
+  "calc": {
+   "get": "/eval",
+   "query": {
+    "expr": "$state.expr"
+   },
+   "reloadOn": [
+    "show",
+    "state"
+   ]
+  },
+  "history": {
+   "get": "/history",
+   "reloadOn": [
+    "show"
+   ]
+  }
+ },
+ "root": {
+  "type": "column",
+  "padding": "medium",
+  "gap": "medium",
+  "width": 460,
+  "children": [
+   {
+    "type": "heading",
+    "text": "window.title",
+    "icon": "calculator"
+   },
+   {
+    "type": "input",
+    "bind": "expr",
+    "label": "input.label",
+    "placeholder": "input.placeholder",
+    "mono": true,
+    "enter": {
+     "call": {
+      "method": "POST",
+      "path": "/key",
+      "body": {
+       "expr": "$state.expr",
+       "key": "equals"
+      }
+     }
+    }
+   },
+   {
+    "type": "card",
+    "children": [
+     {
+      "type": "text",
+      "text": {
+       "error": "$data.calc.error"
+      },
+      "style": "danger",
+      "visible": "$data.calc.error"
+     },
+     {
+      "type": "text",
+      "text": "result.none",
+      "style": "muted",
+      "visible": "$data.calc.empty"
+     },
+     {
+      "type": "row",
+      "gap": "small",
+      "visible": "$data.calc.dec",
+      "children": [
+       {
+        "type": "value",
+        "value": "$data.calc.dec",
+        "style": "title",
+        "stretch": true
+       },
+       {
+        "type": "button",
+        "icon": "copy",
+        "variant": "ghost",
+        "small": true,
+        "tooltip": "result.copy.dec",
+        "action": {
+         "copy": "$data.calc.dec"
+        }
+       }
+      ]
+     },
+     {
+      "type": "row",
+      "gap": "small",
+      "visible": "$data.calc.int",
+      "children": [
+       {
+        "type": "text",
+        "text": "keys.hexLabel",
+        "style": "muted",
+        "width": 40
+       },
+       {
+        "type": "value",
+        "value": "$data.calc.hex",
+        "style": "mono",
+        "stretch": true
+       },
+       {
+        "type": "button",
+        "icon": "copy",
+        "variant": "ghost",
+        "small": true,
+        "tooltip": "result.copy.hex",
+        "action": {
+         "copy": "$data.calc.hex"
+        }
+       }
+      ]
+     },
+     {
+      "type": "row",
+      "gap": "small",
+      "visible": "$data.calc.int",
+      "children": [
+       {
+        "type": "text",
+        "text": "keys.binLabel",
+        "style": "muted",
+        "width": 40
+       },
+       {
+        "type": "value",
+        "value": "$data.calc.bin",
+        "style": "mono",
+        "stretch": true
+       },
+       {
+        "type": "button",
+        "icon": "copy",
+        "variant": "ghost",
+        "small": true,
+        "tooltip": "result.copy.bin",
+        "action": {
+         "copy": "$data.calc.bin"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "column",
+    "gap": "small",
+    "children": [
+     {
+      "type": "row",
+      "gap": "small",
+      "children": [
+       {
+        "type": "button",
+        "variant": "ghost",
+        "stretch": true,
+        "height": 38,
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/key",
+          "body": {
+           "expr": "$state.expr",
+           "key": "clear"
+          }
+         }
+        },
+        "icon": "trash-2",
+        "tooltip": "key.clear"
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "stretch": true,
+        "height": 38,
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/key",
+          "body": {
+           "expr": "$state.expr",
+           "key": "back"
+          }
+         }
+        },
+        "icon": "delete",
+        "tooltip": "key.back"
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "stretch": true,
+        "height": 38,
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/key",
+          "body": {
+           "expr": "$state.expr",
+           "key": "("
+          }
+         }
+        },
+        "label": "keys.lparen"
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "stretch": true,
+        "height": 38,
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/key",
+          "body": {
+           "expr": "$state.expr",
+           "key": ")"
+          }
+         }
+        },
+        "label": "keys.rparen"
+       }
+      ]
+     },
+     {
+      "type": "row",
+      "gap": "small",
+      "children": [
+       {
+        "type": "button",
+        "variant": "ghost",
+        "stretch": true,
+        "height": 38,
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/key",
+          "body": {
+           "expr": "$state.expr",
+           "key": "7"
+          }
+         }
+        },
+        "label": "keys.d7"
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "stretch": true,
+        "height": 38,
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/key",
+          "body": {
+           "expr": "$state.expr",
+           "key": "8"
+          }
+         }
+        },
+        "label": "keys.d8"
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "stretch": true,
+        "height": 38,
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/key",
+          "body": {
+           "expr": "$state.expr",
+           "key": "9"
+          }
+         }
+        },
+        "label": "keys.d9"
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "stretch": true,
+        "height": 38,
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/key",
+          "body": {
+           "expr": "$state.expr",
+           "key": "÷"
+          }
+         }
+        },
+        "label": "keys.div"
+       }
+      ]
+     },
+     {
+      "type": "row",
+      "gap": "small",
+      "children": [
+       {
+        "type": "button",
+        "variant": "ghost",
+        "stretch": true,
+        "height": 38,
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/key",
+          "body": {
+           "expr": "$state.expr",
+           "key": "4"
+          }
+         }
+        },
+        "label": "keys.d4"
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "stretch": true,
+        "height": 38,
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/key",
+          "body": {
+           "expr": "$state.expr",
+           "key": "5"
+          }
+         }
+        },
+        "label": "keys.d5"
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "stretch": true,
+        "height": 38,
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/key",
+          "body": {
+           "expr": "$state.expr",
+           "key": "6"
+          }
+         }
+        },
+        "label": "keys.d6"
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "stretch": true,
+        "height": 38,
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/key",
+          "body": {
+           "expr": "$state.expr",
+           "key": "×"
+          }
+         }
+        },
+        "label": "keys.mul"
+       }
+      ]
+     },
+     {
+      "type": "row",
+      "gap": "small",
+      "children": [
+       {
+        "type": "button",
+        "variant": "ghost",
+        "stretch": true,
+        "height": 38,
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/key",
+          "body": {
+           "expr": "$state.expr",
+           "key": "1"
+          }
+         }
+        },
+        "label": "keys.d1"
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "stretch": true,
+        "height": 38,
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/key",
+          "body": {
+           "expr": "$state.expr",
+           "key": "2"
+          }
+         }
+        },
+        "label": "keys.d2"
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "stretch": true,
+        "height": 38,
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/key",
+          "body": {
+           "expr": "$state.expr",
+           "key": "3"
+          }
+         }
+        },
+        "label": "keys.d3"
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "stretch": true,
+        "height": 38,
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/key",
+          "body": {
+           "expr": "$state.expr",
+           "key": "−"
+          }
+         }
+        },
+        "label": "keys.minus"
+       }
+      ]
+     },
+     {
+      "type": "row",
+      "gap": "small",
+      "children": [
+       {
+        "type": "button",
+        "variant": "ghost",
+        "stretch": true,
+        "height": 38,
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/key",
+          "body": {
+           "expr": "$state.expr",
+           "key": "0"
+          }
+         }
+        },
+        "label": "keys.d0"
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "stretch": true,
+        "height": 38,
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/key",
+          "body": {
+           "expr": "$state.expr",
+           "key": "."
+          }
+         }
+        },
+        "label": "keys.dot"
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "stretch": true,
+        "height": 38,
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/key",
+          "body": {
+           "expr": "$state.expr",
+           "key": "^"
+          }
+         }
+        },
+        "label": "keys.pow"
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "stretch": true,
+        "height": 38,
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/key",
+          "body": {
+           "expr": "$state.expr",
+           "key": "+"
+          }
+         }
+        },
+        "label": "keys.plus"
+       }
+      ]
+     },
+     {
+      "type": "row",
+      "gap": "small",
+      "children": [
+       {
+        "type": "button",
+        "variant": "ghost",
+        "stretch": true,
+        "height": 38,
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/key",
+          "body": {
+           "expr": "$state.expr",
+           "key": "%"
+          }
+         }
+        },
+        "label": "keys.mod"
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "stretch": true,
+        "height": 38,
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/key",
+          "body": {
+           "expr": "$state.expr",
+           "key": "ans"
+          }
+         }
+        },
+        "label": "keys.ans",
+        "tooltip": "result.use"
+       },
+       {
+        "type": "button",
+        "variant": "primary",
+        "stretch": true,
+        "height": 38,
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/key",
+          "body": {
+           "expr": "$state.expr",
+           "key": "equals"
+          }
+         }
+        },
+        "icon": "equal",
+        "tooltip": "key.equals"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "text",
+    "text": "help.title",
+    "style": "muted",
+    "wrap": true
+   },
+   {
+    "type": "section-head",
+    "title": "history.title",
+    "actions": {
+     "type": "button",
+     "label": "history.clear",
+     "variant": "ghost",
+     "small": true,
+     "visible": "$data.history.items",
+     "action": {
+      "call": {
+       "method": "DELETE",
+       "path": "/history"
+      }
+     }
+    }
+   },
+   {
+    "type": "each",
+    "items": "$data.history.items",
+    "as": "h",
+    "gap": "none",
+    "scroll": true,
+    "empty": {
+     "type": "text",
+     "text": "history.empty",
+     "style": "muted"
+    },
+    "children": [
+     {
+      "type": "item",
+      "title": "$h.expr",
+      "subtitle": {
+       "key": "history.result",
+       "params": {
+        "result": "$h.result"
+       }
+      },
+      "tooltip": {
+       "key": "history.reuse",
+       "params": {
+        "expr": "$h.expr"
+       }
+      },
+      "action": {
+       "set": {
+        "expr": "$h.expr"
+       }
+      }
+     }
+    ]
+   }
+  ]
+ }
+}
