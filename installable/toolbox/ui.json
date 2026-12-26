@@ -1,0 +1,1746 @@
+{
+ "version": 1,
+ "state": {
+  "tab": "jwt",
+  "jwt": "",
+  "jwtKey": "",
+  "jwtVerify": null,
+  "jwtSource": "",
+  "httpPick": "",
+  "signHeader": "{\n  \"typ\": \"JWT\"\n}",
+  "signPayload": "{\n  \"sub\": \"1234567890\",\n  \"name\": \"Kelbo\"\n}",
+  "signAlg": "HS256",
+  "signKey": "",
+  "jsonIn": "",
+  "jsonAction": "format",
+  "jsonIndent": "2",
+  "jsonSort": false,
+  "diffLeft": "",
+  "diffRight": "",
+  "diffMode": "text",
+  "diffWs": false,
+  "diffCase": false,
+  "diffAll": false,
+  "codec": "base64",
+  "direction": "encode",
+  "codecIn": "",
+  "hashIn": "",
+  "hashKey": "",
+  "hashFormat": "hex",
+  "uuidVersion": "4",
+  "uuidCount": "5",
+  "uuids": "",
+  "randLength": "32",
+  "randCharset": "alnum",
+  "rand": "",
+  "timeIn": ""
+ },
+ "data": {
+  "tokens": {
+   "get": "/native/tokens",
+   "reloadOn": [
+    "show",
+    "refresh"
+   ]
+  },
+  "jwt": {
+   "get": "/native/jwt",
+   "query": {
+    "token": "$state.jwt"
+   }
+  },
+  "json": {
+   "get": "/native/json",
+   "query": {
+    "text": "$state.jsonIn",
+    "action": "$state.jsonAction",
+    "indent": "$state.jsonIndent",
+    "sort": "$state.jsonSort"
+   }
+  },
+  "diff": {
+   "get": "/native/diff",
+   "query": {
+    "left": "$state.diffLeft",
+    "right": "$state.diffRight",
+    "mode": "$state.diffMode",
+    "ws": "$state.diffWs",
+    "case": "$state.diffCase",
+    "all": "$state.diffAll"
+   }
+  },
+  "codec": {
+   "get": "/native/codec",
+   "query": {
+    "codec": "$state.codec",
+    "direction": "$state.direction",
+    "text": "$state.codecIn"
+   }
+  },
+  "hash": {
+   "get": "/native/hash",
+   "query": {
+    "text": "$state.hashIn",
+    "key": "$state.hashKey",
+    "format": "$state.hashFormat"
+   }
+  },
+  "time": {
+   "get": "/native/time",
+   "query": {
+    "t": "$state.timeIn"
+   }
+  }
+ },
+ "root": {
+  "type": "column",
+  "padding": "medium",
+  "gap": "medium",
+  "stretch": true,
+  "children": [
+   {
+    "type": "tabs",
+    "bind": "tab",
+    "stretch": true,
+    "tabs": [
+     {
+      "id": "jwt",
+      "label": "tab.jwt",
+      "child": {
+       "type": "split",
+       "direction": "horizontal",
+       "sizes": [
+        0.5,
+        0.5
+       ],
+       "id": "jwt",
+       "stretch": true,
+       "children": [
+        {
+         "type": "column",
+         "gap": "medium",
+         "children": [
+          {
+           "type": "row",
+           "gap": "small",
+           "children": [
+            {
+             "type": "text",
+             "text": "jwt.token",
+             "style": "strong",
+             "stretch": true
+            },
+            {
+             "type": "select",
+             "bind": "httpPick",
+             "options": "$data.tokens.options",
+             "width": 280,
+             "visible": "$data.tokens.has",
+             "change": {
+              "call": {
+               "method": "POST",
+               "path": "/native/:op",
+               "params": {
+                "op": "httpToken"
+               },
+               "body": {
+                "value": "$state.httpPick"
+               }
+              }
+             }
+            },
+            {
+             "type": "text",
+             "text": "jwt.noHttpTokens",
+             "style": "muted",
+             "visible": {
+              "$and": [
+               "$data.tokens.available",
+               {
+                "$not": "$data.tokens.has"
+               }
+              ]
+             }
+            },
+            {
+             "type": "button",
+             "variant": "ghost",
+             "small": true,
+             "icon": "refresh-cw",
+             "tooltip": "core.action.refresh",
+             "action": {
+              "reload": "tokens"
+             },
+             "visible": "$data.tokens.available"
+            }
+           ]
+          },
+          {
+           "type": "input",
+           "bind": "jwt",
+           "multiline": true,
+           "rows": 7,
+           "mono": true,
+           "placeholder": "jwt.placeholder"
+          },
+          {
+           "type": "text",
+           "text": {
+            "key": "jwt.source",
+            "params": {
+             "source": "$state.jwtSource"
+            }
+           },
+           "style": "muted",
+           "visible": "$state.jwtSource"
+          },
+          {
+           "type": "text",
+           "text": {
+            "error": "$data.jwt.error"
+           },
+           "style": "danger",
+           "wrap": true,
+           "visible": "$data.jwt.error"
+          },
+          {
+           "type": "column",
+           "gap": "small",
+           "children": [
+            {
+             "type": "text",
+             "text": {
+              "$if": [
+               "$data.jwt.hmac",
+               "jwt.secret",
+               "jwt.publicKey"
+              ]
+             },
+             "style": "strong"
+            },
+            {
+             "type": "input",
+             "bind": "jwtKey",
+             "multiline": true,
+             "rows": 3,
+             "mono": true,
+             "placeholder": {
+              "$if": [
+               "$data.jwt.hmac",
+               "jwt.secretPlaceholder",
+               "jwt.publicKeyPlaceholder"
+              ]
+             }
+            },
+            {
+             "type": "row",
+             "gap": "medium",
+             "children": [
+              {
+               "type": "button",
+               "variant": "ghost",
+               "small": true,
+               "label": "jwt.verify",
+               "icon": "shield-check",
+               "action": {
+                "call": {
+                 "method": "POST",
+                 "path": "/native/:op",
+                 "params": {
+                  "op": "verify"
+                 },
+                 "body": {
+                  "token": "$state.jwt",
+                  "key": "$state.jwtKey"
+                 }
+                }
+               }
+              },
+              {
+               "type": "badge",
+               "text": "jwt.valid",
+               "tone": "success",
+               "visible": {
+                "$and": [
+                 {
+                  "$eq": [
+                   "$state.jwtVerify.token",
+                   "$state.jwt"
+                  ]
+                 },
+                 {
+                  "$eq": [
+                   "$state.jwtVerify.key",
+                   "$state.jwtKey"
+                  ]
+                 },
+                 "$state.jwtVerify.ok"
+                ]
+               }
+              },
+              {
+               "type": "badge",
+               "text": "jwt.invalid",
+               "tone": "danger",
+               "visible": {
+                "$and": [
+                 {
+                  "$eq": [
+                   "$state.jwtVerify.token",
+                   "$state.jwt"
+                  ]
+                 },
+                 {
+                  "$eq": [
+                   "$state.jwtVerify.key",
+                   "$state.jwtKey"
+                  ]
+                 },
+                 {
+                  "$not": "$state.jwtVerify.ok"
+                 }
+                ]
+               }
+              }
+             ]
+            }
+           ],
+           "visible": "$data.jwt.ok"
+          },
+          {
+           "type": "card",
+           "title": "jwt.signTitle",
+           "gap": "small",
+           "children": [
+            {
+             "type": "row",
+             "gap": "medium",
+             "children": [
+              {
+               "type": "column",
+               "gap": "small",
+               "children": [
+                {
+                 "type": "text",
+                 "text": "jwt.header",
+                 "style": "muted"
+                },
+                {
+                 "type": "input",
+                 "bind": "signHeader",
+                 "multiline": true,
+                 "rows": 5,
+                 "mono": true
+                }
+               ],
+               "stretch": true
+              },
+              {
+               "type": "column",
+               "gap": "small",
+               "children": [
+                {
+                 "type": "text",
+                 "text": "jwt.payload",
+                 "style": "muted"
+                },
+                {
+                 "type": "input",
+                 "bind": "signPayload",
+                 "multiline": true,
+                 "rows": 5,
+                 "mono": true
+                }
+               ],
+               "stretch": true
+              }
+             ]
+            },
+            {
+             "type": "text",
+             "text": "jwt.headerHint",
+             "style": "muted",
+             "wrap": true
+            },
+            {
+             "type": "row",
+             "gap": "small",
+             "children": [
+              {
+               "type": "text",
+               "text": {
+                "$if": [
+                 {
+                  "$or": [
+                   {
+                    "$eq": [
+                     "$state.signAlg",
+                     "HS256"
+                    ]
+                   },
+                   {
+                    "$eq": [
+                     "$state.signAlg",
+                     "HS384"
+                    ]
+                   },
+                   {
+                    "$eq": [
+                     "$state.signAlg",
+                     "HS512"
+                    ]
+                   }
+                  ]
+                 },
+                 "jwt.secret",
+                 "jwt.privateKey"
+                ]
+               },
+               "style": "strong",
+               "stretch": true
+              },
+              {
+               "type": "select",
+               "bind": "signAlg",
+               "options": "$data.tokens.algs",
+               "width": 140
+              }
+             ]
+            },
+            {
+             "type": "input",
+             "bind": "signKey",
+             "multiline": true,
+             "rows": 4,
+             "mono": true,
+             "placeholder": "jwt.signKeyPlaceholder"
+            },
+            {
+             "type": "row",
+             "gap": "medium",
+             "children": [
+              {
+               "type": "button",
+               "variant": "primary",
+               "small": true,
+               "label": "jwt.sign",
+               "icon": "pen-line",
+               "action": {
+                "call": {
+                 "method": "POST",
+                 "path": "/native/:op",
+                 "params": {
+                  "op": "sign"
+                 },
+                 "body": {
+                  "header": "$state.signHeader",
+                  "payload": "$state.signPayload",
+                  "alg": "$state.signAlg",
+                  "key": "$state.signKey"
+                 }
+                }
+               }
+              },
+              {
+               "type": "text",
+               "text": "jwt.keysLocal",
+               "style": "muted",
+               "wrap": true,
+               "stretch": true
+              }
+             ]
+            }
+           ]
+          }
+         ],
+         "stretch": true,
+         "scroll": true
+        },
+        {
+         "type": "column",
+         "gap": "medium",
+         "children": [
+          {
+           "type": "text",
+           "text": "jwt.hint",
+           "style": "muted",
+           "wrap": true,
+           "visible": {
+            "$not": "$data.jwt.ok"
+           }
+          },
+          {
+           "type": "spacer",
+           "visible": {
+            "$not": "$data.jwt.ok"
+           }
+          },
+          {
+           "type": "column",
+           "gap": "small",
+           "children": [
+            {
+             "type": "row",
+             "gap": "small",
+             "children": [
+              {
+               "type": "badge",
+               "text": "jwt.expired",
+               "tone": "danger",
+               "visible": "$data.jwt.expired"
+              },
+              {
+               "type": "badge",
+               "text": "jwt.notExpired",
+               "tone": "success",
+               "visible": "$data.jwt.valid"
+              },
+              {
+               "type": "badge",
+               "text": "jwt.notYet",
+               "tone": "warning",
+               "visible": "$data.jwt.notYet"
+              },
+              {
+               "type": "badge",
+               "text": "$data.jwt.alg"
+              }
+             ]
+            },
+            {
+             "type": "table",
+             "rows": "$data.jwt.times",
+             "as": "t",
+             "fit": true,
+             "columns": [
+              {
+               "width": 48,
+               "cell": {
+                "type": "value",
+                "value": "$t.name",
+                "style": "muted"
+               }
+              },
+              {
+               "cell": {
+                "type": "value",
+                "value": "$t.local",
+                "style": "mono"
+               }
+              },
+              {
+               "width": 90,
+               "cell": {
+                "type": "value",
+                "value": "$t.rel",
+                "style": "muted",
+                "align": "end"
+               }
+              },
+              {
+               "width": 40,
+               "cell": {
+                "type": "button",
+                "variant": "plain",
+                "small": true,
+                "icon": "copy",
+                "tooltip": "copy",
+                "action": {
+                 "copy": "$t.iso"
+                }
+               }
+              }
+             ],
+             "visible": "$data.jwt.times"
+            },
+            {
+             "type": "row",
+             "gap": "small",
+             "children": [
+              {
+               "type": "text",
+               "text": "jwt.header",
+               "style": "strong",
+               "stretch": true
+              },
+              {
+               "type": "button",
+               "variant": "ghost",
+               "small": true,
+               "icon": "copy",
+               "tooltip": "copy",
+               "action": {
+                "copy": "$data.jwt.header"
+               }
+              }
+             ]
+            },
+            {
+             "type": "log",
+             "value": "$data.jwt.header",
+             "height": 120
+            },
+            {
+             "type": "row",
+             "gap": "small",
+             "children": [
+              {
+               "type": "text",
+               "text": "jwt.payload",
+               "style": "strong",
+               "stretch": true
+              },
+              {
+               "type": "button",
+               "variant": "ghost",
+               "small": true,
+               "icon": "copy",
+               "tooltip": "copy",
+               "action": {
+                "copy": "$data.jwt.payload"
+               }
+              }
+             ]
+            },
+            {
+             "type": "log",
+             "value": "$data.jwt.payload",
+             "stretch": true
+            }
+           ],
+           "stretch": true,
+           "visible": "$data.jwt.ok"
+          }
+         ],
+         "stretch": true
+        }
+       ]
+      }
+     },
+     {
+      "id": "json",
+      "label": "tab.json",
+      "child": {
+       "type": "column",
+       "gap": "medium",
+       "children": [
+        {
+         "type": "row",
+         "gap": "medium",
+         "children": [
+          {
+           "type": "select",
+           "bind": "jsonAction",
+           "options": [
+            {
+             "value": "format",
+             "label": "json.format"
+            },
+            {
+             "value": "minify",
+             "label": "json.minify"
+            },
+            {
+             "value": "escape",
+             "label": "json.escape"
+            },
+            {
+             "value": "unescape",
+             "label": "json.unescape"
+            }
+           ],
+           "width": 180
+          },
+          {
+           "type": "text",
+           "text": "json.indent",
+           "style": "muted"
+          },
+          {
+           "type": "select",
+           "bind": "jsonIndent",
+           "options": [
+            {
+             "value": "2",
+             "label": "json.indent2"
+            },
+            {
+             "value": "4",
+             "label": "json.indent4"
+            },
+            {
+             "value": "tab",
+             "label": "json.indentTab"
+            }
+           ],
+           "width": 100
+          },
+          {
+           "type": "checkbox",
+           "bind": "jsonSort",
+           "label": "json.sort"
+          }
+         ]
+        },
+        {
+         "type": "row",
+         "gap": "large",
+         "children": [
+          {
+           "type": "column",
+           "gap": "small",
+           "children": [
+            {
+             "type": "input",
+             "bind": "jsonIn",
+             "multiline": true,
+             "rows": 24,
+             "mono": true,
+             "placeholder": "json.placeholder"
+            }
+           ],
+           "stretch": true
+          },
+          {
+           "type": "column",
+           "gap": "small",
+           "children": [
+            {
+             "type": "text",
+             "text": "json.hint",
+             "style": "muted",
+             "wrap": true,
+             "visible": "$data.json.empty"
+            },
+            {
+             "type": "column",
+             "gap": "small",
+             "children": [
+              {
+               "type": "text",
+               "text": {
+                "error": "$data.json.error"
+               },
+               "style": "danger",
+               "wrap": true
+              },
+              {
+               "type": "log",
+               "value": "$data.json.snippet",
+               "height": 60,
+               "visible": "$data.json.snippet"
+              }
+             ],
+             "visible": "$data.json.error"
+            },
+            {
+             "type": "column",
+             "gap": "small",
+             "children": [
+              {
+               "type": "row",
+               "gap": "small",
+               "children": [
+                {
+                 "type": "icon",
+                 "icon": "check",
+                 "tone": "success"
+                },
+                {
+                 "type": "text",
+                 "text": {
+                  "$if": [
+                   "$data.json.type",
+                   {
+                    "key": "json.valid",
+                    "params": {
+                     "size": "$data.json.size"
+                    }
+                   },
+                   {
+                    "key": "json.chars",
+                    "params": {
+                     "size": "$data.json.size"
+                    }
+                   }
+                  ]
+                 },
+                 "style": "success"
+                },
+                {
+                 "type": "badge",
+                 "text": {
+                  "$if": [
+                   {
+                    "$eq": [
+                     "$data.json.type",
+                     "object"
+                    ]
+                   },
+                   "json.type.object",
+                   {
+                    "$if": [
+                     {
+                      "$eq": [
+                       "$data.json.type",
+                       "array"
+                      ]
+                     },
+                     "json.type.array",
+                     {
+                      "$if": [
+                       {
+                        "$eq": [
+                         "$data.json.type",
+                         "string"
+                        ]
+                       },
+                       "json.type.string",
+                       {
+                        "$if": [
+                         {
+                          "$eq": [
+                           "$data.json.type",
+                           "number"
+                          ]
+                         },
+                         "json.type.number",
+                         {
+                          "$if": [
+                           {
+                            "$eq": [
+                             "$data.json.type",
+                             "boolean"
+                            ]
+                           },
+                           "json.type.boolean",
+                           "json.type.null"
+                          ]
+                         }
+                        ]
+                       }
+                      ]
+                     }
+                    ]
+                   }
+                  ]
+                 },
+                 "visible": "$data.json.type"
+                },
+                {
+                 "type": "spacer"
+                },
+                {
+                 "type": "button",
+                 "variant": "ghost",
+                 "small": true,
+                 "icon": "copy",
+                 "tooltip": "copy",
+                 "action": {
+                  "copy": "$data.json.text"
+                 }
+                },
+                {
+                 "type": "button",
+                 "variant": "ghost",
+                 "small": true,
+                 "label": "json.use",
+                 "icon": "arrow-left",
+                 "tooltip": "json.useTitle",
+                 "action": {
+                  "set": {
+                   "jsonIn": "$data.json.text"
+                  }
+                 }
+                }
+               ]
+              },
+              {
+               "type": "log",
+               "value": "$data.json.text",
+               "stretch": true
+              }
+             ],
+             "stretch": true,
+             "visible": "$data.json.ok"
+            }
+           ],
+           "stretch": true
+          }
+         ],
+         "stretch": true
+        }
+       ],
+       "stretch": true
+      }
+     },
+     {
+      "id": "diff",
+      "label": "tab.diff",
+      "child": {
+       "type": "column",
+       "gap": "medium",
+       "children": [
+        {
+         "type": "row",
+         "gap": "medium",
+         "children": [
+          {
+           "type": "select",
+           "bind": "diffMode",
+           "options": [
+            {
+             "value": "text",
+             "label": "diff.modeText"
+            },
+            {
+             "value": "json",
+             "label": "diff.modeJson"
+            }
+           ],
+           "width": 120
+          },
+          {
+           "type": "checkbox",
+           "bind": "diffWs",
+           "label": "diff.ignoreWs"
+          },
+          {
+           "type": "checkbox",
+           "bind": "diffCase",
+           "label": "diff.ignoreCase"
+          },
+          {
+           "type": "checkbox",
+           "bind": "diffAll",
+           "label": "diff.showAll"
+          },
+          {
+           "type": "spacer"
+          },
+          {
+           "type": "button",
+           "variant": "ghost",
+           "small": true,
+           "label": "diff.swap",
+           "icon": "arrow-left-right",
+           "action": {
+            "set": {
+             "diffLeft": "$state.diffRight",
+             "diffRight": "$state.diffLeft"
+            }
+           }
+          }
+         ]
+        },
+        {
+         "type": "row",
+         "gap": "medium",
+         "children": [
+          {
+           "type": "column",
+           "gap": "small",
+           "children": [
+            {
+             "type": "text",
+             "text": "diff.left",
+             "style": "muted"
+            },
+            {
+             "type": "input",
+             "bind": "diffLeft",
+             "multiline": true,
+             "rows": 9,
+             "mono": true
+            }
+           ],
+           "stretch": true
+          },
+          {
+           "type": "column",
+           "gap": "small",
+           "children": [
+            {
+             "type": "text",
+             "text": "diff.right",
+             "style": "muted"
+            },
+            {
+             "type": "input",
+             "bind": "diffRight",
+             "multiline": true,
+             "rows": 9,
+             "mono": true
+            }
+           ],
+           "stretch": true
+          }
+         ]
+        },
+        {
+         "type": "text",
+         "text": "diff.hint",
+         "style": "muted",
+         "wrap": true,
+         "visible": "$data.diff.empty"
+        },
+        {
+         "type": "text",
+         "text": {
+          "error": "$data.diff.error"
+         },
+         "style": "danger",
+         "wrap": true,
+         "visible": "$data.diff.error"
+        },
+        {
+         "type": "column",
+         "gap": "small",
+         "children": [
+          {
+           "type": "row",
+           "gap": "small",
+           "children": [
+            {
+             "type": "icon",
+             "icon": "check",
+             "tone": "success",
+             "visible": "$data.diff.same"
+            },
+            {
+             "type": "text",
+             "text": "diff.same",
+             "style": "success",
+             "visible": "$data.diff.same"
+            },
+            {
+             "type": "text",
+             "text": "$data.diff.added",
+             "style": "success",
+             "visible": {
+              "$not": "$data.diff.same"
+             }
+            },
+            {
+             "type": "text",
+             "text": "$data.diff.removed",
+             "style": "danger",
+             "visible": {
+              "$not": "$data.diff.same"
+             }
+            },
+            {
+             "type": "text",
+             "text": "diff.lines",
+             "style": "muted",
+             "visible": {
+              "$not": "$data.diff.same"
+             }
+            }
+           ]
+          },
+          {
+           "type": "table",
+           "rows": "$data.diff.changes",
+           "as": "c",
+           "fit": true,
+           "visible": "$data.diff.hasChanges",
+           "columns": [
+            {
+             "width": 90,
+             "cell": {
+              "type": "badge",
+              "text": {
+               "$if": [
+                {
+                 "$eq": [
+                  "$c.kind",
+                  "added"
+                 ]
+                },
+                "diff.kind.added",
+                {
+                 "$if": [
+                  {
+                   "$eq": [
+                    "$c.kind",
+                    "removed"
+                   ]
+                  },
+                  "diff.kind.removed",
+                  "diff.kind.changed"
+                 ]
+                }
+               ]
+              },
+              "tone": "$c.tone"
+             }
+            },
+            {
+             "cell": {
+              "type": "value",
+              "value": "$c.path",
+              "style": "mono"
+             }
+            },
+            {
+             "cell": {
+              "type": "value",
+              "value": "$c.before",
+              "style": "danger"
+             }
+            },
+            {
+             "cell": {
+              "type": "value",
+              "value": "$c.after",
+              "style": "success"
+             }
+            }
+           ]
+          },
+          {
+           "type": "table",
+           "rows": "$data.diff.rows",
+           "as": "d",
+           "stretch": true,
+           "columns": [
+            {
+             "width": 14,
+             "cell": {
+              "type": "dot",
+              "tone": "$d.tone",
+              "visible": "$d.tone"
+             }
+            },
+            {
+             "width": 44,
+             "cell": {
+              "type": "value",
+              "value": "$d.ln",
+              "style": "muted",
+              "align": "end"
+             }
+            },
+            {
+             "width": 44,
+             "cell": {
+              "type": "value",
+              "value": "$d.rn",
+              "style": "muted",
+              "align": "end"
+             }
+            },
+            {
+             "width": 16,
+             "cell": {
+              "type": "value",
+              "value": "$d.sign",
+              "style": "mono"
+             }
+            },
+            {
+             "cell": {
+              "type": "row",
+              "gap": "small",
+              "children": [
+               {
+                "type": "value",
+                "value": "$d.text",
+                "style": "mono",
+                "visible": {
+                 "$not": "$d.fold"
+                }
+               },
+               {
+                "type": "text",
+                "text": {
+                 "key": "diff.folded",
+                 "params": {
+                  "count": "$d.hidden"
+                 }
+                },
+                "style": "muted",
+                "visible": "$d.fold"
+               }
+              ]
+             }
+            }
+           ]
+          }
+         ],
+         "stretch": true,
+         "visible": "$data.diff.ok"
+        }
+       ],
+       "stretch": true
+      }
+     },
+     {
+      "id": "codec",
+      "label": "tab.codec",
+      "child": {
+       "type": "column",
+       "gap": "medium",
+       "children": [
+        {
+         "type": "row",
+         "gap": "medium",
+         "children": [
+          {
+           "type": "select",
+           "bind": "codec",
+           "options": [
+            {
+             "value": "base64",
+             "label": "codec.base64"
+            },
+            {
+             "value": "base64url",
+             "label": "codec.base64url"
+            },
+            {
+             "value": "url",
+             "label": "codec.url"
+            },
+            {
+             "value": "html",
+             "label": "codec.html"
+            },
+            {
+             "value": "hex",
+             "label": "codec.hex"
+            },
+            {
+             "value": "unicode",
+             "label": "codec.unicode"
+            },
+            {
+             "value": "json",
+             "label": "codec.json"
+            }
+           ],
+           "width": 220
+          },
+          {
+           "type": "select",
+           "bind": "direction",
+           "options": [
+            {
+             "value": "encode",
+             "label": "codec.encode"
+            },
+            {
+             "value": "decode",
+             "label": "codec.decode"
+            }
+           ],
+           "width": 140
+          },
+          {
+           "type": "button",
+           "variant": "ghost",
+           "small": true,
+           "label": "codec.swap",
+           "icon": "arrow-up-down",
+           "tooltip": "codec.swapTitle",
+           "action": {
+            "set": {
+             "codecIn": "$data.codec.out",
+             "direction": "$data.codec.other"
+            }
+           },
+           "visible": "$data.codec.ok"
+          }
+         ]
+        },
+        {
+         "type": "row",
+         "gap": "large",
+         "children": [
+          {
+           "type": "column",
+           "gap": "small",
+           "children": [
+            {
+             "type": "text",
+             "text": "codec.input",
+             "style": "muted"
+            },
+            {
+             "type": "input",
+             "bind": "codecIn",
+             "multiline": true,
+             "rows": 16,
+             "mono": true
+            }
+           ],
+           "stretch": true
+          },
+          {
+           "type": "column",
+           "gap": "small",
+           "children": [
+            {
+             "type": "row",
+             "gap": "small",
+             "children": [
+              {
+               "type": "text",
+               "text": "codec.output",
+               "style": "muted",
+               "stretch": true
+              },
+              {
+               "type": "button",
+               "variant": "ghost",
+               "small": true,
+               "icon": "copy",
+               "tooltip": "copy",
+               "action": {
+                "copy": "$data.codec.out"
+               },
+               "visible": "$data.codec.ok"
+              }
+             ]
+            },
+            {
+             "type": "text",
+             "text": {
+              "error": "$data.codec.error"
+             },
+             "style": "danger",
+             "wrap": true,
+             "visible": "$data.codec.error"
+            },
+            {
+             "type": "log",
+             "value": "$data.codec.out",
+             "stretch": true,
+             "visible": {
+              "$not": "$data.codec.error"
+             }
+            }
+           ],
+           "stretch": true
+          }
+         ],
+         "stretch": true
+        }
+       ],
+       "stretch": true
+      }
+     },
+     {
+      "id": "hash",
+      "label": "tab.hash",
+      "child": {
+       "type": "column",
+       "gap": "medium",
+       "children": [
+        {
+         "type": "row",
+         "gap": "medium",
+         "children": [
+          {
+           "type": "input",
+           "bind": "hashKey",
+           "mono": true,
+           "placeholder": "hash.hmacKey",
+           "stretch": true
+          },
+          {
+           "type": "select",
+           "bind": "hashFormat",
+           "options": [
+            {
+             "value": "hex",
+             "label": "hash.hex"
+            },
+            {
+             "value": "base64",
+             "label": "hash.base64"
+            }
+           ],
+           "width": 120
+          }
+         ]
+        },
+        {
+         "type": "input",
+         "bind": "hashIn",
+         "multiline": true,
+         "rows": 6,
+         "mono": true,
+         "placeholder": "hash.placeholder"
+        },
+        {
+         "type": "table",
+         "rows": "$data.hash.rows",
+         "as": "h",
+         "fit": true,
+         "columns": [
+          {
+           "width": 120,
+           "cell": {
+            "type": "value",
+            "value": "$h.name",
+            "style": "strong"
+           }
+          },
+          {
+           "cell": {
+            "type": "row",
+            "gap": "small",
+            "children": [
+             {
+              "type": "value",
+              "value": "$h.value",
+              "style": "mono",
+              "visible": "$h.ok"
+             },
+             {
+              "type": "text",
+              "text": "hash.noHmacMd5",
+              "style": "muted",
+              "visible": {
+               "$not": "$h.ok"
+              }
+             }
+            ]
+           }
+          },
+          {
+           "width": 40,
+           "cell": {
+            "type": "button",
+            "variant": "plain",
+            "small": true,
+            "icon": "copy",
+            "tooltip": "copy",
+            "action": {
+             "copy": "$h.value"
+            },
+            "visible": "$h.ok"
+           }
+          }
+         ]
+        }
+       ],
+       "stretch": true
+      }
+     },
+     {
+      "id": "generate",
+      "label": "tab.generate",
+      "child": {
+       "type": "column",
+       "gap": "medium",
+       "children": [
+        {
+         "type": "card",
+         "title": "gen.uuid",
+         "gap": "small",
+         "children": [
+          {
+           "type": "row",
+           "gap": "medium",
+           "children": [
+            {
+             "type": "select",
+             "bind": "uuidVersion",
+             "options": [
+              {
+               "value": "4",
+               "label": "gen.v4"
+              },
+              {
+               "value": "7",
+               "label": "gen.v7"
+              }
+             ],
+             "width": 100
+            },
+            {
+             "type": "input",
+             "bind": "uuidCount",
+             "kind": "number",
+             "width": 90
+            },
+            {
+             "type": "button",
+             "variant": "ghost",
+             "small": true,
+             "label": "gen.generate",
+             "icon": "refresh-cw",
+             "action": {
+              "call": {
+               "method": "POST",
+               "path": "/native/:op",
+               "params": {
+                "op": "uuids"
+               },
+               "body": {
+                "version": "$state.uuidVersion",
+                "count": "$state.uuidCount"
+               }
+              }
+             }
+            },
+            {
+             "type": "spacer"
+            },
+            {
+             "type": "button",
+             "variant": "ghost",
+             "small": true,
+             "icon": "copy",
+             "tooltip": "copy",
+             "action": {
+              "copy": "$state.uuids"
+             },
+             "visible": "$state.uuids"
+            }
+           ]
+          },
+          {
+           "type": "text",
+           "text": {
+            "$if": [
+             {
+              "$eq": [
+               "$state.uuidVersion",
+               "7"
+              ]
+             },
+             "gen.uuid7Hint",
+             "gen.uuid4Hint"
+            ]
+           },
+           "style": "muted",
+           "wrap": true,
+           "visible": {
+            "$not": "$state.uuids"
+           }
+          },
+          {
+           "type": "log",
+           "value": "$state.uuids",
+           "height": 130,
+           "visible": "$state.uuids"
+          }
+         ]
+        },
+        {
+         "type": "card",
+         "title": "gen.random",
+         "gap": "small",
+         "children": [
+          {
+           "type": "row",
+           "gap": "medium",
+           "children": [
+            {
+             "type": "input",
+             "bind": "randLength",
+             "kind": "number",
+             "width": 90
+            },
+            {
+             "type": "select",
+             "bind": "randCharset",
+             "options": [
+              {
+               "value": "alnum",
+               "label": "gen.charset.alnum"
+              },
+              {
+               "value": "hex",
+               "label": "gen.charset.hex"
+              },
+              {
+               "value": "symbols",
+               "label": "gen.charset.symbols"
+              }
+             ],
+             "width": 180
+            },
+            {
+             "type": "button",
+             "variant": "ghost",
+             "small": true,
+             "label": "gen.generate",
+             "icon": "refresh-cw",
+             "action": {
+              "call": {
+               "method": "POST",
+               "path": "/native/:op",
+               "params": {
+                "op": "random"
+               },
+               "body": {
+                "length": "$state.randLength",
+                "charset": "$state.randCharset"
+               }
+              }
+             }
+            },
+            {
+             "type": "spacer"
+            },
+            {
+             "type": "button",
+             "variant": "ghost",
+             "small": true,
+             "icon": "copy",
+             "tooltip": "copy",
+             "action": {
+              "copy": "$state.rand"
+             },
+             "visible": "$state.rand"
+            }
+           ]
+          },
+          {
+           "type": "value",
+           "value": "$state.rand",
+           "style": "mono",
+           "wrap": true,
+           "visible": "$state.rand"
+          }
+         ]
+        },
+        {
+         "type": "card",
+         "title": "gen.time",
+         "gap": "small",
+         "children": [
+          {
+           "type": "row",
+           "gap": "medium",
+           "children": [
+            {
+             "type": "input",
+             "bind": "timeIn",
+             "mono": true,
+             "placeholder": "gen.timePlaceholder",
+             "stretch": true
+            },
+            {
+             "type": "button",
+             "variant": "ghost",
+             "small": true,
+             "label": "gen.now",
+             "icon": "clock",
+             "action": {
+              "call": {
+               "method": "POST",
+               "path": "/native/:op",
+               "params": {
+                "op": "now"
+               },
+               "body": {}
+              }
+             }
+            }
+           ]
+          },
+          {
+           "type": "text",
+           "text": "gen.timeInvalid",
+           "style": "danger",
+           "visible": "$data.time.invalid"
+          },
+          {
+           "type": "table",
+           "rows": "$data.time.rows",
+           "as": "t",
+           "fit": true,
+           "visible": "$data.time.ok",
+           "columns": [
+            {
+             "width": 160,
+             "cell": {
+              "type": "text",
+              "text": {
+               "$if": [
+                {
+                 "$eq": [
+                  "$t.name",
+                  "gen.iso"
+                 ]
+                },
+                "gen.iso",
+                {
+                 "$if": [
+                  {
+                   "$eq": [
+                    "$t.name",
+                    "gen.local"
+                   ]
+                  },
+                  "gen.local",
+                  {
+                   "$if": [
+                    {
+                     "$eq": [
+                      "$t.name",
+                      "gen.seconds"
+                     ]
+                    },
+                    "gen.seconds",
+                    {
+                     "$if": [
+                      {
+                       "$eq": [
+                        "$t.name",
+                        "gen.millis"
+                       ]
+                      },
+                      "gen.millis",
+                      "gen.relative"
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ]
+              },
+              "style": "muted"
+             }
+            },
+            {
+             "cell": {
+              "type": "value",
+              "value": "$t.value",
+              "style": "mono"
+             }
+            },
+            {
+             "width": 40,
+             "cell": {
+              "type": "button",
+              "variant": "plain",
+              "small": true,
+              "icon": "copy",
+              "tooltip": "copy",
+              "action": {
+               "copy": "$t.value"
+              }
+             }
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "scroll": true,
+       "stretch": true
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

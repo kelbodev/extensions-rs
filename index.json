@@ -508,31 +508,18 @@
         "en": "Toolbox"
       },
       "description": {
-        "it": "JWT (decodifica, verifica della firma, creazione), anche dai token delle utenze dell'HTTP client; codifica e decodifica Base64, URL, HTML, hex, Unicode, JSON; hash MD5, SHA, HMAC; UUID, stringhe casuali, timestamp",
-        "en": "JWT (decode, signature check, create), also from the tokens of the HTTP client's user types; Base64, URL, HTML, hex, Unicode, JSON encode and decode; MD5, SHA, HMAC hashes; UUIDs, random strings, timestamps"
+        "it": "JWT (decodifica, verifica della firma, creazione), anche dai token delle utenze dell'HTTP client; JSON (formattazione, validazione con riga e colonna), confronto di testi e JSON; codifica e decodifica Base64, URL, HTML, hex, Unicode, JSON; hash MD5, SHA, HMAC; UUID, stringhe casuali, timestamp",
+        "en": "JWT (decode, signature check, create), also from the tokens of the HTTP client's user types; JSON (format, validation with line and column), text and JSON diff; Base64, URL, HTML, hex, Unicode, JSON encode and decode; MD5, SHA, HMAC hashes; UUIDs, random strings, timestamps"
       },
       "icon": "wrench",
       "version": "2.0.0",
       "kelbo": ">=3",
-      "kelbo3": ">=3.0.0-alpha.5",
+      "kelbo3": ">=3.0.0-alpha.7",
       "kinds": [
-        "component",
-        "addon"
+        "component"
       ],
       "repo": "https://github.com/kelbodev/extensions-rs.git",
-      "path": "installable/toolbox",
-      "addon": [
-        {
-          "host": "http-client",
-          "version": ">=1.2",
-          "optional": true
-        },
-        {
-          "host": "mock-server",
-          "version": ">=1.1",
-          "optional": true
-        }
-      ]
+      "path": "installable/toolbox"
     }
   ]
 }
