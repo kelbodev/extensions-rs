@@ -1,6 +1,6 @@
 [package]
 name = "kelbo-notes"
-version = "2.0.0"
+version = "3.0.0"
 description = "Notes and to-dos for Kelbo 3: lists and sticky notes per project, encrypted with the master password"
 edition.workspace = true
 license.workspace = true

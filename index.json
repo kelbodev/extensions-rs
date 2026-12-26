@@ -343,7 +343,7 @@
         "en": "To-dos and notes per project: lists of items to check and sticky notes, encrypted with the master password"
       },
       "icon": "notebook-pen",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "kelbo": ">=3",
       "kelbo3": ">=3.0.0-alpha.8",
       "kinds": [
