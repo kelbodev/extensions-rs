@@ -72,5 +72,8 @@
   "use.cancel": "Annulla",
   "picker.saturation": "Saturazione",
   "picker.value": "Luminosità",
-  "palettes.saved": "Palette salvata"
+  "palettes.saved": "Palette salvata",
+  "pick.title": "Colore selezionato: il colore principale non cambia",
+  "pick.use": "Usa come principale",
+  "pick.close": "Chiudi"
 }

@@ -90,6 +90,12 @@ test('sezione nativa: colore dai cursori, formati, sfumature, contrasto, palette
   let r = (await api('POST', '/native/parse', { input: 'teal' })).json;
   assert.equal(r.ui.set.h, 180);
   assert.equal((await api('POST', '/native/parse', { input: 'nope' })).json.code, 'color-picker.color_invalid');
+  // un colore scelto tra le sfumature: i suoi formati, il principale non cambia
+  const picked = (await api('GET', '/native/view?h=210&s=66.67&v=60&a=100&bg=&pick=%239fc4ec')).json;
+  assert.equal(picked.hex, '#336699');
+  assert.equal(picked.pick.hex, '#9fc4ec');
+  assert.ok(picked.pick.formats.some(f => f.value === 'rgb(159 196 236)'));
+  assert.equal(v.pick, null);
   v = (await api('GET', '/native/view?h=180&s=100&v=50.2&a=100&bg=')).json;
   assert.equal(v.recent[0].hex, '#008080');
   // palette: nuova, colore aggiunto e tolto, eliminata

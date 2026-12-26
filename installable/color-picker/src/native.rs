@@ -701,7 +701,19 @@ impl ColorPicker {
             .filter_map(|h| parse(h))
             .map(swatch)
             .collect();
+        // il colore scelto tra sfumature e palette: si guarda e si copia, il principale resta
+        let pick = parse(query(req, "pick")).map(|p| {
+            let mut w = swatch(p);
+            w["formats"] = json!(
+                self::formats(p)
+                    .into_iter()
+                    .map(|(name, value)| json!({ "name": name, "value": value }))
+                    .collect::<Vec<_>>()
+            );
+            w
+        });
         json!({
+            "pick": pick.unwrap_or(Value::Null),
             "hex": hex(c), "show": opaque(c), "ink": readable_on(o), "formats": formats,
             "satFrom": track(h, 0.0, v), "satTo": track(h, 100.0, v),
             "valFrom": "#000000", "valTo": track(h, s, 100.0), "alphaTo": opaque(c),

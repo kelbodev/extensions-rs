@@ -72,5 +72,8 @@
   "use.cancel": "Cancel",
   "picker.saturation": "Saturation",
   "picker.value": "Brightness",
-  "palettes.saved": "Palette saved"
+  "palettes.saved": "Palette saved",
+  "pick.title": "Selected color: the main color does not change",
+  "pick.use": "Use as main color",
+  "pick.close": "Close"
 }
