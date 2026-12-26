@@ -513,7 +513,7 @@
         "en": "JWT (decode, signature check, create), also from the tokens of the HTTP client's user types; JSON (format, validation with line and column), text and JSON diff; Base64, URL, HTML, hex, Unicode, JSON encode and decode; MD5, SHA, HMAC hashes; UUIDs, random strings, timestamps"
       },
       "icon": "wrench",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "kelbo": ">=3",
       "kelbo3": ">=3.0.0-alpha.8",
       "kinds": [

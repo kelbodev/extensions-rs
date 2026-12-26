@@ -1,6 +1,6 @@
 [package]
 name = "kelbo-toolbox"
-version = "2.0.0"
+version = "3.0.0"
 description = "Toolbox for Kelbo 3: JWT, JSON, diff, encodings, hashes and generators"
 edition.workspace = true
 license.workspace = true

@@ -4,6 +4,8 @@ All notable changes to the `toolbox` extension. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-26
+
 ### Changed
 - **Native interface of Kelbo 3.** The section is described in `ui.json` instead of the web page (`view.html`, `view.js`, `style.css` removed). Tabs JWT (decode with `Bearer `, expiry badges and times, the HTTP client's tokens in a select, signature check with the secret or a public key in PEM SPKI/PKCS#1, OpenSSH or JWK, signing with HS, RS, PS and ES256/384 from a secret or a PEM PKCS#8/PKCS#1/SEC1 private key), JSON (format with 2, 4 spaces or tabs, sorted keys, minify, to and from a JSON string, the error with line, column and the line with `^`), Diff (lines with Myers, equal lines folded with 3 of context, ignore spaces or case, JSON compared by path), Encoding (Base64, Base64URL, URL, HTML entities, hex, Unicode escapes, JSON string; swap), Hash (MD5, SHA-1/256/384/512, HMAC, hex or Base64) and Generate (UUID v4 and v7, random strings, timestamp ↔ date). All the computing of `view.js` is now in Rust (`src/codec.rs`, `src/jwt.rs`, `src/diff.rs`, `src/native.rs`, with `ring` for signatures and digests). Routes `/native/tokens`, `/native/jwt`, `/native/json`, `/native/diff`, `/native/codec`, `/native/hash`, `/native/time` and `POST /native/:op`. Requires `kelbo3 >=3.0.0-alpha.8`.
 - The add-ons of the HTTP client (JSON and Diff on a response) and of the Mock (edit and import a route body) are removed: they were points of the web pages, which Kelbo 3 no longer has.
