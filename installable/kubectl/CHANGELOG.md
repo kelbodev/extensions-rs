@@ -4,6 +4,8 @@ All notable changes to the `kubectl` extension. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-26
+
 ### Changed
 - The section is native (`ui.json`, drawn by Kelbo 3's native shell): the web page (`view.html`, `sidebar.html`, `view.js`, `style.css`) is gone. Pods are reloaded every five seconds instead of the live watch (`GET …/pods/watch` stays for other clients); logs open in a window with the last lines, reloaded, instead of the output drawer; the chosen namespace is not remembered between sessions. Port-forward opens the Tunnel section's server dialog filled in, as before. Needs a Kelbo 3 with the native shell's `section` action carrying `set` and `open`, and `$if` texts.
 

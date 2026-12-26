@@ -222,7 +222,7 @@
         "en": "Pods of Kubernetes clusters with kubectl: live status, describe, logs, restarts and scale with confirmation, protected contexts, and port-forward as a tunnel of the Tunnels section"
       },
       "icon": "ship-wheel",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "kelbo": ">=3",
       "kelbo3": ">=3.0.0-alpha.8",
       "kinds": [

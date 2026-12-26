@@ -1,6 +1,6 @@
 [package]
 name = "kelbo-kubectl"
-version = "2.0.0"
+version = "3.0.0"
 description = "Kubernetes for Kelbo 3: pods, logs, workloads and the port-forward tunnel transport, with kubectl"
 edition.workspace = true
 license.workspace = true
