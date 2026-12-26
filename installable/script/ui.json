@@ -495,7 +495,7 @@
             "width": 300,
             "cell": {
              "type": "row",
-             "gap": "none",
+             "gap": "small",
              "children": [
               {
                "type": "button",

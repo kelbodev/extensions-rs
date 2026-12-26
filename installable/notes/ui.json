@@ -377,7 +377,7 @@
           "gap": "small",
           "actions": {
            "type": "row",
-           "gap": "none",
+           "gap": "small",
            "children": [
             {
              "type": "button",
@@ -445,7 +445,7 @@
           "children": [
            {
             "type": "row",
-            "gap": "small",
+            "gap": "medium",
             "visible": "$l.hasItems",
             "children": [
              {
@@ -730,12 +730,8 @@
           "gap": "small",
           "actions": {
            "type": "row",
-           "gap": "none",
+           "gap": "small",
            "children": [
-            {
-             "type": "dot",
-             "tone": "$n.hex"
-            },
             {
              "type": "button",
              "icon": "pencil",
@@ -792,7 +788,8 @@
             "value": "$n.when",
             "style": "small"
            }
-          ]
+          ],
+          "color": "$n.hex"
          }
         ]
        }
