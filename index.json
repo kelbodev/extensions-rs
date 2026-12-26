@@ -261,7 +261,7 @@
         "en": "PHP language server for the Editor (Intelephense): completion, type and documentation on hover, function signatures, go to definition, references, file outline and errors while you type; with CodeIgniter 3 and 4 it also knows the models, libraries, services and configurations loaded at runtime"
       },
       "icon": "file-code",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "kelbo": ">=3",
       "kelbo3": ">=3.0.0-alpha.5",
       "kinds": [

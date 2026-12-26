@@ -1,6 +1,6 @@
 {
   "name": "kelbo-ext-lsp-php",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "description": "Kelbo: language server PHP dell'Editor (Intelephense), con CodeIgniter 3 e 4",
   "license": "Apache-2.0",

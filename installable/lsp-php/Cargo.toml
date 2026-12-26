@@ -1,6 +1,6 @@
 [package]
 name = "kelbo-lsp-php"
-version = "1.0.0"
+version = "2.0.0"
 description = "PHP language server of the Kelbo 3 Editor (Intelephense), with CodeIgniter 3 and 4 stubs"
 edition.workspace = true
 license.workspace = true
