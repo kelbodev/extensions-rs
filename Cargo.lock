@@ -1234,6 +1234,7 @@ dependencies = [
 name = "kelbo-ext"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "getrandom 0.3.4",
  "libc",
  "regex",

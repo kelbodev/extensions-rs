@@ -1,0 +1,1296 @@
+{
+ "version": 1,
+ "state": {
+  "mock": "",
+  "tab": "routes",
+  "call": "",
+  "unmatched": false,
+  "mId": "",
+  "mLabel": "",
+  "mPort": "4100",
+  "mCors": true,
+  "rId": "",
+  "rFrom": "",
+  "rMethod": "",
+  "rPath": "",
+  "rStatus": "",
+  "rDelay": "",
+  "rLabel": "",
+  "rHeaders": "",
+  "rBodyType": "",
+  "rBody": ""
+ },
+ "data": {
+  "view": {
+   "get": "/native/view",
+   "query": {
+    "mock": "$state.mock",
+    "call": "$state.call",
+    "unmatched": "$state.unmatched",
+    "lang": "$lang"
+   },
+   "reloadOn": [
+    "show",
+    "refresh",
+    "language",
+    "state",
+    "event:mocks",
+    "every:2"
+   ]
+  }
+ },
+ "sidebar": {
+  "type": "column",
+  "gap": "none",
+  "children": [
+   {
+    "type": "section-head",
+    "title": "sidebar.title",
+    "actions": {
+     "type": "row",
+     "gap": "small",
+     "children": [
+      {
+       "type": "button",
+       "icon": "refresh-cw",
+       "variant": "ghost",
+       "small": true,
+       "tooltip": "core.action.refresh",
+       "action": {
+        "reload": [
+         "view"
+        ]
+       }
+      },
+      {
+       "type": "button",
+       "icon": "plus",
+       "variant": "ghost",
+       "small": true,
+       "tooltip": "sidebar.new",
+       "action": {
+        "open": "mock",
+        "set": {
+         "mId": "",
+         "mLabel": "",
+         "mPort": "4100",
+         "mCors": true
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "type": "each",
+    "items": "$data.view.mocks",
+    "as": "m",
+    "scroll": true,
+    "gap": "none",
+    "empty": {
+     "type": "column",
+     "padding": "medium",
+     "children": [
+      {
+       "type": "text",
+       "text": "sidebar.none",
+       "style": "muted",
+       "wrap": true
+      }
+     ]
+    },
+    "children": [
+     {
+      "type": "item",
+      "title": "$m.label",
+      "subtitle": "$m.port",
+      "icon": "drama",
+      "tone": "$m.tone",
+      "active": {
+       "$eq": [
+        "$m.id",
+        "$state.mock"
+       ]
+      },
+      "action": {
+       "set": {
+        "mock": "$m.id",
+        "call": "",
+        "tab": "routes"
+       }
+      },
+      "trailing": {
+       "type": "row",
+       "gap": "none",
+       "children": [
+        {
+         "type": "button",
+         "icon": "square",
+         "variant": "ghost",
+         "small": true,
+         "tooltip": "header.stop",
+         "visible": "$m.running",
+         "action": {
+          "call": {
+           "method": "POST",
+           "path": "/native/:op",
+           "params": {
+            "op": "toggle"
+           },
+           "body": {
+            "id": "$m.id"
+           }
+          }
+         }
+        },
+        {
+         "type": "button",
+         "icon": "play",
+         "variant": "ghost",
+         "small": true,
+         "tooltip": "header.start",
+         "visible": {
+          "$not": "$m.running"
+         },
+         "action": {
+          "call": {
+           "method": "POST",
+           "path": "/native/:op",
+           "params": {
+            "op": "toggle"
+           },
+           "body": {
+            "id": "$m.id"
+           }
+          }
+         }
+        }
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "root": {
+  "type": "column",
+  "children": [
+   {
+    "type": "empty",
+    "icon": "drama",
+    "text": "empty",
+    "visible": {
+     "$not": "$data.view.mock"
+    }
+   },
+   {
+    "type": "column",
+    "gap": "medium",
+    "stretch": true,
+    "visible": "$data.view.mock",
+    "children": [
+     {
+      "type": "toolbar",
+      "children": [
+       {
+        "type": "dot",
+        "tone": "$data.view.mock.tone"
+       },
+       {
+        "type": "value",
+        "value": "$data.view.mock.label",
+        "style": "heading"
+       },
+       {
+        "type": "value",
+        "value": "$data.view.mock.url",
+        "style": "mono"
+       },
+       {
+        "type": "badge",
+        "text": {
+         "$if": [
+          "$data.view.mock.cors",
+          "header.corsOn",
+          "header.corsOff"
+         ]
+        },
+        "tone": "muted"
+       },
+       {
+        "type": "value",
+        "value": "$data.view.mock.uptime",
+        "style": "muted",
+        "visible": "$data.view.mock.running"
+       },
+       {
+        "type": "spacer"
+       },
+       {
+        "type": "button",
+        "icon": "square",
+        "label": "header.stop",
+        "variant": "ghost",
+        "small": true,
+        "visible": "$data.view.mock.running",
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/native/:op",
+          "params": {
+           "op": "toggle"
+          },
+          "body": {
+           "id": "$state.mock"
+          }
+         }
+        }
+       },
+       {
+        "type": "button",
+        "icon": "play",
+        "label": "header.start",
+        "variant": "primary",
+        "small": true,
+        "visible": {
+         "$not": "$data.view.mock.running"
+        },
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/native/:op",
+          "params": {
+           "op": "toggle"
+          },
+          "body": {
+           "id": "$state.mock"
+          }
+         }
+        }
+       },
+       {
+        "type": "button",
+        "icon": "pencil",
+        "variant": "ghost",
+        "small": true,
+        "action": {
+         "open": "mock",
+         "set": {
+          "mId": "$data.view.mock.edit.mId",
+          "mLabel": "$data.view.mock.edit.mLabel",
+          "mPort": "$data.view.mock.edit.mPort",
+          "mCors": "$data.view.mock.edit.mCors"
+         }
+        }
+       },
+       {
+        "type": "button",
+        "icon": "trash-2",
+        "variant": "ghost",
+        "small": true,
+        "tooltip": "core.action.delete",
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/native/:op",
+          "params": {
+           "op": "removeMock"
+          },
+          "body": {
+           "id": "$state.mock"
+          }
+         },
+         "confirm": {
+          "title": "core.action.delete",
+          "text": {
+           "key": "mockDlg.confirmDelete",
+           "params": {
+            "name": "$data.view.mock.label",
+            "count": "$data.view.mock.routeCount"
+           }
+          },
+          "ok": "core.action.delete",
+          "variant": "danger"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "type": "tabs",
+      "bind": "tab",
+      "stretch": true,
+      "tabs": [
+       {
+        "id": "routes",
+        "label": {
+         "key": "tabs.routesCount",
+         "params": {
+          "count": "$data.view.mock.routeCount"
+         }
+        },
+        "child": {
+         "type": "column",
+         "gap": "medium",
+         "children": [
+          {
+           "type": "text",
+           "text": "routes.hint",
+           "style": "muted",
+           "wrap": true
+          },
+          {
+           "type": "table",
+           "rows": "$data.view.mock.routes",
+           "as": "r",
+           "empty": "routes.none",
+           "action": {
+            "open": "route",
+            "set": {
+             "rId": "$r.edit.rId",
+             "rFrom": "$r.edit.rFrom",
+             "rMethod": "$r.edit.rMethod",
+             "rPath": "$r.edit.rPath",
+             "rStatus": "$r.edit.rStatus",
+             "rDelay": "$r.edit.rDelay",
+             "rLabel": "$r.edit.rLabel",
+             "rHeaders": "$r.edit.rHeaders",
+             "rBodyType": "$r.edit.rBodyType",
+             "rBody": "$r.edit.rBody"
+            }
+           },
+           "columns": [
+            {
+             "width": 70,
+             "cell": {
+              "type": "row",
+              "gap": "none",
+              "children": [
+               {
+                "type": "button",
+                "icon": "arrow-up",
+                "variant": "ghost",
+                "small": true,
+                "tooltip": "routes.up",
+                "disabled": "$r.first",
+                "action": {
+                 "call": {
+                  "method": "POST",
+                  "path": "/native/:op",
+                  "params": {
+                   "op": "move"
+                  },
+                  "body": {
+                   "mock": "$state.mock",
+                   "index": "$r.index",
+                   "dir": -1
+                  }
+                 }
+                }
+               },
+               {
+                "type": "button",
+                "icon": "arrow-down",
+                "variant": "ghost",
+                "small": true,
+                "tooltip": "routes.down",
+                "disabled": "$r.last",
+                "action": {
+                 "call": {
+                  "method": "POST",
+                  "path": "/native/:op",
+                  "params": {
+                   "op": "move"
+                  },
+                  "body": {
+                   "mock": "$state.mock",
+                   "index": "$r.index",
+                   "dir": 1
+                  }
+                 }
+                }
+               }
+              ]
+             }
+            },
+            {
+             "header": "routes.method",
+             "width": 100,
+             "cell": {
+              "type": "badge",
+              "text": {
+               "$if": [
+                "$r.any",
+                "routes.any",
+                "$r.method"
+               ]
+              },
+              "tone": "$r.methodTone"
+             }
+            },
+            {
+             "header": "routes.path",
+             "cell": {
+              "type": "column",
+              "gap": "none",
+              "children": [
+               {
+                "type": "value",
+                "value": "$r.path",
+                "style": "mono"
+               },
+               {
+                "type": "value",
+                "value": "$r.label",
+                "style": "muted",
+                "visible": "$r.label"
+               }
+              ]
+             }
+            },
+            {
+             "header": "routes.status",
+             "width": 70,
+             "cell": {
+              "type": "badge",
+              "text": "$r.status",
+              "tone": "$r.statusTone"
+             }
+            },
+            {
+             "header": "routes.response",
+             "cell": {
+              "type": "column",
+              "gap": "none",
+              "children": [
+               {
+                "type": "text",
+                "text": "routes.noBody",
+                "style": "muted",
+                "visible": "$r.noBody"
+               },
+               {
+                "type": "value",
+                "value": "$r.preview",
+                "style": "muted",
+                "visible": {
+                 "$not": "$r.noBody"
+                }
+               }
+              ]
+             }
+            },
+            {
+             "header": "routes.delay",
+             "width": 80,
+             "cell": {
+              "type": "text",
+              "text": {
+               "key": "routes.delayValue",
+               "params": {
+                "ms": "$r.delay"
+               }
+              },
+              "style": "muted",
+              "visible": "$r.hasDelay"
+             }
+            },
+            {
+             "width": 80,
+             "cell": {
+              "type": "row",
+              "gap": "none",
+              "children": [
+               {
+                "type": "button",
+                "icon": "pencil",
+                "variant": "ghost",
+                "small": true,
+                "action": {
+                 "open": "route",
+                 "set": {
+                  "rId": "$r.edit.rId",
+                  "rFrom": "$r.edit.rFrom",
+                  "rMethod": "$r.edit.rMethod",
+                  "rPath": "$r.edit.rPath",
+                  "rStatus": "$r.edit.rStatus",
+                  "rDelay": "$r.edit.rDelay",
+                  "rLabel": "$r.edit.rLabel",
+                  "rHeaders": "$r.edit.rHeaders",
+                  "rBodyType": "$r.edit.rBodyType",
+                  "rBody": "$r.edit.rBody"
+                 }
+                }
+               },
+               {
+                "type": "button",
+                "icon": "trash-2",
+                "variant": "ghost",
+                "small": true,
+                "tooltip": "core.action.delete",
+                "action": {
+                 "call": {
+                  "method": "POST",
+                  "path": "/native/:op",
+                  "params": {
+                   "op": "deleteRoute"
+                  },
+                  "body": {
+                   "mock": "$state.mock",
+                   "id": "$r.id"
+                  }
+                 },
+                 "confirm": {
+                  "title": "core.action.delete",
+                  "text": {
+                   "key": "routes.confirmDelete",
+                   "params": {
+                    "route": "$r.path"
+                   }
+                  },
+                  "ok": "core.action.delete",
+                  "variant": "danger"
+                 }
+                }
+               }
+              ]
+             }
+            }
+           ]
+          },
+          {
+           "type": "row",
+           "children": [
+            {
+             "type": "button",
+             "icon": "plus",
+             "label": "routes.add",
+             "variant": "ghost",
+             "small": true,
+             "action": {
+              "open": "route",
+              "set": {
+               "rId": "",
+               "rFrom": "",
+               "rMethod": "GET",
+               "rPath": "/",
+               "rStatus": "200",
+               "rDelay": "0",
+               "rLabel": "",
+               "rHeaders": "",
+               "rBodyType": "json",
+               "rBody": "{\n  \"ok\": true\n}"
+              }
+             }
+            },
+            {
+             "type": "spacer"
+            }
+           ]
+          }
+         ]
+        }
+       },
+       {
+        "id": "calls",
+        "label": {
+         "$if": [
+          "$data.view.mock.unmatched",
+          {
+           "key": "tabs.callsUnmatched",
+           "params": {
+            "count": "$data.view.mock.callCount",
+            "unmatched": "$data.view.mock.unmatched"
+           }
+          },
+          {
+           "key": "tabs.callsCount",
+           "params": {
+            "count": "$data.view.mock.callCount"
+           }
+          }
+         ]
+        },
+        "child": {
+         "type": "split",
+         "direction": "horizontal",
+         "sizes": [
+          0.45,
+          0.55
+         ],
+         "id": "calls",
+         "children": [
+          {
+           "type": "column",
+           "gap": "small",
+           "children": [
+            {
+             "type": "row",
+             "gap": "small",
+             "children": [
+              {
+               "type": "checkbox",
+               "bind": "unmatched",
+               "label": "calls.onlyUnmatched"
+              },
+              {
+               "type": "spacer"
+              },
+              {
+               "type": "button",
+               "label": "calls.clear",
+               "variant": "ghost",
+               "small": true,
+               "action": {
+                "call": {
+                 "method": "POST",
+                 "path": "/native/:op",
+                 "params": {
+                  "op": "clearCalls"
+                 },
+                 "body": {
+                  "mock": "$state.mock"
+                 }
+                }
+               }
+              }
+             ]
+            },
+            {
+             "type": "table",
+             "rows": "$data.view.mock.calls",
+             "as": "c",
+             "stretch": true,
+             "empty": {
+              "$if": [
+               "$data.view.mock.running",
+               "calls.none",
+               "calls.noneStopped"
+              ]
+             },
+             "action": {
+              "set": {
+               "call": "$c.id"
+              }
+             },
+             "active": {
+              "$eq": [
+               "$c.id",
+               "$state.call"
+              ]
+             },
+             "columns": [
+              {
+               "width": 80,
+               "cell": {
+                "type": "value",
+                "value": "$c.time",
+                "style": "muted"
+               }
+              },
+              {
+               "width": 90,
+               "cell": {
+                "type": "badge",
+                "text": {
+                 "$if": [
+                  "$c.any",
+                  "routes.any",
+                  "$c.method"
+                 ]
+                },
+                "tone": "$c.methodTone"
+               }
+              },
+              {
+               "cell": {
+                "type": "value",
+                "value": "$c.path",
+                "style": "mono"
+               }
+              },
+              {
+               "width": 60,
+               "cell": {
+                "type": "badge",
+                "text": "$c.status",
+                "tone": "$c.statusTone"
+               }
+              },
+              {
+               "width": 100,
+               "cell": {
+                "type": "badge",
+                "text": {"$if": [{"$eq": ["$c.tag", "calls.noMatch"]}, "calls.noMatch", "calls.preflight"]},
+                "tone": "$c.tagTone",
+                "visible": "$c.tag"
+               }
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "type": "column",
+           "padding": "medium",
+           "children": [
+            {
+             "type": "column",
+             "gap": "medium",
+             "children": [
+              {
+               "type": "empty",
+               "icon": "mouse-pointer-click",
+               "text": "calls.select",
+               "visible": {
+                "$not": "$data.view.call"
+               }
+              },
+              {
+               "type": "column",
+               "gap": "medium",
+               "visible": "$data.view.call",
+               "children": [
+                {
+                 "type": "row",
+                 "gap": "small",
+                 "children": [
+                  {
+                   "type": "badge",
+                   "text": {
+                    "$if": [
+                     "$data.view.call.any",
+                     "routes.any",
+                     "$data.view.call.method"
+                    ]
+                   },
+                   "tone": "$data.view.call.methodTone"
+                  },
+                  {
+                   "type": "value",
+                   "value": "$data.view.call.path",
+                   "style": "mono"
+                  },
+                  {
+                   "type": "badge",
+                   "text": "$data.view.call.status",
+                   "tone": "$data.view.call.statusTone"
+                  },
+                  {
+                   "type": "value",
+                   "value": "$data.view.call.time",
+                   "style": "muted"
+                  },
+                  {
+                   "type": "text",
+                   "text": {
+                    "key": "calls.ms",
+                    "params": {
+                     "ms": "$data.view.call.ms"
+                    }
+                   },
+                   "style": "muted"
+                  },
+                  {
+                   "type": "spacer"
+                  }
+                 ]
+                },
+                {
+                 "type": "text",
+                 "text": "calls.preflightHint",
+                 "visible": {
+                  "$eq": [
+                   "$data.view.call.outcome",
+                   "preflight"
+                  ]
+                 }
+                },
+                {
+                 "type": "text",
+                 "text": {
+                  "key": "calls.matched",
+                  "params": {
+                   "route": "$data.view.call.routeLabel"
+                  }
+                 },
+                 "visible": {
+                  "$eq": [
+                   "$data.view.call.outcome",
+                   "matched"
+                  ]
+                 }
+                },
+                {
+                 "type": "text",
+                 "text": {
+                  "key": "calls.matchedGone",
+                  "params": {
+                   "route": "$data.view.call.routeLabel"
+                  }
+                 },
+                 "visible": {
+                  "$eq": [
+                   "$data.view.call.outcome",
+                   "gone"
+                  ]
+                 }
+                },
+                {
+                 "type": "row",
+                 "gap": "small",
+                 "visible": {
+                  "$eq": [
+                   "$data.view.call.outcome",
+                   "unmatched"
+                  ]
+                 },
+                 "children": [
+                  {
+                   "type": "text",
+                   "text": "calls.unmatched",
+                   "style": "warning"
+                  },
+                  {
+                   "type": "button",
+                   "label": "calls.createRoute",
+                   "variant": "primary",
+                   "small": true,
+                   "action": {
+                    "open": "route",
+                    "set": {
+                     "rId": "$data.view.call.newRoute.rId",
+                     "rFrom": "$data.view.call.newRoute.rFrom",
+                     "rMethod": "$data.view.call.newRoute.rMethod",
+                     "rPath": "$data.view.call.newRoute.rPath",
+                     "rStatus": "$data.view.call.newRoute.rStatus",
+                     "rDelay": "$data.view.call.newRoute.rDelay",
+                     "rLabel": "$data.view.call.newRoute.rLabel",
+                     "rHeaders": "$data.view.call.newRoute.rHeaders",
+                     "rBodyType": "$data.view.call.newRoute.rBodyType",
+                     "rBody": "$data.view.call.newRoute.rBody"
+                    }
+                   }
+                  },
+                  {
+                   "type": "spacer"
+                  }
+                 ]
+                },
+                {
+                 "type": "heading",
+                 "text": "calls.query"
+                },
+                {
+                 "type": "table",
+                 "rows": "$data.view.call.query",
+                 "as": "h",
+                 "empty": "calls.emptyList",
+                 "columns": [
+                  {
+                   "width": 200,
+                   "cell": {
+                    "type": "value",
+                    "value": "$h.name",
+                    "style": "mono"
+                   }
+                  },
+                  {
+                   "cell": {
+                    "type": "value",
+                    "value": "$h.value",
+                    "style": "mono",
+                    "wrap": true
+                   }
+                  }
+                 ]
+                },
+                {
+                 "type": "heading",
+                 "text": "calls.headers"
+                },
+                {
+                 "type": "table",
+                 "rows": "$data.view.call.headers",
+                 "as": "h",
+                 "empty": "calls.emptyList",
+                 "columns": [
+                  {
+                   "width": 200,
+                   "cell": {
+                    "type": "value",
+                    "value": "$h.name",
+                    "style": "mono"
+                   }
+                  },
+                  {
+                   "cell": {
+                    "type": "value",
+                    "value": "$h.value",
+                    "style": "mono",
+                    "wrap": true
+                   }
+                  }
+                 ]
+                },
+                {
+                 "type": "row",
+                 "gap": "small",
+                 "children": [
+                  {
+                   "type": "heading",
+                   "text": "calls.body"
+                  },
+                  {
+                   "type": "value",
+                   "value": "$data.view.call.size",
+                   "style": "muted",
+                   "visible": "$data.view.call.hasSize"
+                  },
+                  {
+                   "type": "spacer"
+                  }
+                 ]
+                },
+                {
+                 "type": "text",
+                 "text": "calls.noBody",
+                 "style": "muted",
+                 "visible": {
+                  "$eq": [
+                   "$data.view.call.bodyKind",
+                   "empty"
+                  ]
+                 }
+                },
+                {
+                 "type": "text",
+                 "text": {
+                  "key": "calls.binary",
+                  "params": {
+                   "size": "$data.view.call.size",
+                   "type": "$data.view.call.type"
+                  }
+                 },
+                 "style": "muted",
+                 "visible": {
+                  "$eq": [
+                   "$data.view.call.bodyKind",
+                   "binary"
+                  ]
+                 }
+                },
+                {
+                 "type": "log",
+                 "value": "$data.view.call.bodyText",
+                 "height": 220,
+                 "visible": {
+                  "$and": [
+                   {
+                    "$ne": [
+                     "$data.view.call.bodyKind",
+                     "empty"
+                    ]
+                   },
+                   {
+                    "$ne": [
+                     "$data.view.call.bodyKind",
+                     "binary"
+                    ]
+                   }
+                  ]
+                 }
+                },
+                {
+                 "type": "text",
+                 "text": {
+                  "key": "calls.truncated",
+                  "params": {
+                   "size": "$data.view.call.size"
+                  }
+                 },
+                 "style": "warning",
+                 "visible": "$data.view.call.truncated"
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "dialogs": {
+  "mock": {
+   "title": {
+    "$if": [
+     "$state.mId",
+     "mockDlg.editTitle",
+     "mockDlg.newTitle"
+    ]
+   },
+   "body": {
+    "type": "column",
+    "children": [
+     {
+      "type": "input",
+      "bind": "mLabel",
+      "label": "mockDlg.name",
+      "placeholder": "mockDlg.namePlaceholder"
+     },
+     {
+      "type": "input",
+      "bind": "mPort",
+      "kind": "number",
+      "label": "mockDlg.port"
+     },
+     {
+      "type": "text",
+      "text": "mockDlg.portHint",
+      "style": "muted",
+      "wrap": true
+     },
+     {
+      "type": "checkbox",
+      "bind": "mCors",
+      "label": "mockDlg.cors"
+     },
+     {
+      "type": "text",
+      "text": "mockDlg.corsHint",
+      "style": "muted",
+      "wrap": true
+     }
+    ]
+   },
+   "buttons": [
+    {
+     "label": "core.action.cancel",
+     "variant": "ghost",
+     "action": {
+      "close": true
+     }
+    },
+    {
+     "label": {
+      "$if": [
+       "$state.mId",
+       "core.action.save",
+       "core.action.add"
+      ]
+     },
+     "variant": "primary",
+     "action": {
+      "call": {
+       "method": "POST",
+       "path": "/native/:op",
+       "params": {
+        "op": "saveMock"
+       },
+       "body": {
+        "id": "$state.mId",
+        "label": "$state.mLabel",
+        "port": "$state.mPort",
+        "cors": "$state.mCors"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "route": {
+   "title": {
+    "$if": [
+     "$state.rId",
+     "routeDlg.editTitle",
+     {
+      "$if": [
+       "$state.rFrom",
+       "routeDlg.fromCallTitle",
+       "routeDlg.newTitle"
+      ]
+     }
+    ]
+   },
+   "size": "large",
+   "body": {
+    "type": "column",
+    "children": [
+     {
+      "type": "row",
+      "gap": "small",
+      "children": [
+       {
+        "type": "select",
+        "bind": "rMethod",
+        "options": [
+         {
+          "value": "ANY",
+          "label": "routes.any"
+         },
+         {
+          "value": "GET",
+          "label": "method.GET"
+         },
+         {
+          "value": "POST",
+          "label": "method.POST"
+         },
+         {
+          "value": "PUT",
+          "label": "method.PUT"
+         },
+         {
+          "value": "PATCH",
+          "label": "method.PATCH"
+         },
+         {
+          "value": "DELETE",
+          "label": "method.DELETE"
+         },
+         {
+          "value": "HEAD",
+          "label": "method.HEAD"
+         },
+         {
+          "value": "OPTIONS",
+          "label": "method.OPTIONS"
+         }
+        ],
+        "width": 140
+       },
+       {
+        "type": "input",
+        "bind": "rPath",
+        "placeholder": "routeDlg.pathPlaceholder",
+        "mono": true,
+        "stretch": true
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": "routeDlg.pathHint",
+      "style": "muted",
+      "wrap": true
+     },
+     {
+      "type": "row",
+      "gap": "medium",
+      "children": [
+       {
+        "type": "input",
+        "bind": "rStatus",
+        "kind": "number",
+        "label": "routeDlg.status",
+        "stretch": true
+       },
+       {
+        "type": "input",
+        "bind": "rDelay",
+        "kind": "number",
+        "label": "routeDlg.delay",
+        "stretch": true
+       },
+       {
+        "type": "input",
+        "bind": "rLabel",
+        "label": "routeDlg.label",
+        "stretch": true
+       }
+      ]
+     },
+     {
+      "type": "input",
+      "bind": "rHeaders",
+      "label": "routeDlg.headers",
+      "placeholder": "routeDlg.headersPlaceholder",
+      "multiline": true,
+      "rows": 2,
+      "mono": true
+     },
+     {
+      "type": "select",
+      "bind": "rBodyType",
+      "label": "routeDlg.body",
+      "width": 180,
+      "options": [
+       {
+        "value": "json",
+        "label": "routeDlg.bodyTypes.json"
+       },
+       {
+        "value": "text",
+        "label": "routeDlg.bodyTypes.text"
+       },
+       {
+        "value": "none",
+        "label": "routeDlg.bodyTypes.none"
+       }
+      ]
+     },
+     {
+      "type": "input",
+      "bind": "rBody",
+      "multiline": true,
+      "rows": 8,
+      "mono": true,
+      "visible": {
+       "$ne": [
+        "$state.rBodyType",
+        "none"
+       ]
+      }
+     }
+    ]
+   },
+   "buttons": [
+    {
+     "label": "core.action.cancel",
+     "variant": "ghost",
+     "action": {
+      "close": true
+     }
+    },
+    {
+     "label": {
+      "$if": [
+       "$state.rId",
+       "core.action.save",
+       "core.action.add"
+      ]
+     },
+     "variant": "primary",
+     "action": {
+      "call": {
+       "method": "POST",
+       "path": "/native/:op",
+       "params": {
+        "op": "saveRoute"
+       },
+       "body": {
+        "mock": "$state.mock",
+        "id": "$state.rId",
+        "method": "$state.rMethod",
+        "path": "$state.rPath",
+        "status": "$state.rStatus",
+        "delay": "$state.rDelay",
+        "label": "$state.rLabel",
+        "headers": "$state.rHeaders",
+        "bodyType": "$state.rBodyType",
+        "body": "$state.rBody"
+       }
+      }
+     }
+    }
+   ]
+  }
+ }
+}

@@ -581,6 +581,25 @@ pub fn bytes_text(n: f64, lang: &str) -> String {
     format!("{num} {}", units[i])
 }
 
+/// Un istante nell'ora del computer: `14:05:09`, con la data `26/12/26 14:05:09` in italiano e
+/// `12/26/26 14:05:09` in inglese
+pub fn time_text(ms: i64, lang: &str, with_date: bool) -> String {
+    use chrono::{Local, TimeZone};
+    let Some(t) = Local.timestamp_millis_opt(ms).single() else {
+        return String::new();
+    };
+    let time = t.format("%H:%M:%S").to_string();
+    if !with_date {
+        return time;
+    }
+    let date = if lang == "it" {
+        t.format("%d/%m/%y")
+    } else {
+        t.format("%m/%d/%y")
+    };
+    format!("{date} {time}")
+}
+
 /// `new Date(ms).toISOString()`
 pub fn iso_from_ms(ms: i64) -> String {
     let (secs, millis) = (ms.div_euclid(1000), ms.rem_euclid(1000));

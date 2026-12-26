@@ -39,10 +39,6 @@
   "calls.matchedGone": "Answered by the route {route} (deleted since)",
   "calls.unmatched": "No route matches: 404 answer.",
   "calls.createRoute": "Create route from this call",
-  "calls.unmatchedTitle": {
-    "one": "{count} call without a route",
-    "other": "{count} calls without a route"
-  },
   "calls.query": "Query",
   "calls.headers": "Headers",
   "calls.body": "Body",
@@ -54,7 +50,6 @@
   "mockDlg.editTitle": "Mock server",
   "mockDlg.name": "Name",
   "mockDlg.namePlaceholder": "e.g. Payments API",
-  "mockDlg.nameRequired": "Enter the name of the mock",
   "mockDlg.port": "Port",
   "mockDlg.portHint": "Listening on 127.0.0.1 only. If the mock is running, changing the port restarts it.",
   "mockDlg.cors": "CORS",
@@ -100,11 +95,24 @@
   "errors.route_body": "Invalid or too large body (at most 1 MB)",
   "errors.route_headers": "Invalid headers (name without spaces, value on one line)",
   "errors.route_label": "Note too long",
-  "pill.title": "Mock {name} listening on {url}",
   "running.mocks": {
     "one": "{count} mock server running",
     "other": "{count} mock servers running"
   },
-  "addons.failed": "The add-on failed: {error}",
-  "addons.routeGone": "The route no longer exists"
+  "method.GET": "GET",
+  "method.POST": "POST",
+  "method.PUT": "PUT",
+  "method.PATCH": "PATCH",
+  "method.DELETE": "DELETE",
+  "method.HEAD": "HEAD",
+  "method.OPTIONS": "OPTIONS",
+  "tabs.routesCount": {
+    "one": "Routes ({count})",
+    "other": "Routes ({count})"
+  },
+  "tabs.callsCount": "Calls ({count})",
+  "tabs.callsUnmatched": "Calls ({count}, {unmatched} unmatched)",
+  "routeDlg.pathPlaceholder": "/users/:id",
+  "routeDlg.headersPlaceholder": "X-Request-Id: 42",
+  "calls.emptyList": "—"
 }

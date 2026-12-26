@@ -101,6 +101,16 @@
         "path": "/mocks/:id/events",
         "handler": "events",
         "stream": true
+      },
+      {
+        "method": "GET",
+        "path": "/native/view",
+        "handler": "nativeView"
+      },
+      {
+        "method": "POST",
+        "path": "/native/:op",
+        "handler": "nativeOp"
       }
     ]
   },
@@ -155,19 +165,6 @@
     ]
   },
   "frontend": {
-    "html": "view.html",
-    "sidebar": "sidebar.html",
-    "js": "view.js",
-    "css": "style.css",
-    "preload": true
-  },
-  "addonPoints": [
-    {
-      "id": "route-body",
-      "description": {
-        "it": "Pulsanti accanto al corpo della risposta di una rotta",
-        "en": "Buttons next to the response body of a route"
-      }
-    }
-  ]
+    "ui": "ui.json"
+  }
 }

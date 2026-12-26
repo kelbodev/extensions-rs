@@ -39,10 +39,6 @@
   "calls.matchedGone": "Risposta della rotta {route} (poi eliminata)",
   "calls.unmatched": "Nessuna rotta corrisponde: risposta 404.",
   "calls.createRoute": "Crea rotta da questa chiamata",
-  "calls.unmatchedTitle": {
-    "one": "{count} chiamata senza rotta",
-    "other": "{count} chiamate senza rotta"
-  },
   "calls.query": "Query",
   "calls.headers": "Header",
   "calls.body": "Body",
@@ -54,7 +50,6 @@
   "mockDlg.editTitle": "Mock server",
   "mockDlg.name": "Nome",
   "mockDlg.namePlaceholder": "es. API pagamenti",
-  "mockDlg.nameRequired": "Scrivi il nome del mock",
   "mockDlg.port": "Porta",
   "mockDlg.portHint": "In ascolto solo su 127.0.0.1. Se il mock è avviato, cambiando porta si riavvia.",
   "mockDlg.cors": "CORS",
@@ -100,11 +95,24 @@
   "errors.route_body": "Body non valido o troppo grande (massimo 1 MB)",
   "errors.route_headers": "Header non validi (nome senza spazi, valore su una riga)",
   "errors.route_label": "Nota troppo lunga",
-  "pill.title": "Mock {name} in ascolto su {url}",
   "running.mocks": {
     "one": "{count} mock server avviato",
     "other": "{count} mock server avviati"
   },
-  "addons.failed": "L'add-on non ha funzionato: {error}",
-  "addons.routeGone": "La rotta non esiste più"
+  "method.GET": "GET",
+  "method.POST": "POST",
+  "method.PUT": "PUT",
+  "method.PATCH": "PATCH",
+  "method.DELETE": "DELETE",
+  "method.HEAD": "HEAD",
+  "method.OPTIONS": "OPTIONS",
+  "tabs.routesCount": {
+    "one": "Rotte ({count})",
+    "other": "Rotte ({count})"
+  },
+  "tabs.callsCount": "Chiamate ({count})",
+  "tabs.callsUnmatched": "Chiamate ({count}, {unmatched} senza rotta)",
+  "routeDlg.pathPlaceholder": "/users/:id",
+  "routeDlg.headersPlaceholder": "X-Request-Id: 42",
+  "calls.emptyList": "—"
 }

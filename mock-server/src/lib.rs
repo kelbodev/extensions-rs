@@ -7,6 +7,7 @@
 #![allow(clippy::result_large_err)]
 
 mod http;
+mod native;
 
 use kelbo_ext::validate::{KEY_RE, is_port, is_text};
 use kelbo_ext::{Ctx, Error, Extension, Map, Request, Result, Section, Sse, Value, js, json};
@@ -745,6 +746,8 @@ impl Extension for MockServer {
             "calls",
             "clearCalls",
             "events",
+            "nativeView",
+            "nativeOp",
         ]
     }
 
@@ -777,6 +780,9 @@ impl Extension for MockServer {
     }
 
     fn route(&self, handler: &str, req: &Request) -> Result<Value> {
+        if let Some(r) = self.native_route(handler, req) {
+            return r;
+        }
         let me = &self.0;
         let b = if js::truthy(Some(&req.body)) {
             req.body.clone()
