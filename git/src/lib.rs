@@ -5,6 +5,7 @@
 
 #![allow(clippy::result_large_err)]
 
+mod native;
 mod push;
 mod watch;
 
@@ -256,6 +257,7 @@ fn find_git_root(start: &Path) -> Option<PathBuf> {
     }
 }
 
+#[derive(Clone)]
 struct Repo {
     id: String,
     label: String,
@@ -1245,6 +1247,17 @@ impl Extension for Git {
             "pushPresets",
             "savePushPresets",
             "action",
+            "nativeRepos",
+            "nativeView",
+            "nativeLog",
+            "nativeCommit",
+            "nativeBranches",
+            "nativeDiff",
+            "nativeConflict",
+            "nativeMergePreview",
+            "nativeJob",
+            "nativeWidget",
+            "nativeOp",
         ]
     }
 
@@ -1371,6 +1384,9 @@ impl Extension for Git {
     }
 
     fn route(&self, handler: &str, req: &Request) -> Result<Value> {
+        if let Some(r) = self.native_route(handler, req) {
+            return r;
+        }
         let me = &self.0;
         match handler {
             "listRepos" => Ok(Value::Array(me.repos().iter().map(Repo::json).collect())),

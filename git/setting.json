@@ -100,14 +100,66 @@
         "path": "/repos/:id/action",
         "handler": "action",
         "stream": true
+      },
+      {
+        "method": "GET",
+        "path": "/native/repos",
+        "handler": "nativeRepos"
+      },
+      {
+        "method": "GET",
+        "path": "/native/view",
+        "handler": "nativeView"
+      },
+      {
+        "method": "GET",
+        "path": "/native/log",
+        "handler": "nativeLog"
+      },
+      {
+        "method": "GET",
+        "path": "/native/commit",
+        "handler": "nativeCommit"
+      },
+      {
+        "method": "GET",
+        "path": "/native/branches",
+        "handler": "nativeBranches"
+      },
+      {
+        "method": "GET",
+        "path": "/native/diff",
+        "handler": "nativeDiff"
+      },
+      {
+        "method": "GET",
+        "path": "/native/conflict",
+        "handler": "nativeConflict"
+      },
+      {
+        "method": "GET",
+        "path": "/native/merge-preview",
+        "handler": "nativeMergePreview"
+      },
+      {
+        "method": "GET",
+        "path": "/native/job",
+        "handler": "nativeJob"
+      },
+      {
+        "method": "GET",
+        "path": "/native/widget",
+        "handler": "nativeWidget"
+      },
+      {
+        "method": "POST",
+        "path": "/native/:op",
+        "handler": "nativeOp"
       }
     ]
   },
   "frontend": {
-    "html": "view.html",
-    "sidebar": "sidebar.html",
-    "js": "view.js",
-    "css": "style.css"
+    "ui": "ui.json"
   },
   "mcp": {
     "tools": [
@@ -177,7 +229,7 @@
         "en": "Branch, ahead/behind, changed files, last commits; fetch, pull and push (confirming the commits to send)"
       },
       "size": "m",
-      "js": "widget.js"
+      "ui": "widget.json"
     }
   ],
   "projects": {

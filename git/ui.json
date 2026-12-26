@@ -1,0 +1,2715 @@
+{
+ "version": 1,
+ "state": {
+  "repo": "",
+  "tab": "changes",
+  "message": "",
+  "commit": "",
+  "diffFile": "",
+  "diffCommit": "",
+  "diffAll": false,
+  "conflictFile": "",
+  "jobRepo": "",
+  "newBranch": "",
+  "startPoint": "",
+  "mergeBranch": "",
+  "mergeMode": "ff",
+  "presetLabel": "",
+  "presetArgs": "",
+  "logSearch": ""
+ },
+ "data": {
+  "repos": {
+   "get": "/native/repos",
+   "reloadOn": [
+    "show",
+    "refresh",
+    "event:core-projects-changed"
+   ]
+  },
+  "view": {
+   "get": "/native/view",
+   "query": {
+    "repo": "$state.repo"
+   },
+   "reloadOn": [
+    "show",
+    "refresh",
+    "event:git-changed",
+    "event:core-projects-changed"
+   ]
+  },
+  "log": {
+   "get": "/native/log",
+   "query": {
+    "repo": "$state.repo"
+   },
+   "reloadOn": [
+    "show",
+    "refresh",
+    "event:git-changed"
+   ]
+  },
+  "commit": {
+   "get": "/native/commit",
+   "query": {
+    "repo": "$state.repo",
+    "hash": "$state.commit"
+   },
+   "when": "$state.commit"
+  },
+  "branches": {
+   "get": "/native/branches",
+   "query": {
+    "repo": "$state.repo"
+   },
+   "reloadOn": [
+    "show",
+    "refresh",
+    "event:git-changed"
+   ]
+  },
+  "diff": {
+   "get": "/native/diff",
+   "query": {
+    "repo": "$state.repo",
+    "file": "$state.diffFile",
+    "commit": "$state.diffCommit",
+    "all": "$state.diffAll"
+   },
+   "when": "$state.diffFile",
+   "reloadOn": [
+    "event:git-changed"
+   ]
+  },
+  "conflict": {
+   "get": "/native/conflict",
+   "query": {
+    "repo": "$state.repo",
+    "file": "$state.conflictFile"
+   },
+   "when": "$state.conflictFile"
+  },
+  "preview": {
+   "get": "/native/merge-preview",
+   "query": {
+    "repo": "$state.repo",
+    "branch": "$state.mergeBranch"
+   },
+   "when": "$state.mergeBranch"
+  },
+  "job": {
+   "get": "/native/job",
+   "query": {
+    "repo": "$state.jobRepo"
+   },
+   "when": "$state.jobRepo",
+   "reloadOn": [
+    "every:1"
+   ]
+  }
+ },
+ "sidebar": {
+  "type": "column",
+  "gap": "none",
+  "children": [
+   {
+    "type": "section-head",
+    "title": "sidebar.title",
+    "actions": {
+     "type": "row",
+     "gap": "small",
+     "children": [
+      {
+       "type": "button",
+       "variant": "ghost",
+       "small": true,
+       "icon": "refresh-cw",
+       "tooltip": "core.action.refresh",
+       "action": {
+        "reload": [
+         "repos",
+         "view"
+        ]
+       }
+      },
+      {
+       "type": "button",
+       "variant": "ghost",
+       "small": true,
+       "icon": "folder",
+       "tooltip": "core.projects.buttonTitle",
+       "action": {
+        "core": "projects"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "type": "each",
+    "items": "$data.repos.repos",
+    "as": "r",
+    "scroll": true,
+    "gap": "none",
+    "empty": {
+     "type": "column",
+     "gap": "small",
+     "children": [
+      {
+       "type": "text",
+       "text": "sidebar.none",
+       "style": "muted",
+       "wrap": true
+      }
+     ],
+     "padding": "medium"
+    },
+    "children": [
+     {
+      "type": "item",
+      "title": "$r.label",
+      "subtitle": "$r.path",
+      "icon": "git-branch",
+      "active": {
+       "$eq": [
+        "$r.id",
+        "$data.view.repo"
+       ]
+      },
+      "action": {
+       "set": {
+        "repo": "$r.id",
+        "commit": ""
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "root": {
+  "type": "column",
+  "gap": "medium",
+  "children": [
+   {
+    "type": "empty",
+    "icon": "git-branch",
+    "text": "sidebar.none",
+    "hint": "sidebar.noneHint",
+    "visible": "$data.view.none"
+   },
+   {
+    "type": "column",
+    "gap": "medium",
+    "children": [
+     {
+      "type": "row",
+      "gap": "small",
+      "children": [
+       {
+        "type": "icon",
+        "icon": "git-branch",
+        "tone": "accent"
+       },
+       {
+        "type": "text",
+        "text": "$data.view.label",
+        "style": "heading"
+       },
+       {
+        "type": "badge",
+        "text": "$data.view.branch",
+        "tone": "accent",
+        "visible": {
+         "$not": "$data.view.detached"
+        }
+       },
+       {
+        "type": "badge",
+        "text": "header.detached",
+        "tone": "warning",
+        "visible": "$data.view.detached"
+       },
+       {
+        "type": "badge",
+        "text": "$data.view.aheadText",
+        "tone": "success",
+        "visible": {
+         "$gt": [
+          "$data.view.ahead",
+          0
+         ]
+        },
+        "tooltip": "widget.aheadTitle"
+       },
+       {
+        "type": "badge",
+        "text": "$data.view.behindText",
+        "tone": "warning",
+        "visible": {
+         "$gt": [
+          "$data.view.behind",
+          0
+         ]
+        },
+        "tooltip": "widget.behindTitle"
+       },
+       {
+        "type": "badge",
+        "text": {
+         "key": "header.stash",
+         "params": {
+          "count": "$data.view.stash"
+         }
+        },
+        "visible": {
+         "$gt": [
+          "$data.view.stash",
+          0
+         ]
+        }
+       },
+       {
+        "type": "badge",
+        "text": "header.merging",
+        "tone": "danger",
+        "visible": "$data.view.merging"
+       },
+       {
+        "type": "spacer"
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "small": true,
+        "label": "job.running",
+        "icon": "loader",
+        "action": {
+         "open": "job",
+         "set": {
+          "jobRepo": "$data.view.repo"
+         }
+        },
+        "visible": "$data.view.running"
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "small": true,
+        "label": "widget.fetch",
+        "icon": "refresh-cw",
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/native/:op",
+          "params": {
+           "op": "action"
+          },
+          "body": {
+           "repo": "$data.view.repo",
+           "action": "fetch"
+          }
+         }
+        }
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "small": true,
+        "label": "widget.pull",
+        "icon": "arrow-down",
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/native/:op",
+          "params": {
+           "op": "action"
+          },
+          "body": {
+           "repo": "$data.view.repo",
+           "action": "pull"
+          }
+         }
+        }
+       },
+       {
+        "type": "button",
+        "variant": "primary",
+        "small": true,
+        "label": "widget.push",
+        "icon": "arrow-up",
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/native/:op",
+          "params": {
+           "op": "action"
+          },
+          "body": {
+           "repo": "$data.view.repo",
+           "action": "push"
+          }
+         },
+         "confirm": {
+          "title": "widget.push",
+          "text": {
+           "key": "widget.confirmPush",
+           "params": {
+            "count": "$data.view.ahead",
+            "branch": "$data.view.branch"
+           }
+          },
+          "ok": "widget.push"
+         }
+        }
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "small": true,
+        "icon": "settings-2",
+        "tooltip": "push.manage",
+        "action": {
+         "open": "presets"
+        }
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "small": true,
+        "icon": "refresh-cw",
+        "tooltip": "core.action.refresh",
+        "action": {
+         "reload": [
+          "view",
+          "log",
+          "branches"
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "type": "row",
+      "gap": "small",
+      "children": [
+       {
+        "type": "text",
+        "text": "push.menuTitle",
+        "style": "muted"
+       },
+       {
+        "type": "each",
+        "items": "$data.view.presets",
+        "as": "p",
+        "direction": "row",
+        "gap": "small",
+        "children": [
+         {
+          "type": "button",
+          "variant": "ghost",
+          "small": true,
+          "label": "$p.label",
+          "icon": "send",
+          "action": {
+           "call": {
+            "method": "POST",
+            "path": "/native/:op",
+            "params": {
+             "op": "action"
+            },
+            "body": {
+             "repo": "$data.view.repo",
+             "action": "push",
+             "preset": "$p.id"
+            }
+           },
+           "confirm": {
+            "title": {
+             "key": "push.confirmTitle",
+             "params": {
+              "name": "$p.label"
+             }
+            },
+            "text": "push.confirmText",
+            "code": "$p.command",
+            "ok": "push.run"
+           }
+          }
+         }
+        ]
+       }
+      ],
+      "visible": "$data.view.hasPresets"
+     },
+     {
+      "type": "tabs",
+      "bind": "tab",
+      "stretch": true,
+      "tabs": [
+       {
+        "id": "changes",
+        "label": {
+         "key": "tab.changes",
+         "params": {
+          "count": "$data.view.count"
+         }
+        },
+        "child": {
+         "type": "column",
+         "gap": "medium",
+         "children": [
+          {
+           "type": "card",
+           "tone": "warning",
+           "visible": "$data.view.merging",
+           "gap": "small",
+           "children": [
+            {
+             "type": "row",
+             "gap": "small",
+             "children": [
+              {
+               "type": "text",
+               "text": "merge.banner",
+               "style": "strong"
+              },
+              {
+               "type": "text",
+               "text": {
+                "key": "merge.conflicts",
+                "params": {
+                 "count": "$data.view.conflicts.length"
+                }
+               },
+               "style": "danger",
+               "visible": "$data.view.hasConflicts"
+              },
+              {
+               "type": "text",
+               "text": "merge.resolved",
+               "style": "success",
+               "visible": {
+                "$not": "$data.view.hasConflicts"
+               }
+              },
+              {
+               "type": "spacer"
+              },
+              {
+               "type": "button",
+               "variant": "ghost",
+               "small": true,
+               "label": "merge.abort",
+               "icon": "x",
+               "action": {
+                "call": {
+                 "method": "POST",
+                 "path": "/native/:op",
+                 "params": {
+                  "op": "action"
+                 },
+                 "body": {
+                  "repo": "$data.view.repo",
+                  "action": "merge_abort"
+                 }
+                },
+                "confirm": {
+                 "title": "merge.abort",
+                 "text": "merge.confirmAbort",
+                 "ok": "merge.abort",
+                 "variant": "danger"
+                }
+               }
+              },
+              {
+               "type": "button",
+               "variant": "primary",
+               "small": true,
+               "label": "merge.continue",
+               "icon": "check",
+               "action": {
+                "call": {
+                 "method": "POST",
+                 "path": "/native/:op",
+                 "params": {
+                  "op": "action"
+                 },
+                 "body": {
+                  "repo": "$data.view.repo",
+                  "action": "merge_continue"
+                 }
+                }
+               },
+               "visible": {
+                "$not": "$data.view.hasConflicts"
+               }
+              }
+             ]
+            },
+            {
+             "type": "text",
+             "text": "merge.hint",
+             "style": "muted",
+             "wrap": true,
+             "visible": "$data.view.hasConflicts"
+            }
+           ]
+          },
+          {
+           "type": "empty",
+           "icon": "check",
+           "text": "files.clean",
+           "visible": {
+            "$not": "$data.view.hasFiles"
+           }
+          },
+          {
+           "type": "column",
+           "gap": "none",
+           "children": [
+            {
+             "type": "table",
+             "rows": "$data.view.files",
+             "as": "f",
+             "fit": true,
+             "visible": "$data.view.hasFiles",
+             "columns": [
+              {
+               "width": 40,
+               "cell": {
+                "type": "row",
+                "gap": "small",
+                "children": [
+                 {
+                  "type": "button",
+                  "variant": "plain",
+                  "small": true,
+                  "icon": "square-check",
+                  "tooltip": "files.unpick",
+                  "action": {
+                   "call": {
+                    "method": "POST",
+                    "path": "/native/:op",
+                    "params": {
+                     "op": "pick"
+                    },
+                    "body": {
+                     "repo": "$data.view.repo",
+                     "file": "$f.name"
+                    }
+                   }
+                  },
+                  "visible": "$f.picked"
+                 },
+                 {
+                  "type": "button",
+                  "variant": "plain",
+                  "small": true,
+                  "icon": "square",
+                  "tooltip": "files.pick",
+                  "action": {
+                   "call": {
+                    "method": "POST",
+                    "path": "/native/:op",
+                    "params": {
+                     "op": "pick"
+                    },
+                    "body": {
+                     "repo": "$data.view.repo",
+                     "file": "$f.name"
+                    }
+                   }
+                  },
+                  "visible": {
+                   "$not": "$f.picked"
+                  }
+                 }
+                ]
+               }
+              },
+              {
+               "width": 36,
+               "cell": {
+                "type": "badge",
+                "text": "$f.label",
+                "tone": "$f.tone"
+               }
+              },
+              {
+               "cell": {
+                "type": "value",
+                "value": "$f.name",
+                "style": "mono"
+               }
+              },
+              {
+               "width": 130,
+               "cell": {
+                "type": "row",
+                "gap": "small",
+                "children": [
+                 {
+                  "type": "spacer"
+                 },
+                 {
+                  "type": "button",
+                  "variant": "primary",
+                  "small": true,
+                  "label": "mergeEditor.short",
+                  "icon": "git-merge",
+                  "action": {
+                   "open": "conflict",
+                   "set": {
+                    "conflictFile": "$f.name"
+                   }
+                  },
+                  "visible": "$f.conflicted"
+                 },
+                 {
+                  "type": "button",
+                  "variant": "ghost",
+                  "small": true,
+                  "icon": "file-diff",
+                  "tooltip": "diff.open",
+                  "action": {
+                   "open": "diff",
+                   "set": {
+                    "diffFile": "$f.name",
+                    "diffCommit": "",
+                    "diffAll": false
+                   }
+                  }
+                 }
+                ]
+               }
+              }
+             ]
+            }
+           ],
+           "scroll": true,
+           "stretch": true,
+           "visible": "$data.view.hasFiles"
+          },
+          {
+           "type": "card",
+           "gap": "small",
+           "visible": {
+            "$and": [
+             "$data.view.hasFiles",
+             {
+              "$not": "$data.view.merging"
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "input",
+             "bind": "message",
+             "multiline": true,
+             "rows": 3,
+             "placeholder": "commit.placeholder"
+            },
+            {
+             "type": "row",
+             "gap": "small",
+             "children": [
+              {
+               "type": "text",
+               "text": {
+                "$if": [
+                 {
+                  "$gt": [
+                   "$data.view.picked",
+                   0
+                  ]
+                 },
+                 {
+                  "key": "commit.picked",
+                  "params": {
+                   "count": "$data.view.picked"
+                  }
+                 },
+                 {
+                  "key": "commit.all",
+                  "params": {
+                   "count": "$data.view.count"
+                  }
+                 }
+                ]
+               },
+               "style": "muted"
+              },
+              {
+               "type": "button",
+               "variant": "ghost",
+               "small": true,
+               "label": "files.pickNone",
+               "icon": "x",
+               "action": {
+                "call": {
+                 "method": "POST",
+                 "path": "/native/:op",
+                 "params": {
+                  "op": "pickNone"
+                 },
+                 "body": {
+                  "repo": "$data.view.repo"
+                 }
+                }
+               },
+               "visible": {
+                "$gt": [
+                 "$data.view.picked",
+                 0
+                ]
+               }
+              },
+              {
+               "type": "spacer"
+              },
+              {
+               "type": "button",
+               "variant": "ghost",
+               "small": true,
+               "label": "commit.commit",
+               "icon": "check",
+               "action": {
+                "call": {
+                 "method": "POST",
+                 "path": "/native/:op",
+                 "params": {
+                  "op": "commit"
+                 },
+                 "body": {
+                  "repo": "$data.view.repo",
+                  "message": "$state.message"
+                 }
+                }
+               }
+              },
+              {
+               "type": "button",
+               "variant": "primary",
+               "small": true,
+               "label": "commit.commitPush",
+               "icon": "arrow-up",
+               "action": {
+                "call": {
+                 "method": "POST",
+                 "path": "/native/:op",
+                 "params": {
+                  "op": "commit"
+                 },
+                 "body": {
+                  "repo": "$data.view.repo",
+                  "message": "$state.message",
+                  "push": true
+                 }
+                }
+               }
+              }
+             ]
+            }
+           ]
+          }
+         ],
+         "stretch": true
+        }
+       },
+       {
+        "id": "history",
+        "label": "log.title",
+        "child": {
+         "type": "column",
+         "gap": "medium",
+         "children": [
+          {
+           "type": "input",
+           "bind": "logSearch",
+           "placeholder": "log.search"
+          },
+          {
+           "type": "table",
+           "rows": "$data.log.entries",
+           "as": "e",
+           "stretch": true,
+           "empty": "log.none",
+           "action": {
+            "set": {
+             "commit": "$e.hash"
+            }
+           },
+           "active": {
+            "$eq": [
+             "$e.hash",
+             "$state.commit"
+            ]
+           },
+           "search": {
+            "query": "$state.logSearch",
+            "fields": [
+             "subject",
+             "author",
+             "short"
+            ]
+           },
+           "columns": [
+            {
+             "header": "log.sha",
+             "width": 80,
+             "cell": {
+              "type": "value",
+              "value": "$e.short",
+              "style": "mono"
+             }
+            },
+            {
+             "header": "log.message",
+             "cell": {
+              "type": "row",
+              "gap": "small",
+              "children": [
+               {
+                "type": "each",
+                "items": "$e.refs",
+                "as": "r",
+                "direction": "row",
+                "gap": "small",
+                "children": [
+                 {
+                  "type": "badge",
+                  "text": "$r.name",
+                  "tone": "$r.tone"
+                 }
+                ]
+               },
+               {
+                "type": "value",
+                "value": "$e.subject"
+               }
+              ]
+             }
+            },
+            {
+             "header": "log.author",
+             "width": 150,
+             "cell": {
+              "type": "value",
+              "value": "$e.author",
+              "style": "muted"
+             }
+            },
+            {
+             "header": "log.date",
+             "width": 140,
+             "cell": {
+              "type": "value",
+              "value": "$e.date",
+              "style": "muted"
+             }
+            }
+           ]
+          },
+          {
+           "type": "card",
+           "visible": "$data.commit",
+           "gap": "small",
+           "title": {
+            "key": "drawer.title",
+            "params": {
+             "hash": "$data.commit.short"
+            }
+           },
+           "actions": {
+            "type": "row",
+            "gap": "small",
+            "children": [
+             {
+              "type": "button",
+              "variant": "ghost",
+              "small": true,
+              "icon": "copy",
+              "tooltip": "drawer.copy",
+              "action": {
+               "copy": "$data.commit.hash"
+              }
+             },
+             {
+              "type": "button",
+              "variant": "ghost",
+              "small": true,
+              "icon": "x",
+              "tooltip": "core.action.close",
+              "action": {
+               "set": {
+                "commit": ""
+               }
+              }
+             }
+            ]
+           },
+           "children": [
+            {
+             "type": "log",
+             "value": "$data.commit.body",
+             "height": 70
+            },
+            {
+             "type": "table",
+             "rows": "$data.commit.files",
+             "as": "f",
+             "fit": true,
+             "columns": [
+              {
+               "width": 36,
+               "cell": {
+                "type": "badge",
+                "text": "$f.label",
+                "tone": "$f.tone"
+               }
+              },
+              {
+               "cell": {
+                "type": "value",
+                "value": "$f.name",
+                "style": "mono"
+               }
+              },
+              {
+               "width": 44,
+               "cell": {
+                "type": "button",
+                "variant": "plain",
+                "small": true,
+                "icon": "file-diff",
+                "tooltip": "diff.open",
+                "action": {
+                 "open": "diff",
+                 "set": {
+                  "diffFile": "$f.name",
+                  "diffCommit": "$data.commit.hash",
+                  "diffAll": false
+                 }
+                }
+               }
+              }
+             ]
+            }
+           ]
+          }
+         ],
+         "stretch": true
+        }
+       },
+       {
+        "id": "branches",
+        "label": "tab.branches",
+        "child": {
+         "type": "column",
+         "gap": "small",
+         "children": [
+          {
+           "type": "row",
+           "gap": "small",
+           "children": [
+            {
+             "type": "text",
+             "text": "pop.local",
+             "style": "strong"
+            },
+            {
+             "type": "spacer"
+            },
+            {
+             "type": "button",
+             "variant": "ghost",
+             "small": true,
+             "label": "pop.new",
+             "icon": "plus",
+             "action": {
+              "open": "newBranch",
+              "set": {
+               "newBranch": "",
+               "startPoint": ""
+              }
+             }
+            },
+            {
+             "type": "button",
+             "variant": "ghost",
+             "small": true,
+             "label": {
+              "key": "pop.mergeInto",
+              "params": {
+               "branch": "$data.branches.current"
+              }
+             },
+             "icon": "git-merge",
+             "action": {
+              "open": "merge",
+              "set": {
+               "mergeBranch": "",
+               "mergeMode": "ff"
+              }
+             },
+             "visible": "$data.branches.canMerge"
+            }
+           ]
+          },
+          {
+           "type": "table",
+           "rows": "$data.branches.local",
+           "as": "b",
+           "fit": true,
+           "columns": [
+            {
+             "cell": {
+              "type": "row",
+              "gap": "small",
+              "children": [
+               {
+                "type": "value",
+                "value": "$b.name",
+                "style": "mono"
+               },
+               {
+                "type": "badge",
+                "text": "pop.current",
+                "tone": "success",
+                "visible": "$b.current"
+               },
+               {
+                "type": "badge",
+                "text": "pop.merged",
+                "visible": {
+                 "$and": [
+                  "$b.merged",
+                  {
+                   "$not": "$b.current"
+                  }
+                 ]
+                }
+               },
+               {
+                "type": "badge",
+                "text": "pop.gone",
+                "tone": "warning",
+                "visible": "$b.gone"
+               }
+              ]
+             }
+            },
+            {
+             "width": 160,
+             "cell": {
+              "type": "text",
+              "text": "$b.track",
+              "style": "muted"
+             }
+            },
+            {
+             "cell": {
+              "type": "value",
+              "value": "$b.subject",
+              "style": "muted"
+             }
+            },
+            {
+             "width": 100,
+             "cell": {
+              "type": "value",
+              "value": "$b.date",
+              "style": "muted"
+             }
+            },
+            {
+             "width": 120,
+             "cell": {
+              "type": "row",
+              "gap": "small",
+              "children": [
+               {
+                "type": "spacer"
+               },
+               {
+                "type": "button",
+                "variant": "ghost",
+                "small": true,
+                "icon": "log-in",
+                "tooltip": "pop.switch",
+                "action": {
+                 "call": {
+                  "method": "POST",
+                  "path": "/native/:op",
+                  "params": {
+                   "op": "action"
+                  },
+                  "body": {
+                   "repo": "$data.view.repo",
+                   "action": "checkout",
+                   "branch": "$b.name"
+                  }
+                 }
+                },
+                "visible": {
+                 "$not": "$b.current"
+                }
+               },
+               {
+                "type": "button",
+                "variant": "ghost",
+                "small": true,
+                "icon": "git-merge",
+                "tooltip": {
+                 "key": "pop.mergeInto",
+                 "params": {
+                  "branch": "$data.branches.current"
+                 }
+                },
+                "action": {
+                 "open": "merge",
+                 "set": {
+                  "mergeBranch": "$b.name",
+                  "mergeMode": "ff"
+                 }
+                },
+                "visible": {
+                 "$not": "$b.current"
+                }
+               },
+               {
+                "type": "button",
+                "variant": "ghost",
+                "small": true,
+                "icon": "trash-2",
+                "tooltip": "pop.delete",
+                "action": {
+                 "call": {
+                  "method": "POST",
+                  "path": "/native/:op",
+                  "params": {
+                   "op": "action"
+                  },
+                  "body": {
+                   "repo": "$data.view.repo",
+                   "action": "branch_delete",
+                   "branch": "$b.name"
+                  }
+                 },
+                 "confirm": {
+                  "title": "pop.delete",
+                  "text": {
+                   "key": "delete.confirm",
+                   "params": {
+                    "name": "$b.name"
+                   }
+                  },
+                  "ok": "pop.delete",
+                  "variant": "danger"
+                 }
+                },
+                "visible": {
+                 "$not": "$b.current"
+                }
+               }
+              ]
+             }
+            }
+           ]
+          },
+          {
+           "type": "text",
+           "text": "pop.remote",
+           "style": "strong",
+           "visible": "$data.branches.hasRemote"
+          },
+          {
+           "type": "table",
+           "rows": "$data.branches.remote",
+           "as": "r",
+           "fit": true,
+           "visible": "$data.branches.hasRemote",
+           "columns": [
+            {
+             "cell": {
+              "type": "row",
+              "gap": "small",
+              "children": [
+               {
+                "type": "value",
+                "value": "$r.name",
+                "style": "mono"
+               },
+               {
+                "type": "badge",
+                "text": "pop.hasLocal",
+                "visible": "$r.hasLocal"
+               }
+              ]
+             }
+            },
+            {
+             "cell": {
+              "type": "value",
+              "value": "$r.subject",
+              "style": "muted"
+             }
+            },
+            {
+             "width": 60,
+             "cell": {
+              "type": "row",
+              "gap": "small",
+              "children": [
+               {
+                "type": "spacer"
+               },
+               {
+                "type": "button",
+                "variant": "ghost",
+                "small": true,
+                "icon": "log-in",
+                "tooltip": {
+                 "$if": [
+                  "$r.hasLocal",
+                  "pop.switchLocal",
+                  "pop.createLocal"
+                 ]
+                },
+                "action": {
+                 "call": {
+                  "method": "POST",
+                  "path": "/native/:op",
+                  "params": {
+                   "op": "action"
+                  },
+                  "body": {
+                   "repo": "$data.view.repo",
+                   "action": "checkout",
+                   "branch": "$r.target"
+                  }
+                 }
+                }
+               }
+              ]
+             }
+            }
+           ]
+          }
+         ],
+         "scroll": true,
+         "stretch": true
+        }
+       }
+      ]
+     }
+    ],
+    "stretch": true,
+    "visible": {
+     "$not": "$data.view.none"
+    }
+   }
+  ],
+  "padding": "medium",
+  "stretch": true
+ },
+ "dialogs": {
+  "diff": {
+   "title": {
+    "key": "diff.title",
+    "params": {
+     "file": "$state.diffFile"
+    }
+   },
+   "size": "large",
+   "body": {
+    "type": "column",
+    "gap": "small",
+    "children": [
+     {
+      "type": "row",
+      "gap": "medium",
+      "children": [
+       {
+        "type": "text",
+        "text": {
+         "$if": [
+          "$data.diff.commit",
+          "diff.commitLegendShort",
+          "diff.legendShort"
+         ]
+        },
+        "style": "muted",
+        "stretch": true
+       },
+       {
+        "type": "checkbox",
+        "bind": "diffAll",
+        "label": "diff.wholeFile"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": "diff.untracked",
+      "style": "muted",
+      "visible": "$data.diff.untracked"
+     },
+     {
+      "type": "text",
+      "text": "diff.binary",
+      "style": "muted",
+      "visible": "$data.diff.binary"
+     },
+     {
+      "type": "text",
+      "text": "diff.none",
+      "style": "muted",
+      "visible": {
+       "$and": [
+        "$data.diff.empty",
+        {
+         "$not": "$data.diff.binary"
+        }
+       ]
+      }
+     },
+     {
+      "type": "text",
+      "text": "diff.truncated",
+      "style": "warning",
+      "visible": "$data.diff.truncated"
+     },
+     {
+      "type": "table",
+      "rows": "$data.diff.rows",
+      "as": "d",
+      "stretch": true,
+      "visible": {
+       "$not": "$data.diff.empty"
+      },
+      "columns": [
+       {
+        "width": 14,
+        "cell": {
+         "type": "dot",
+         "tone": "$d.tone",
+         "visible": "$d.tone"
+        }
+       },
+       {
+        "width": 48,
+        "cell": {
+         "type": "text",
+         "text": "$d.ln",
+         "style": "muted",
+         "align": "end"
+        }
+       },
+       {
+        "width": 48,
+        "cell": {
+         "type": "text",
+         "text": "$d.rn",
+         "style": "muted",
+         "align": "end"
+        }
+       },
+       {
+        "width": 16,
+        "cell": {
+         "type": "text",
+         "text": "$d.sign",
+         "style": "mono"
+        }
+       },
+       {
+        "cell": {
+         "type": "row",
+         "gap": "small",
+         "children": [
+          {
+           "type": "value",
+           "value": "$d.text",
+           "style": "mono",
+           "visible": {
+            "$not": "$d.hunk"
+           }
+          },
+          {
+           "type": "value",
+           "value": "$d.text",
+           "style": "accent",
+           "visible": "$d.hunk"
+          }
+         ]
+        }
+       },
+       {
+        "width": 40,
+        "cell": {
+         "type": "button",
+         "variant": "plain",
+         "small": true,
+         "icon": "undo-2",
+         "tooltip": "diff.revertBlock",
+         "action": {
+          "call": {
+           "method": "POST",
+           "path": "/native/:op",
+           "params": {
+            "op": "revertBlock"
+           },
+           "body": {
+            "repo": "$data.view.repo",
+            "file": "$state.diffFile",
+            "h": "$d.h",
+            "b": "$d.b",
+            "all": "$state.diffAll"
+           }
+          }
+         },
+         "visible": {
+          "$and": [
+           "$d.revert",
+           "$data.diff.blocks"
+          ]
+         }
+        }
+       }
+      ]
+     }
+    ],
+    "height": 520
+   },
+   "buttons": [
+    {
+     "label": {
+      "$if": [
+       "$data.diff.untracked",
+       "diff.deleteFile",
+       "diff.revertAll"
+      ]
+     },
+     "variant": "danger",
+     "visible": "$data.diff.working",
+     "action": {
+      "call": {
+       "method": "POST",
+       "path": "/native/:op",
+       "params": {
+        "op": "revert"
+       },
+       "body": {
+        "repo": "$data.view.repo",
+        "file": "$state.diffFile",
+        "untracked": "$data.diff.untracked"
+       }
+      },
+      "confirm": {
+       "title": {
+        "$if": [
+         "$data.diff.untracked",
+         "diff.deleteFile",
+         "diff.revertAll"
+        ]
+       },
+       "text": {
+        "$if": [
+         "$data.diff.untracked",
+         {
+          "key": "diff.confirmDelete",
+          "params": {
+           "file": "$state.diffFile"
+          }
+         },
+         {
+          "key": "diff.confirmRevertAll",
+          "params": {
+           "file": "$state.diffFile"
+          }
+         }
+        ]
+       },
+       "ok": {
+        "$if": [
+         "$data.diff.untracked",
+         "diff.deleteFile",
+         "diff.revertAll"
+        ]
+       },
+       "variant": "danger"
+      }
+     }
+    },
+    {
+     "label": "core.action.close",
+     "variant": "ghost",
+     "action": {
+      "do": [
+       {
+        "set": {
+         "diffFile": ""
+        }
+       },
+       {
+        "close": true
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "conflict": {
+   "title": {
+    "key": "mergeEditor.title",
+    "params": {
+     "file": "$state.conflictFile"
+    }
+   },
+   "size": "large",
+   "body": {
+    "type": "column",
+    "gap": "small",
+    "children": [
+     {
+      "type": "column",
+      "gap": "medium",
+      "children": [
+       {
+        "type": "text",
+        "text": {
+         "$if": [
+          "$data.conflict.binary",
+          "mergeEditor.binary",
+          {
+           "$if": [
+            "$data.conflict.tooLarge",
+            "mergeEditor.tooLarge",
+            {
+             "key": "mergeEditor.whole",
+             "params": {
+              "ours": "$data.conflict.ours",
+              "theirs": "$data.conflict.theirs"
+             }
+            }
+           ]
+          }
+         ]
+        },
+        "wrap": true
+       },
+       {
+        "type": "row",
+        "gap": "medium",
+        "children": [
+         {
+          "type": "column",
+          "gap": "small",
+          "children": [
+           {
+            "type": "text",
+            "text": {
+             "key": "mergeEditor.ours",
+             "params": {
+              "name": "$data.conflict.ours"
+             }
+            },
+            "style": "strong"
+           },
+           {
+            "type": "text",
+            "text": "mergeEditor.deleted",
+            "style": "muted",
+            "visible": "$data.conflict.oursMissing"
+           },
+           {
+            "type": "log",
+            "value": "$data.conflict.oursText",
+            "visible": {
+             "$not": "$data.conflict.oursMissing"
+            }
+           }
+          ],
+          "stretch": true
+         },
+         {
+          "type": "column",
+          "gap": "small",
+          "children": [
+           {
+            "type": "text",
+            "text": {
+             "key": "mergeEditor.theirs",
+             "params": {
+              "name": "$data.conflict.theirs"
+             }
+            },
+            "style": "strong"
+           },
+           {
+            "type": "text",
+            "text": "mergeEditor.deleted",
+            "style": "muted",
+            "visible": "$data.conflict.theirsMissing"
+           },
+           {
+            "type": "log",
+            "value": "$data.conflict.theirsText",
+            "visible": {
+             "$not": "$data.conflict.theirsMissing"
+            }
+           }
+          ],
+          "stretch": true
+         }
+        ],
+        "stretch": true
+       },
+       {
+        "type": "row",
+        "gap": "small",
+        "children": [
+         {
+          "type": "spacer"
+         },
+         {
+          "type": "button",
+          "variant": "ghost",
+          "small": true,
+          "label": "mergeEditor.keepOurs",
+          "action": {
+           "call": {
+            "method": "POST",
+            "path": "/native/:op",
+            "params": {
+             "op": "resolve"
+            },
+            "body": {
+             "repo": "$data.view.repo",
+             "file": "$state.conflictFile",
+             "take": "ours"
+            }
+           }
+          },
+          "visible": {
+           "$and": [
+            "$data.conflict.textual",
+            {
+             "$not": "$data.conflict.oursMissing"
+            }
+           ]
+          }
+         },
+         {
+          "type": "button",
+          "variant": "ghost",
+          "small": true,
+          "label": "mergeEditor.keepTheirs",
+          "action": {
+           "call": {
+            "method": "POST",
+            "path": "/native/:op",
+            "params": {
+             "op": "resolve"
+            },
+            "body": {
+             "repo": "$data.view.repo",
+             "file": "$state.conflictFile",
+             "take": "theirs"
+            }
+           }
+          },
+          "visible": {
+           "$and": [
+            "$data.conflict.textual",
+            {
+             "$not": "$data.conflict.theirsMissing"
+            }
+           ]
+          }
+         },
+         {
+          "type": "button",
+          "variant": "danger",
+          "small": true,
+          "label": "mergeEditor.delete",
+          "action": {
+           "call": {
+            "method": "POST",
+            "path": "/native/:op",
+            "params": {
+             "op": "resolve"
+            },
+            "body": {
+             "repo": "$data.view.repo",
+             "file": "$state.conflictFile",
+             "take": "delete"
+            }
+           },
+           "confirm": {
+            "title": "mergeEditor.delete",
+            "text": {
+             "key": "mergeEditor.confirmDelete",
+             "params": {
+              "file": "$state.conflictFile"
+             }
+            },
+            "ok": "mergeEditor.delete",
+            "variant": "danger"
+           }
+          },
+          "visible": "$data.conflict.canDelete"
+         }
+        ]
+       }
+      ],
+      "stretch": true,
+      "visible": "$data.conflict.whole"
+     },
+     {
+      "type": "column",
+      "gap": "small",
+      "children": [
+       {
+        "type": "row",
+        "gap": "small",
+        "children": [
+         {
+          "type": "text",
+          "text": {
+           "key": "mergeEditor.progress",
+           "params": {
+            "done": "$data.conflict.done",
+            "total": "$data.conflict.count"
+           }
+          },
+          "style": "muted"
+         },
+         {
+          "type": "spacer"
+         },
+         {
+          "type": "button",
+          "variant": "ghost",
+          "small": true,
+          "label": "mergeEditor.allOurs",
+          "action": {
+           "call": {
+            "method": "POST",
+            "path": "/native/:op",
+            "params": {
+             "op": "chooseAll"
+            },
+            "body": {
+             "repo": "$data.view.repo",
+             "file": "$state.conflictFile",
+             "choice": "ours"
+            }
+           }
+          }
+         },
+         {
+          "type": "button",
+          "variant": "ghost",
+          "small": true,
+          "label": "mergeEditor.allTheirs",
+          "action": {
+           "call": {
+            "method": "POST",
+            "path": "/native/:op",
+            "params": {
+             "op": "chooseAll"
+            },
+            "body": {
+             "repo": "$data.view.repo",
+             "file": "$state.conflictFile",
+             "choice": "theirs"
+            }
+           }
+          }
+         }
+        ]
+       },
+       {
+        "type": "each",
+        "items": "$data.conflict.conflicts",
+        "as": "c",
+        "gap": "small",
+        "scroll": true,
+        "stretch": true,
+        "children": [
+         {
+          "type": "card",
+          "gap": "small",
+          "title": {
+           "key": "mergeEditor.conflict",
+           "params": {
+            "n": "$c.n",
+            "total": "$data.conflict.count"
+           }
+          },
+          "actions": {
+           "type": "row",
+           "gap": "small",
+           "children": [
+            {
+             "type": "button",
+             "variant": "plain",
+             "small": true,
+             "label": "mergeEditor.useOurs",
+             "action": {
+              "call": {
+               "method": "POST",
+               "path": "/native/:op",
+               "params": {
+                "op": "choose"
+               },
+               "body": {
+                "repo": "$data.view.repo",
+                "file": "$state.conflictFile",
+                "i": "$c.i",
+                "choice": "ours"
+               }
+              }
+             },
+             "visible": {
+              "$ne": [
+               "$c.choice",
+               "ours"
+              ]
+             }
+            },
+            {
+             "type": "button",
+             "variant": "plain",
+             "small": true,
+             "label": "mergeEditor.useTheirs",
+             "action": {
+              "call": {
+               "method": "POST",
+               "path": "/native/:op",
+               "params": {
+                "op": "choose"
+               },
+               "body": {
+                "repo": "$data.view.repo",
+                "file": "$state.conflictFile",
+                "i": "$c.i",
+                "choice": "theirs"
+               }
+              }
+             },
+             "visible": {
+              "$ne": [
+               "$c.choice",
+               "theirs"
+              ]
+             }
+            },
+            {
+             "type": "button",
+             "variant": "plain",
+             "small": true,
+             "label": "mergeEditor.both",
+             "action": {
+              "call": {
+               "method": "POST",
+               "path": "/native/:op",
+               "params": {
+                "op": "choose"
+               },
+               "body": {
+                "repo": "$data.view.repo",
+                "file": "$state.conflictFile",
+                "i": "$c.i",
+                "choice": "ours-theirs"
+               }
+              }
+             },
+             "visible": {
+              "$ne": [
+               "$c.choice",
+               "ours-theirs"
+              ]
+             }
+            },
+            {
+             "type": "button",
+             "variant": "plain",
+             "small": true,
+             "label": "mergeEditor.bothReverse",
+             "action": {
+              "call": {
+               "method": "POST",
+               "path": "/native/:op",
+               "params": {
+                "op": "choose"
+               },
+               "body": {
+                "repo": "$data.view.repo",
+                "file": "$state.conflictFile",
+                "i": "$c.i",
+                "choice": "theirs-ours"
+               }
+              }
+             },
+             "visible": {
+              "$ne": [
+               "$c.choice",
+               "theirs-ours"
+              ]
+             }
+            },
+            {
+             "type": "button",
+             "variant": "plain",
+             "small": true,
+             "label": "mergeEditor.none",
+             "action": {
+              "call": {
+               "method": "POST",
+               "path": "/native/:op",
+               "params": {
+                "op": "choose"
+               },
+               "body": {
+                "repo": "$data.view.repo",
+                "file": "$state.conflictFile",
+                "i": "$c.i",
+                "choice": "none"
+               }
+              }
+             },
+             "visible": {
+              "$ne": [
+               "$c.choice",
+               "none"
+              ]
+             }
+            },
+            {
+             "type": "button",
+             "variant": "primary",
+             "small": true,
+             "label": "mergeEditor.useOurs",
+             "icon": "check",
+             "action": {
+              "call": {
+               "method": "POST",
+               "path": "/native/:op",
+               "params": {
+                "op": "choose"
+               },
+               "body": {
+                "repo": "$data.view.repo",
+                "file": "$state.conflictFile",
+                "i": "$c.i",
+                "choice": "ours"
+               }
+              }
+             },
+             "visible": {
+              "$eq": [
+               "$c.choice",
+               "ours"
+              ]
+             }
+            },
+            {
+             "type": "button",
+             "variant": "primary",
+             "small": true,
+             "label": "mergeEditor.useTheirs",
+             "icon": "check",
+             "action": {
+              "call": {
+               "method": "POST",
+               "path": "/native/:op",
+               "params": {
+                "op": "choose"
+               },
+               "body": {
+                "repo": "$data.view.repo",
+                "file": "$state.conflictFile",
+                "i": "$c.i",
+                "choice": "theirs"
+               }
+              }
+             },
+             "visible": {
+              "$eq": [
+               "$c.choice",
+               "theirs"
+              ]
+             }
+            },
+            {
+             "type": "button",
+             "variant": "primary",
+             "small": true,
+             "label": "mergeEditor.both",
+             "icon": "check",
+             "action": {
+              "call": {
+               "method": "POST",
+               "path": "/native/:op",
+               "params": {
+                "op": "choose"
+               },
+               "body": {
+                "repo": "$data.view.repo",
+                "file": "$state.conflictFile",
+                "i": "$c.i",
+                "choice": "ours-theirs"
+               }
+              }
+             },
+             "visible": {
+              "$eq": [
+               "$c.choice",
+               "ours-theirs"
+              ]
+             }
+            },
+            {
+             "type": "button",
+             "variant": "primary",
+             "small": true,
+             "label": "mergeEditor.bothReverse",
+             "icon": "check",
+             "action": {
+              "call": {
+               "method": "POST",
+               "path": "/native/:op",
+               "params": {
+                "op": "choose"
+               },
+               "body": {
+                "repo": "$data.view.repo",
+                "file": "$state.conflictFile",
+                "i": "$c.i",
+                "choice": "theirs-ours"
+               }
+              }
+             },
+             "visible": {
+              "$eq": [
+               "$c.choice",
+               "theirs-ours"
+              ]
+             }
+            },
+            {
+             "type": "button",
+             "variant": "primary",
+             "small": true,
+             "label": "mergeEditor.none",
+             "icon": "check",
+             "action": {
+              "call": {
+               "method": "POST",
+               "path": "/native/:op",
+               "params": {
+                "op": "choose"
+               },
+               "body": {
+                "repo": "$data.view.repo",
+                "file": "$state.conflictFile",
+                "i": "$c.i",
+                "choice": "none"
+               }
+              }
+             },
+             "visible": {
+              "$eq": [
+               "$c.choice",
+               "none"
+              ]
+             }
+            }
+           ]
+          },
+          "children": [
+           {
+            "type": "row",
+            "gap": "medium",
+            "children": [
+             {
+              "type": "column",
+              "gap": "small",
+              "children": [
+               {
+                "type": "text",
+                "text": {
+                 "key": "mergeEditor.ours",
+                 "params": {
+                  "name": "$data.conflict.ours"
+                 }
+                },
+                "style": "success"
+               },
+               {
+                "type": "log",
+                "value": "$c.ours",
+                "empty": "mergeEditor.empty"
+               }
+              ],
+              "stretch": true
+             },
+             {
+              "type": "column",
+              "gap": "small",
+              "children": [
+               {
+                "type": "text",
+                "text": {
+                 "key": "mergeEditor.theirs",
+                 "params": {
+                  "name": "$data.conflict.theirs"
+                 }
+                },
+                "style": "accent"
+               },
+               {
+                "type": "log",
+                "value": "$c.theirs",
+                "empty": "mergeEditor.empty"
+               }
+              ],
+              "stretch": true
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "row",
+        "gap": "small",
+        "children": [
+         {
+          "type": "text",
+          "text": "mergeEditor.result",
+          "style": "strong"
+         },
+         {
+          "type": "text",
+          "text": "mergeEditor.resultHint",
+          "style": "muted"
+         }
+        ]
+       },
+       {
+        "type": "log",
+        "value": "$data.conflict.result",
+        "height": 140
+       }
+      ],
+      "stretch": true,
+      "visible": {
+       "$not": "$data.conflict.whole"
+      }
+     }
+    ],
+    "height": 560
+   },
+   "buttons": [
+    {
+     "label": "core.action.cancel",
+     "variant": "ghost",
+     "action": {
+      "do": [
+       {
+        "set": {
+         "conflictFile": ""
+        }
+       },
+       {
+        "close": true
+       }
+      ]
+     }
+    },
+    {
+     "label": "mergeEditor.save",
+     "variant": "primary",
+     "visible": {
+      "$not": "$data.conflict.whole"
+     },
+     "action": {
+      "call": {
+       "method": "POST",
+       "path": "/native/:op",
+       "params": {
+        "op": "resolve"
+       },
+       "body": {
+        "repo": "$data.view.repo",
+        "file": "$state.conflictFile"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "job": {
+   "title": "$data.job.title",
+   "size": "large",
+   "body": {
+    "type": "column",
+    "gap": "small",
+    "children": [
+     {
+      "type": "log",
+      "value": "$data.job.text",
+      "follow": true,
+      "stretch": true
+     },
+     {
+      "type": "text",
+      "text": {
+       "key": "job.exit",
+       "params": {
+        "code": "$data.job.code"
+       }
+      },
+      "style": "success",
+      "visible": "$data.job.ok"
+     },
+     {
+      "type": "text",
+      "text": {
+       "key": "job.exit",
+       "params": {
+        "code": "$data.job.code"
+       }
+      },
+      "style": "danger",
+      "visible": "$data.job.failed"
+     },
+     {
+      "type": "row",
+      "gap": "small",
+      "children": [
+       {
+        "type": "text",
+        "text": "job.rejected",
+        "style": "warning",
+        "wrap": true,
+        "stretch": true
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "small": true,
+        "label": "job.pullPush",
+        "icon": "arrow-down-up",
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/native/:op",
+          "params": {
+           "op": "action"
+          },
+          "body": {
+           "repo": "$data.view.repo",
+           "action": "pull_push"
+          }
+         }
+        }
+       },
+       {
+        "type": "button",
+        "variant": "danger",
+        "small": true,
+        "label": "job.force",
+        "icon": "triangle-alert",
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/native/:op",
+          "params": {
+           "op": "action"
+          },
+          "body": {
+           "repo": "$data.view.repo",
+           "action": "push_force"
+          }
+         },
+         "confirm": {
+          "title": "job.force",
+          "text": "job.forceConfirm",
+          "ok": "job.force",
+          "variant": "danger"
+         }
+        }
+       }
+      ],
+      "visible": "$data.job.rejected"
+     }
+    ],
+    "height": 420
+   },
+   "buttons": [
+    {
+     "label": "core.action.close",
+     "variant": "ghost",
+     "action": {
+      "do": [
+       {
+        "set": {
+         "jobRepo": ""
+        }
+       },
+       {
+        "reload": [
+         "view",
+         "log",
+         "branches"
+        ]
+       },
+       {
+        "close": true
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "newBranch": {
+   "title": "newBranch.title",
+   "body": {
+    "type": "column",
+    "gap": "small",
+    "children": [
+     {
+      "type": "input",
+      "bind": "newBranch",
+      "label": "newBranch.name",
+      "placeholder": "newBranch.placeholder"
+     },
+     {
+      "type": "input",
+      "bind": "startPoint",
+      "label": "newBranch.from",
+      "placeholder": "newBranch.fromPlaceholder"
+     },
+     {
+      "type": "text",
+      "text": {
+       "key": "newBranch.current",
+       "params": {
+        "branch": "$data.view.branch"
+       }
+      },
+      "style": "muted",
+      "wrap": true
+     }
+    ]
+   },
+   "buttons": [
+    {
+     "label": "core.action.cancel",
+     "variant": "ghost",
+     "action": {
+      "close": true
+     }
+    },
+    {
+     "label": "newBranch.create",
+     "variant": "primary",
+     "action": {
+      "call": {
+       "method": "POST",
+       "path": "/native/:op",
+       "params": {
+        "op": "action"
+       },
+       "body": {
+        "repo": "$data.view.repo",
+        "action": "checkout_new",
+        "branch": "$state.newBranch",
+        "startPoint": "$state.startPoint"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "merge": {
+   "title": {
+    "key": "mergeDialog.title",
+    "params": {
+     "branch": "$data.view.branch"
+    }
+   },
+   "body": {
+    "type": "column",
+    "gap": "medium",
+    "children": [
+     {
+      "type": "select",
+      "bind": "mergeBranch",
+      "label": "mergeDialog.branch",
+      "options": "$data.branches.mergeOptions"
+     },
+     {
+      "type": "select",
+      "bind": "mergeMode",
+      "label": "mergeDialog.mode",
+      "options": [
+       {
+        "value": "ff",
+        "label": "mergeDialog.ff"
+       },
+       {
+        "value": "no-ff",
+        "label": "mergeDialog.noff"
+       },
+       {
+        "value": "squash",
+        "label": "mergeDialog.squash"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": "mergeDialog.upToDate",
+      "style": "success",
+      "visible": "$data.preview.upToDate"
+     },
+     {
+      "type": "column",
+      "gap": "small",
+      "children": [
+       {
+        "type": "row",
+        "gap": "small",
+        "children": [
+         {
+          "type": "text",
+          "text": {
+           "key": "mergeDialog.incoming",
+           "params": {
+            "count": "$data.preview.count"
+           }
+          },
+          "style": "strong"
+         },
+         {
+          "type": "text",
+          "text": {
+           "key": "mergeDialog.files",
+           "params": {
+            "count": "$data.preview.fileCount"
+           }
+          },
+          "style": "muted"
+         },
+         {
+          "type": "badge",
+          "text": "mergeDialog.ffPossible",
+          "tone": "success",
+          "visible": "$data.preview.fastForward"
+         }
+        ]
+       },
+       {
+        "type": "table",
+        "rows": "$data.preview.commits",
+        "as": "c",
+        "fit": true,
+        "columns": [
+         {
+          "width": 80,
+          "cell": {
+           "type": "value",
+           "value": "$c.hash",
+           "style": "mono"
+          }
+         },
+         {
+          "cell": {
+           "type": "value",
+           "value": "$c.subject"
+          }
+         },
+         {
+          "width": 130,
+          "cell": {
+           "type": "value",
+           "value": "$c.author",
+           "style": "muted"
+          }
+         }
+        ]
+       }
+      ],
+      "visible": {
+       "$and": [
+        "$data.preview",
+        {
+         "$not": "$data.preview.upToDate"
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "buttons": [
+    {
+     "label": "core.action.cancel",
+     "variant": "ghost",
+     "action": {
+      "close": true
+     }
+    },
+    {
+     "label": "mergeDialog.submit",
+     "variant": "primary",
+     "action": {
+      "call": {
+       "method": "POST",
+       "path": "/native/:op",
+       "params": {
+        "op": "action"
+       },
+       "body": {
+        "repo": "$data.view.repo",
+        "action": "merge",
+        "branch": "$state.mergeBranch",
+        "mode": "$state.mergeMode"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "presets": {
+   "title": {
+    "key": "push.manageTitle",
+    "params": {
+     "project": "$data.view.label"
+    }
+   },
+   "body": {
+    "type": "column",
+    "gap": "medium",
+    "children": [
+     {
+      "type": "text",
+      "text": "push.manageHint",
+      "style": "muted",
+      "wrap": true
+     },
+     {
+      "type": "table",
+      "rows": "$data.view.presets",
+      "as": "p",
+      "fit": true,
+      "empty": "push.none",
+      "columns": [
+       {
+        "width": 160,
+        "cell": {
+         "type": "value",
+         "value": "$p.label",
+         "style": "strong"
+        }
+       },
+       {
+        "cell": {
+         "type": "value",
+         "value": "$p.command",
+         "style": "mono"
+        }
+       },
+       {
+        "width": 44,
+        "cell": {
+         "type": "button",
+         "variant": "plain",
+         "small": true,
+         "icon": "trash-2",
+         "tooltip": "push.remove",
+         "action": {
+          "call": {
+           "method": "POST",
+           "path": "/native/:op",
+           "params": {
+            "op": "removePreset"
+           },
+           "body": {
+            "repo": "$data.view.repo",
+            "id": "$p.id"
+           }
+          }
+         }
+        }
+       }
+      ]
+     },
+     {
+      "type": "row",
+      "gap": "small",
+      "children": [
+       {
+        "type": "input",
+        "bind": "presetLabel",
+        "placeholder": "push.labelPlaceholder",
+        "width": 160
+       },
+       {
+        "type": "input",
+        "bind": "presetArgs",
+        "placeholder": "push.argsPlaceholder",
+        "mono": true,
+        "stretch": true
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "small": true,
+        "label": "push.add",
+        "icon": "plus",
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/native/:op",
+          "params": {
+           "op": "addPreset"
+          },
+          "body": {
+           "repo": "$data.view.repo",
+           "label": "$state.presetLabel",
+           "args": "$state.presetArgs"
+          }
+         }
+        }
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": "push.allowed",
+      "style": "muted",
+      "wrap": true
+     }
+    ]
+   },
+   "buttons": [
+    {
+     "label": "core.action.close",
+     "variant": "ghost",
+     "action": {
+      "close": true
+     }
+    }
+   ]
+  }
+ }
+}

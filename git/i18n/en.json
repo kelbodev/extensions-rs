@@ -188,7 +188,7 @@
   "mergeEditor.allOurs": "All: ours",
   "mergeEditor.allTheirs": "All: theirs",
   "mergeEditor.result": "Result",
-  "mergeEditor.resultHint": "Follows your choices; you can also edit it by hand. Conflicts not chosen keep their markers.",
+  "mergeEditor.resultHint": "It follows the choices; the conflicts not chosen yet keep their markers.",
   "mergeEditor.manual": "Edited by hand: a new choice rebuilds it.",
   "mergeEditor.save": "Save and mark resolved",
   "mergeEditor.saved": "{file} resolved and added",
@@ -251,5 +251,41 @@
   "errors.push_presets_invalid": "Invalid push parameters for project {id}",
   "errors.push_remote_invalid": "Invalid remote name: {value}",
   "errors.push_branch_invalid": "Invalid branch name: {value}",
-  "editor.open": "Open in the editor"
+  "editor.open": "Open in the editor",
+  "commit.all": {
+    "one": "{count} file will be committed",
+    "other": "All {count} files will be committed"
+  },
+  "commit.picked": {
+    "one": "{count} file picked for the commit",
+    "other": "{count} files picked for the commit"
+  },
+  "commit.commit": "Commit",
+  "commit.commitPush": "Commit and push",
+  "delete.forceConfirm": "Branch \"{branch}\" has commits not merged into {current}: deleting it loses them. Delete it anyway?",
+  "drawer.title": "Commit {hash}",
+  "files.pick": "Pick for the commit",
+  "files.unpick": "Remove from the commit",
+  "files.pickNone": "All",
+  "header.detached": "detached HEAD",
+  "job.exit": "Exited with code {code}",
+  "job.force": "Force push",
+  "job.forceConfirm": "A force push (--force-with-lease) overwrites the remote commits you do not have locally. Go ahead?",
+  "job.pullPush": "Pull and push",
+  "job.rejected": "Push rejected: the remote has commits you do not have locally.",
+  "job.running": "Running…",
+  "newBranch.fromPlaceholder": "empty: current commit; or a branch, tag or hash",
+  "pop.current": "current",
+  "pop.switch": "Switch to this branch",
+  "push.argsPlaceholder": "-o ci.skip",
+  "push.none": "No push profiles",
+  "tab.branches": "Branches",
+  "tab.changes": {
+    "one": "Changes ({count})",
+    "other": "Changes ({count})"
+  },
+  "diff.legendShort": "Left: the last commit; right: the current file",
+  "diff.commitLegendShort": "Changes made by this commit",
+  "errors.message_required": "Write a commit message",
+  "log.search": "Search the commits…"
 }

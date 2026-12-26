@@ -188,7 +188,7 @@
   "mergeEditor.allOurs": "Tutti: nostra",
   "mergeEditor.allTheirs": "Tutti: loro",
   "mergeEditor.result": "Risultato",
-  "mergeEditor.resultHint": "Si aggiorna con le scelte; puoi anche modificarlo a mano. I conflitti non scelti restano con i marcatori.",
+  "mergeEditor.resultHint": "Si aggiorna con le scelte; i conflitti non ancora scelti restano con i marcatori.",
   "mergeEditor.manual": "Modificato a mano: una nuova scelta lo rigenera.",
   "mergeEditor.save": "Salva e segna risolto",
   "mergeEditor.saved": "{file} risolto e aggiunto",
@@ -251,5 +251,41 @@
   "errors.push_presets_invalid": "Parametri di push non validi per il progetto {id}",
   "errors.push_remote_invalid": "Nome del remote non valido: {value}",
   "errors.push_branch_invalid": "Nome del branch non valido: {value}",
-  "editor.open": "Apri nell'editor"
+  "editor.open": "Apri nell'editor",
+  "commit.all": {
+    "one": "Verrà committato {count} file",
+    "other": "Verranno committati tutti i {count} file"
+  },
+  "commit.picked": {
+    "one": "{count} file scelto per il commit",
+    "other": "{count} file scelti per il commit"
+  },
+  "commit.commit": "Commit",
+  "commit.commitPush": "Commit e push",
+  "delete.forceConfirm": "Il branch \"{branch}\" contiene commit non uniti a {current}: eliminandolo si perdono. Eliminarlo comunque?",
+  "drawer.title": "Commit {hash}",
+  "files.pick": "Scegli per il commit",
+  "files.unpick": "Togli dal commit",
+  "files.pickNone": "Tutti",
+  "header.detached": "HEAD staccato",
+  "job.exit": "Terminato con codice {code}",
+  "job.force": "Push forzato",
+  "job.forceConfirm": "Il push forzato (--force-with-lease) sovrascrive i commit remoti che non hai in locale. Procedere?",
+  "job.pullPush": "Pull e push",
+  "job.rejected": "Push rifiutato: il remote ha commit che non hai in locale.",
+  "job.running": "In corso…",
+  "newBranch.fromPlaceholder": "vuoto: commit attuale; oppure un branch, tag o hash",
+  "pop.current": "corrente",
+  "pop.switch": "Passa a questo branch",
+  "push.argsPlaceholder": "-o ci.skip",
+  "push.none": "Nessun profilo di push",
+  "tab.branches": "Branch",
+  "tab.changes": {
+    "one": "Modifiche ({count})",
+    "other": "Modifiche ({count})"
+  },
+  "diff.legendShort": "A sinistra l'ultimo commit, a destra il file attuale",
+  "diff.commitLegendShort": "Modifiche introdotte da questo commit",
+  "errors.message_required": "Inserisci un messaggio di commit",
+  "log.search": "Cerca nei commit…"
 }

@@ -1,0 +1,253 @@
+{
+ "version": 1,
+ "state": {
+  "project": ""
+ },
+ "data": {
+  "w": {
+   "get": "/native/widget",
+   "query": {
+    "project": "$state.project"
+   },
+   "when": "$state.project",
+   "reloadOn": [
+    "show",
+    "refresh",
+    "state",
+    "event:git-changed",
+    "every:30"
+   ]
+  }
+ },
+ "root": {
+  "type": "column",
+  "gap": "small",
+  "children": [
+   {
+    "type": "text",
+    "text": "widget.noRepo",
+    "style": "muted",
+    "wrap": true,
+    "visible": "$data.w.none"
+   },
+   {
+    "type": "column",
+    "gap": "small",
+    "children": [
+     {
+      "type": "row",
+      "gap": "small",
+      "children": [
+       {
+        "type": "icon",
+        "icon": "git-branch",
+        "tone": "accent"
+       },
+       {
+        "type": "value",
+        "value": "$data.w.branch",
+        "style": "strong"
+       },
+       {
+        "type": "badge",
+        "text": "$data.w.aheadText",
+        "tone": "success",
+        "visible": {
+         "$gt": [
+          "$data.w.ahead",
+          0
+         ]
+        },
+        "tooltip": "widget.aheadTitle"
+       },
+       {
+        "type": "badge",
+        "text": "$data.w.behindText",
+        "tone": "warning",
+        "visible": {
+         "$gt": [
+          "$data.w.behind",
+          0
+         ]
+        },
+        "tooltip": "widget.behindTitle"
+       },
+       {
+        "type": "badge",
+        "text": "widget.merging",
+        "tone": "danger",
+        "visible": "$data.w.merging"
+       },
+       {
+        "type": "spacer"
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "small": true,
+        "icon": "refresh-cw",
+        "tooltip": "widget.fetch",
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/native/:op",
+          "params": {
+           "op": "action"
+          },
+          "body": {
+           "repo": "$data.w.repo",
+           "action": "fetch"
+          }
+         }
+        }
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "small": true,
+        "icon": "arrow-down",
+        "tooltip": "widget.pull",
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/native/:op",
+          "params": {
+           "op": "action"
+          },
+          "body": {
+           "repo": "$data.w.repo",
+           "action": "pull"
+          }
+         }
+        }
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "small": true,
+        "icon": "arrow-up",
+        "tooltip": "widget.push",
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/native/:op",
+          "params": {
+           "op": "action"
+          },
+          "body": {
+           "repo": "$data.w.repo",
+           "action": "push"
+          }
+         },
+         "confirm": {
+          "title": "widget.push",
+          "text": {
+           "key": "widget.confirmPush",
+           "params": {
+            "count": "$data.w.ahead",
+            "branch": "$data.w.branch"
+           }
+          },
+          "ok": "widget.push"
+         }
+        },
+        "visible": {
+         "$gt": [
+          "$data.w.ahead",
+          0
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": "widget.clean",
+      "style": "muted",
+      "visible": "$data.w.clean"
+     },
+     {
+      "type": "text",
+      "text": {
+       "key": "widget.changed",
+       "params": {
+        "count": "$data.w.count"
+       }
+      },
+      "style": "warning",
+      "visible": {
+       "$not": "$data.w.clean"
+      }
+     },
+     {
+      "type": "each",
+      "items": "$data.w.files",
+      "as": "f",
+      "gap": "none",
+      "children": [
+       {
+        "type": "row",
+        "gap": "small",
+        "children": [
+         {
+          "type": "badge",
+          "text": "$f.label",
+          "tone": "$f.tone"
+         },
+         {
+          "type": "value",
+          "value": "$f.name",
+          "style": "mono"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": {
+       "key": "widget.more",
+       "params": {
+        "count": "$data.w.more"
+       }
+      },
+      "style": "muted",
+      "visible": "$data.w.hasMore"
+     },
+     {
+      "type": "text",
+      "text": "widget.recent",
+      "style": "strong"
+     },
+     {
+      "type": "each",
+      "items": "$data.w.recent",
+      "as": "c",
+      "gap": "none",
+      "children": [
+       {
+        "type": "row",
+        "gap": "small",
+        "children": [
+         {
+          "type": "value",
+          "value": "$c.hash",
+          "style": "mono"
+         },
+         {
+          "type": "value",
+          "value": "$c.subject",
+          "style": "muted"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "visible": {
+     "$not": "$data.w.none"
+    }
+   }
+  ]
+ }
+}
