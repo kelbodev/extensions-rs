@@ -27,6 +27,39 @@ test('senza vault sbloccato non si legge né si scrive', async () => {
   assert.deepEqual((await api('GET', '/boards')).json.boards, []);
 });
 
+test('sezione nativa: bacheche, liste con voci, note, widget del progetto', async () => {
+  const boards = (await api('GET', '/native/boards')).json;
+  assert.equal(boards.locked, false);
+  assert.deepEqual(boards.boards.map(b => b.id), ['@general', 'shop']);
+  const op = (name, body) => api('POST', `/native/${name}`, { board: 'shop', ...body });
+  assert.equal((await op('addList', { title: 'Rilascio' })).json.ui.close, true);
+  let view = (await api('GET', '/native/board?board=shop')).json;
+  const list = view.lists[0].id;
+  assert.deepEqual((await op('addItem', { list, text: 'uno' })).json.ui.set, { iText: '' });
+  await op('addItem', { list, text: 'due' });
+  view = (await api('GET', '/native/board?board=shop')).json;
+  const [one, two] = view.lists[0].open;
+  assert.deepEqual([one.text, one.first, two.last], ['uno', true, true]);
+  await op('move', { list, item: two.id, up: true });
+  await op('toggleItem', { list, item: one.id, done: true });
+  view = (await api('GET', '/native/board?board=shop')).json;
+  assert.deepEqual(view.lists[0].open.map(i => i.text), ['due']);
+  assert.equal(view.lists[0].doneCount, 1);
+  assert.equal(view.lists[0].pct, 0.5);
+  assert.equal(view.open, 1);
+  await op('addNote', { title: 'Idea', text: 'riga uno\nriga due', color: 'blue' });
+  view = (await api('GET', '/native/board?board=shop')).json;
+  assert.deepEqual([view.notes[0].shown, view.notes[0].hex], ['Idea', '#58a6ff']);
+  // dal widget, senza lista scelta: nella prima lista
+  assert.deepEqual((await op('addItem', { list: '', text: 'tre', clear: 'wText' })).json.ui.set, { wText: '' });
+  const w = (await api('GET', '/native/widget?project=shop')).json;
+  assert.deepEqual(w.lists[0].open.map(i => i.text), ['due', 'tre']);
+  assert.equal(w.notes[0].title, 'Idea');
+  await op('deleteList', { list });
+  await op('deleteNote', { note: view.notes[0].id });
+  assert.equal((await api('GET', '/native/board?board=shop')).json.empty, true);
+});
+
 test('liste e voci: aggiunta, spunta, testo, ordine, completate tolte; contenuto cifrato', async () => {
   let r = await api('POST', '/boards/shop/lists', { title: 'Rilascio 2.0' });
   assert.equal(r.status, 200);

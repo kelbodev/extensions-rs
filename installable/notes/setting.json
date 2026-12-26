@@ -6,7 +6,7 @@
   "code": "notes",
   "version": "2.0.0",
   "kelbo": ">=3",
-  "kelbo3": ">=3.0.0-alpha.5",
+  "kelbo3": ">=3.0.0-alpha.7",
   "devdock": ">=3",
   "description": {
     "it": "To-do e note per progetto: liste di frasi da spuntare e note tipo post-it, cifrate con la master password",
@@ -109,15 +109,31 @@
         "method": "DELETE",
         "path": "/boards/:board/notes/:note",
         "handler": "deleteNote"
+      },
+      {
+        "method": "GET",
+        "path": "/native/boards",
+        "handler": "nativeBoards"
+      },
+      {
+        "method": "GET",
+        "path": "/native/board",
+        "handler": "nativeBoard"
+      },
+      {
+        "method": "GET",
+        "path": "/native/widget",
+        "handler": "nativeWidget"
+      },
+      {
+        "method": "POST",
+        "path": "/native/:op",
+        "handler": "nativeOp"
       }
     ]
   },
   "frontend": {
-    "html": "view.html",
-    "sidebar": "sidebar.html",
-    "js": "view.js",
-    "css": "style.css",
-    "preload": true
+    "ui": "ui.json"
   },
   "widgets": [
     {
@@ -131,7 +147,7 @@
         "en": "Open items of the project's lists (check, add) and the last notes changed"
       },
       "size": "m",
-      "js": "widget.js"
+      "ui": "widget.json"
     }
   ]
 }

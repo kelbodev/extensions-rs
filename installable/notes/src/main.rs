@@ -3,13 +3,14 @@
 //! e salvato come un'unica scatola in `notesBoards`: senza vault sbloccato non si legge né si
 //! scrive. Stesse risposte della versione JavaScript (1.7.1), chiavi JSON nello stesso ordine.
 #![allow(clippy::result_large_err)]
+mod native;
 use kelbo_ext::validate::KEY_RE;
 use kelbo_ext::{Ctx, Error, Extension, Map, Request, Result, Section, Value, js, json};
 use std::collections::HashSet;
 use std::sync::Arc;
 
 /// bacheca non legata a un progetto
-const GENERAL: &str = "@general";
+pub(crate) const GENERAL: &str = "@general";
 const COLORS: [&str; 6] = ["yellow", "green", "blue", "pink", "purple", "gray"];
 const MAX_LISTS: usize = 50;
 const MAX_ITEMS: usize = 500;
@@ -462,6 +463,10 @@ impl Extension for Notes {
             "addNote",
             "updateNote",
             "deleteNote",
+            "nativeBoards",
+            "nativeBoard",
+            "nativeWidget",
+            "nativeOp",
         ]
     }
 
@@ -543,6 +548,9 @@ impl Extension for Notes {
     }
 
     fn route(&self, handler: &str, req: &Request) -> Result<Value> {
+        if let Some(r) = self.native_route(handler, req) {
+            return r;
+        }
         // Tutta la sezione richiede il vault sbloccato (423 del core: da sbloccare o da creare)
         if self.ctx.vault_state()? != "unlocked" {
             self.ctx.vault_encrypt("")?;

@@ -1,0 +1,214 @@
+{
+ "version": 1,
+ "state": {
+  "project": "",
+  "wList": "",
+  "wText": ""
+ },
+ "data": {
+  "widget": {
+   "get": "/native/widget",
+   "query": {
+    "project": "$state.project",
+    "lang": "$lang"
+   },
+   "when": "$state.project",
+   "reloadOn": [
+    "show",
+    "refresh",
+    "state",
+    "language"
+   ]
+  }
+ },
+ "root": {
+  "type": "column",
+  "scroll": true,
+  "gap": "small",
+  "children": [
+   {
+    "type": "text",
+    "text": "locked.text",
+    "style": "muted",
+    "wrap": true,
+    "visible": "$data.widget.locked"
+   },
+   {
+    "type": "button",
+    "icon": "lock-open",
+    "variant": "primary",
+    "small": true,
+    "tooltip": "locked.unlock",
+    "label": "locked.unlock",
+    "visible": "$data.widget.locked",
+    "action": {
+     "core": "vault"
+    }
+   },
+   {
+    "type": "text",
+    "text": "widget.noLists",
+    "style": "muted",
+    "visible": {
+     "$and": [
+      "$data.widget",
+      {
+       "$not": "$data.widget.locked"
+      },
+      {
+       "$not": "$data.widget.hasLists"
+      }
+     ]
+    }
+   },
+   {
+    "type": "each",
+    "items": "$data.widget.lists",
+    "as": "l",
+    "gap": "small",
+    "children": [
+     {
+      "type": "column",
+      "gap": "none",
+      "children": [
+       {
+        "type": "row",
+        "gap": "small",
+        "children": [
+         {
+          "type": "value",
+          "value": "$l.title",
+          "style": "strong",
+          "stretch": true
+         },
+         {
+          "type": "progress",
+          "value": "$l.pct",
+          "tone": "success",
+          "width": 60
+         }
+        ]
+       },
+       {
+        "type": "each",
+        "items": "$l.open",
+        "as": "i",
+        "gap": "none",
+        "children": [
+         {
+          "type": "row",
+          "gap": "small",
+          "children": [
+           {
+            "type": "button",
+            "icon": "square",
+            "variant": "plain",
+            "small": true,
+            "tooltip": "items.check",
+            "action": {
+             "call": {
+              "method": "POST",
+              "path": "/native/:op",
+              "params": {
+               "op": "toggleItem"
+              },
+              "body": {
+               "board": "$state.project",
+               "list": "$l.id",
+               "item": "$i.id",
+               "done": true
+              }
+             }
+            }
+           },
+           {
+            "type": "text",
+            "text": "$i.text",
+            "wrap": true,
+            "stretch": true
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "text",
+        "text": "widget.allDone",
+        "style": "muted",
+        "visible": "$l.allDone"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "row",
+    "gap": "small",
+    "visible": "$data.widget.hasLists",
+    "children": [
+     {
+      "type": "select",
+      "bind": "wList",
+      "options": "$data.widget.options",
+      "visible": "$data.widget.many",
+      "width": 120
+     },
+     {
+      "type": "input",
+      "bind": "wText",
+      "placeholder": "widget.addPlaceholder",
+      "stretch": true,
+      "enter": {
+       "call": {
+        "method": "POST",
+        "path": "/native/:op",
+        "params": {
+         "op": "addItem"
+        },
+        "body": {
+         "board": "$state.project",
+         "list": "$state.wList",
+         "text": "$state.wText",
+         "clear": "wText"
+        }
+       }
+      }
+     }
+    ]
+   },
+   {
+    "type": "text",
+    "text": "widget.lastNotes",
+    "style": "muted",
+    "visible": "$data.widget.hasNotes"
+   },
+   {
+    "type": "each",
+    "items": "$data.widget.notes",
+    "as": "n",
+    "gap": "none",
+    "children": [
+     {
+      "type": "item",
+      "title": {
+       "$if": [
+        "$n.untitled",
+        "widget.untitled",
+        "$n.shown"
+       ]
+      },
+      "subtitle": "$n.when",
+      "icon": "sticky-note",
+      "tooltip": "widget.open",
+      "action": {
+       "section": "notes",
+       "set": {
+        "board": "$state.project"
+       }
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

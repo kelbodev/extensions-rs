@@ -1,0 +1,1166 @@
+{
+ "version": 1,
+ "state": {
+  "board": "@general",
+  "lId": "",
+  "lTitle": "",
+  "iList": "",
+  "iListTitle": "",
+  "iText": "",
+  "eList": "",
+  "eItem": "",
+  "eText": "",
+  "nId": "",
+  "nTitle": "",
+  "nText": "",
+  "nColor": "yellow",
+  "nAt": ""
+ },
+ "data": {
+  "boards": {
+   "get": "/native/boards",
+   "reloadOn": [
+    "show",
+    "refresh",
+    "event:core-projects-changed"
+   ]
+  },
+  "board": {
+   "get": "/native/board",
+   "query": {
+    "board": "$state.board",
+    "lang": "$lang"
+   },
+   "reloadOn": [
+    "show",
+    "refresh",
+    "state",
+    "language"
+   ]
+  }
+ },
+ "sidebar": {
+  "type": "column",
+  "gap": "none",
+  "children": [
+   {
+    "type": "section-head",
+    "title": "sidebar.title",
+    "actions": {
+     "type": "button",
+     "icon": "refresh-cw",
+     "variant": "ghost",
+     "small": true,
+     "tooltip": "core.action.refresh",
+     "action": {
+      "reload": [
+       "boards",
+       "board"
+      ]
+     }
+    }
+   },
+   {
+    "type": "column",
+    "padding": "medium",
+    "visible": "$data.boards.locked",
+    "children": [
+     {
+      "type": "text",
+      "text": "locked.text",
+      "style": "muted",
+      "wrap": true
+     },
+     {
+      "type": "button",
+      "icon": "lock-open",
+      "variant": "primary",
+      "small": true,
+      "tooltip": "locked.unlock",
+      "label": "locked.unlock",
+      "action": {
+       "core": "vault"
+      }
+     }
+    ]
+   },
+   {
+    "type": "each",
+    "items": "$data.boards.boards",
+    "as": "b",
+    "scroll": true,
+    "gap": "none",
+    "visible": {
+     "$not": "$data.boards.locked"
+    },
+    "children": [
+     {
+      "type": "column",
+      "gap": "none",
+      "children": [
+       {
+        "type": "item",
+        "title": "sidebar.general",
+        "icon": "$b.icon",
+        "badge": {
+         "$if": [
+          {
+           "$gt": [
+            "$b.open",
+            0
+           ]
+          },
+          "$b.open",
+          ""
+         ]
+        },
+        "active": {
+         "$eq": [
+          "$b.id",
+          "$state.board"
+         ]
+        },
+        "action": {
+         "set": {
+          "board": "$b.id"
+         }
+        },
+        "visible": "$b.general"
+       },
+       {
+        "type": "item",
+        "title": "$b.label",
+        "icon": "$b.icon",
+        "badge": {
+         "$if": [
+          {
+           "$gt": [
+            "$b.open",
+            0
+           ]
+          },
+          "$b.open",
+          ""
+         ]
+        },
+        "active": {
+         "$eq": [
+          "$b.id",
+          "$state.board"
+         ]
+        },
+        "action": {
+         "set": {
+          "board": "$b.id"
+         }
+        },
+        "visible": {
+         "$not": "$b.general"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "column",
+    "padding": "medium",
+    "visible": {
+     "$and": [
+      "$data.boards.hasOrphans",
+      {
+       "$not": "$data.boards.locked"
+      }
+     ]
+    },
+    "children": [
+     {
+      "type": "text",
+      "text": "sidebar.orphans",
+      "style": "muted"
+     }
+    ]
+   },
+   {
+    "type": "each",
+    "items": "$data.boards.orphans",
+    "as": "b",
+    "gap": "none",
+    "visible": {
+     "$not": "$data.boards.locked"
+    },
+    "children": [
+     {
+      "type": "item",
+      "title": "$b.label",
+      "icon": "$b.icon",
+      "badge": {
+       "$if": [
+        {
+         "$gt": [
+          "$b.open",
+          0
+         ]
+        },
+        "$b.open",
+        ""
+       ]
+      },
+      "active": {
+       "$eq": [
+        "$b.id",
+        "$state.board"
+       ]
+      },
+      "action": {
+       "set": {
+        "board": "$b.id"
+       }
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "root": {
+  "type": "column",
+  "children": [
+   {
+    "type": "column",
+    "gap": "medium",
+    "visible": "$data.board.locked",
+    "children": [
+     {
+      "type": "empty",
+      "icon": "lock",
+      "text": "locked.text"
+     },
+     {
+      "type": "row",
+      "children": [
+       {
+        "type": "spacer"
+       },
+       {
+        "type": "button",
+        "icon": "lock-open",
+        "variant": "primary",
+        "small": true,
+        "tooltip": "locked.unlock",
+        "label": "locked.unlock",
+        "action": {
+         "core": "vault"
+        }
+       },
+       {
+        "type": "spacer"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "column",
+    "gap": "medium",
+    "stretch": true,
+    "visible": {
+     "$and": [
+      "$data.board",
+      {
+       "$not": "$data.board.locked"
+      }
+     ]
+    },
+    "children": [
+     {
+      "type": "toolbar",
+      "children": [
+       {
+        "type": "value",
+        "value": "$data.board.label",
+        "style": "heading",
+        "visible": {
+         "$not": "$data.board.general"
+        }
+       },
+       {
+        "type": "text",
+        "text": "sidebar.general",
+        "style": "heading",
+        "visible": "$data.board.general"
+       },
+       {
+        "type": "text",
+        "text": {
+         "key": "board.items",
+         "params": {
+          "open": "$data.board.open",
+          "items": "$data.board.items"
+         }
+        },
+        "style": "muted",
+        "visible": "$data.board.hasItems"
+       },
+       {
+        "type": "text",
+        "text": {
+         "key": "board.notes",
+         "params": {
+          "count": "$data.board.notesCount"
+         }
+        },
+        "style": "muted",
+        "visible": "$data.board.hasNotes"
+       },
+       {
+        "type": "spacer"
+       },
+       {
+        "type": "button",
+        "icon": "list-checks",
+        "variant": "ghost",
+        "small": true,
+        "tooltip": "lists.add",
+        "label": "lists.add",
+        "action": {
+         "open": "list",
+         "set": {
+          "lId": "",
+          "lTitle": ""
+         }
+        }
+       },
+       {
+        "type": "button",
+        "icon": "sticky-note",
+        "variant": "ghost",
+        "small": true,
+        "tooltip": "notes.add",
+        "label": "notes.add",
+        "action": {
+         "open": "note",
+         "set": {
+          "nId": "",
+          "nTitle": "",
+          "nText": "",
+          "nColor": "yellow",
+          "nAt": ""
+         }
+        }
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": "board.emptyNative",
+      "style": "muted",
+      "wrap": true,
+      "visible": "$data.board.empty"
+     },
+     {
+      "type": "column",
+      "gap": "large",
+      "scroll": true,
+      "stretch": true,
+      "children": [
+       {
+        "type": "each",
+        "items": "$data.board.lists",
+        "as": "l",
+        "direction": "wrap",
+        "gap": "medium",
+        "children": [
+         {
+          "type": "card",
+          "title": "$l.title",
+          "width": 320,
+          "gap": "small",
+          "actions": {
+           "type": "row",
+           "gap": "none",
+           "children": [
+            {
+             "type": "button",
+             "icon": "plus",
+             "variant": "ghost",
+             "small": true,
+             "tooltip": "items.addButton",
+             "action": {
+              "open": "add",
+              "set": {
+               "iList": "$l.id",
+               "iListTitle": "$l.title",
+               "iText": ""
+              }
+             }
+            },
+            {
+             "type": "button",
+             "icon": "pencil",
+             "variant": "ghost",
+             "small": true,
+             "tooltip": "lists.renameTitle",
+             "action": {
+              "open": "list",
+              "set": {
+               "lId": "$l.id",
+               "lTitle": "$l.title"
+              }
+             }
+            },
+            {
+             "type": "button",
+             "icon": "trash-2",
+             "variant": "ghost",
+             "small": true,
+             "tooltip": "lists.delete",
+             "action": {
+              "call": {
+               "method": "POST",
+               "path": "/native/:op",
+               "params": {
+                "op": "deleteList"
+               },
+               "body": {
+                "board": "$state.board",
+                "list": "$l.id"
+               }
+              },
+              "confirm": {
+               "title": "lists.delete",
+               "text": {
+                "key": "lists.confirmDelete",
+                "params": {
+                 "name": "$l.title",
+                 "count": "$l.total"
+                }
+               },
+               "ok": "lists.delete",
+               "variant": "danger"
+              }
+             }
+            }
+           ]
+          },
+          "children": [
+           {
+            "type": "row",
+            "gap": "small",
+            "visible": "$l.hasItems",
+            "children": [
+             {
+              "type": "progress",
+              "value": "$l.pct",
+              "tone": "success"
+             },
+             {
+              "type": "text",
+              "text": {
+               "key": "lists.progress",
+               "params": {
+                "done": "$l.doneCount",
+                "total": "$l.total"
+               }
+              },
+              "style": "muted"
+             }
+            ]
+           },
+           {
+            "type": "each",
+            "items": "$l.open",
+            "as": "i",
+            "gap": "none",
+            "children": [
+             {
+              "type": "row",
+              "gap": "small",
+              "children": [
+               {
+                "type": "button",
+                "icon": "square",
+                "variant": "plain",
+                "small": true,
+                "tooltip": "items.check",
+                "action": {
+                 "call": {
+                  "method": "POST",
+                  "path": "/native/:op",
+                  "params": {
+                   "op": "toggleItem"
+                  },
+                  "body": {
+                   "board": "$state.board",
+                   "list": "$l.id",
+                   "item": "$i.id",
+                   "done": true
+                  }
+                 }
+                }
+               },
+               {
+                "type": "text",
+                "text": "$i.text",
+                "wrap": true,
+                "stretch": true
+               },
+               {
+                "type": "button",
+                "icon": "arrow-up",
+                "variant": "plain",
+                "small": true,
+                "tooltip": "items.up",
+                "visible": {
+                 "$not": "$i.first"
+                },
+                "action": {
+                 "call": {
+                  "method": "POST",
+                  "path": "/native/:op",
+                  "params": {
+                   "op": "move"
+                  },
+                  "body": {
+                   "board": "$state.board",
+                   "list": "$l.id",
+                   "item": "$i.id",
+                   "up": true
+                  }
+                 }
+                }
+               },
+               {
+                "type": "button",
+                "icon": "arrow-down",
+                "variant": "plain",
+                "small": true,
+                "tooltip": "items.down",
+                "visible": {
+                 "$not": "$i.last"
+                },
+                "action": {
+                 "call": {
+                  "method": "POST",
+                  "path": "/native/:op",
+                  "params": {
+                   "op": "move"
+                  },
+                  "body": {
+                   "board": "$state.board",
+                   "list": "$l.id",
+                   "item": "$i.id",
+                   "up": false
+                  }
+                 }
+                }
+               },
+               {
+                "type": "button",
+                "icon": "pencil",
+                "variant": "plain",
+                "small": true,
+                "tooltip": "items.editTitle",
+                "action": {
+                 "open": "item",
+                 "set": {
+                  "eList": "$l.id",
+                  "eItem": "$i.id",
+                  "eText": "$i.text"
+                 }
+                }
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "type": "text",
+            "text": "widget.allDone",
+            "style": "success",
+            "visible": "$l.allDone"
+           },
+           {
+            "type": "row",
+            "gap": "small",
+            "visible": "$l.hasDone",
+            "children": [
+             {
+              "type": "text",
+              "text": {
+               "key": "items.doneCount",
+               "params": {
+                "count": "$l.doneCount"
+               }
+              },
+              "style": "muted",
+              "stretch": true
+             },
+             {
+              "type": "button",
+              "icon": "check-check",
+              "variant": "ghost",
+              "small": true,
+              "tooltip": "items.clearDone",
+              "label": "items.clearDone",
+              "action": {
+               "call": {
+                "method": "POST",
+                "path": "/native/:op",
+                "params": {
+                 "op": "clearDone"
+                },
+                "body": {
+                 "board": "$state.board",
+                 "list": "$l.id"
+                }
+               }
+              }
+             }
+            ]
+           },
+           {
+            "type": "each",
+            "items": "$l.done",
+            "as": "i",
+            "gap": "none",
+            "children": [
+             {
+              "type": "row",
+              "gap": "small",
+              "children": [
+               {
+                "type": "button",
+                "icon": "square-check",
+                "variant": "plain",
+                "small": true,
+                "tooltip": "items.reopen",
+                "action": {
+                 "call": {
+                  "method": "POST",
+                  "path": "/native/:op",
+                  "params": {
+                   "op": "toggleItem"
+                  },
+                  "body": {
+                   "board": "$state.board",
+                   "list": "$l.id",
+                   "item": "$i.id",
+                   "done": false
+                  }
+                 }
+                }
+               },
+               {
+                "type": "text",
+                "text": "$i.text",
+                "style": "muted",
+                "wrap": true,
+                "stretch": true
+               },
+               {
+                "type": "value",
+                "value": "$i.when",
+                "style": "small"
+               },
+               {
+                "type": "button",
+                "icon": "x",
+                "variant": "plain",
+                "small": true,
+                "tooltip": "core.action.delete",
+                "action": {
+                 "call": {
+                  "method": "POST",
+                  "path": "/native/:op",
+                  "params": {
+                   "op": "deleteItem"
+                  },
+                  "body": {
+                   "board": "$state.board",
+                   "list": "$l.id",
+                   "item": "$i.id"
+                  }
+                 }
+                }
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "type": "button",
+            "icon": "plus",
+            "variant": "ghost",
+            "small": true,
+            "tooltip": "items.addButton",
+            "label": "items.addButton",
+            "visible": {
+             "$not": "$l.hasItems"
+            },
+            "action": {
+             "open": "add",
+             "set": {
+              "iList": "$l.id",
+              "iListTitle": "$l.title",
+              "iText": ""
+             }
+            }
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "each",
+        "items": "$data.board.notes",
+        "as": "n",
+        "direction": "wrap",
+        "gap": "medium",
+        "children": [
+         {
+          "type": "card",
+          "title": {
+           "$if": [
+            "$n.untitled",
+            "widget.untitled",
+            "$n.shown"
+           ]
+          },
+          "width": 320,
+          "gap": "small",
+          "actions": {
+           "type": "row",
+           "gap": "none",
+           "children": [
+            {
+             "type": "dot",
+             "tone": "$n.hex"
+            },
+            {
+             "type": "button",
+             "icon": "pencil",
+             "variant": "ghost",
+             "small": true,
+             "tooltip": "notes.editTitle",
+             "action": {
+              "open": "note",
+              "set": {
+               "nId": "$n.id",
+               "nTitle": "$n.title",
+               "nText": "$n.text",
+               "nColor": "$n.color",
+               "nAt": "$n.updatedAt"
+              }
+             }
+            },
+            {
+             "type": "button",
+             "icon": "trash-2",
+             "variant": "ghost",
+             "small": true,
+             "tooltip": "core.action.delete",
+             "action": {
+              "call": {
+               "method": "POST",
+               "path": "/native/:op",
+               "params": {
+                "op": "deleteNote"
+               },
+               "body": {
+                "board": "$state.board",
+                "note": "$n.id"
+               }
+              },
+              "confirm": {
+               "title": "core.action.delete",
+               "text": "notes.confirmDelete",
+               "ok": "core.action.delete",
+               "variant": "danger"
+              }
+             }
+            }
+           ]
+          },
+          "children": [
+           {
+            "type": "text",
+            "text": "$n.text",
+            "wrap": true
+           },
+           {
+            "type": "value",
+            "value": "$n.when",
+            "style": "small"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "dialogs": {
+  "list": {
+   "title": {
+    "$if": [
+     "$state.lId",
+     "lists.renameTitle",
+     "lists.newTitle"
+    ]
+   },
+   "body": {
+    "type": "column",
+    "children": [
+     {
+      "type": "input",
+      "bind": "lTitle",
+      "label": "lists.name",
+      "placeholder": "lists.newTitle",
+      "visible": "$state.lId",
+      "enter": {
+       "call": {
+        "method": "POST",
+        "path": "/native/:op",
+        "params": {
+         "op": "renameList"
+        },
+        "body": {
+         "board": "$state.board",
+         "list": "$state.lId",
+         "title": "$state.lTitle"
+        }
+       }
+      }
+     },
+     {
+      "type": "input",
+      "bind": "lTitle",
+      "label": "lists.name",
+      "placeholder": "lists.newTitle",
+      "visible": {
+       "$not": "$state.lId"
+      },
+      "enter": {
+       "call": {
+        "method": "POST",
+        "path": "/native/:op",
+        "params": {
+         "op": "addList"
+        },
+        "body": {
+         "board": "$state.board",
+         "title": "$state.lTitle"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "buttons": [
+    {
+     "label": "core.action.cancel",
+     "variant": "ghost",
+     "action": {
+      "close": true
+     }
+    },
+    {
+     "label": "core.action.save",
+     "variant": "primary",
+     "visible": "$state.lId",
+     "action": {
+      "call": {
+       "method": "POST",
+       "path": "/native/:op",
+       "params": {
+        "op": "renameList"
+       },
+       "body": {
+        "board": "$state.board",
+        "list": "$state.lId",
+        "title": "$state.lTitle"
+       }
+      }
+     }
+    },
+    {
+     "label": "core.action.save",
+     "variant": "primary",
+     "visible": {
+      "$not": "$state.lId"
+     },
+     "action": {
+      "call": {
+       "method": "POST",
+       "path": "/native/:op",
+       "params": {
+        "op": "addList"
+       },
+       "body": {
+        "board": "$state.board",
+        "title": "$state.lTitle"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "add": {
+   "title": {
+    "key": "items.addTitle",
+    "params": {
+     "list": "$state.iListTitle"
+    }
+   },
+   "body": {
+    "type": "column",
+    "children": [
+     {
+      "type": "input",
+      "bind": "iText",
+      "label": "items.addLabel",
+      "placeholder": "items.add",
+      "enter": {
+       "call": {
+        "method": "POST",
+        "path": "/native/:op",
+        "params": {
+         "op": "addItem"
+        },
+        "body": {
+         "board": "$state.board",
+         "list": "$state.iList",
+         "text": "$state.iText"
+        }
+       }
+      }
+     },
+     {
+      "type": "text",
+      "text": "items.addHint",
+      "style": "muted",
+      "wrap": true
+     }
+    ]
+   },
+   "buttons": [
+    {
+     "label": "core.action.close",
+     "variant": "ghost",
+     "action": {
+      "close": true
+     }
+    },
+    {
+     "label": "items.addButton",
+     "icon": "plus",
+     "variant": "primary",
+     "action": {
+      "call": {
+       "method": "POST",
+       "path": "/native/:op",
+       "params": {
+        "op": "addItem"
+       },
+       "body": {
+        "board": "$state.board",
+        "list": "$state.iList",
+        "text": "$state.iText"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "item": {
+   "title": "items.editTitle",
+   "body": {
+    "type": "column",
+    "children": [
+     {
+      "type": "input",
+      "bind": "eText",
+      "label": "items.text",
+      "enter": {
+       "call": {
+        "method": "POST",
+        "path": "/native/:op",
+        "params": {
+         "op": "editItem"
+        },
+        "body": {
+         "board": "$state.board",
+         "list": "$state.eList",
+         "item": "$state.eItem",
+         "text": "$state.eText"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "buttons": [
+    {
+     "label": "core.action.delete",
+     "variant": "danger",
+     "action": {
+      "call": {
+       "method": "POST",
+       "path": "/native/:op",
+       "params": {
+        "op": "deleteItem"
+       },
+       "body": {
+        "board": "$state.board",
+        "list": "$state.eList",
+        "item": "$state.eItem"
+       }
+      }
+     }
+    },
+    {
+     "label": "core.action.cancel",
+     "variant": "ghost",
+     "action": {
+      "close": true
+     }
+    },
+    {
+     "label": "core.action.save",
+     "variant": "primary",
+     "action": {
+      "call": {
+       "method": "POST",
+       "path": "/native/:op",
+       "params": {
+        "op": "editItem"
+       },
+       "body": {
+        "board": "$state.board",
+        "list": "$state.eList",
+        "item": "$state.eItem",
+        "text": "$state.eText"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "note": {
+   "title": {
+    "$if": [
+     "$state.nId",
+     "notes.editTitle",
+     "notes.newTitle"
+    ]
+   },
+   "size": "large",
+   "body": {
+    "type": "column",
+    "children": [
+     {
+      "type": "input",
+      "bind": "nTitle",
+      "label": "notes.title",
+      "placeholder": "notes.titlePlaceholder"
+     },
+     {
+      "type": "input",
+      "bind": "nText",
+      "label": "notes.text",
+      "placeholder": "notes.placeholder",
+      "multiline": true,
+      "rows": 10
+     },
+     {
+      "type": "select",
+      "bind": "nColor",
+      "label": "notes.color",
+      "options": [
+       {
+        "value": "yellow",
+        "label": "colors.yellow"
+       },
+       {
+        "value": "green",
+        "label": "colors.green"
+       },
+       {
+        "value": "blue",
+        "label": "colors.blue"
+       },
+       {
+        "value": "pink",
+        "label": "colors.pink"
+       },
+       {
+        "value": "purple",
+        "label": "colors.purple"
+       },
+       {
+        "value": "gray",
+        "label": "colors.gray"
+       }
+      ]
+     }
+    ]
+   },
+   "buttons": [
+    {
+     "label": "core.action.cancel",
+     "variant": "ghost",
+     "action": {
+      "close": true
+     }
+    },
+    {
+     "label": "core.action.save",
+     "variant": "primary",
+     "visible": "$state.nId",
+     "action": {
+      "call": {
+       "method": "POST",
+       "path": "/native/:op",
+       "params": {
+        "op": "saveNote"
+       },
+       "body": {
+        "board": "$state.board",
+        "note": "$state.nId",
+        "title": "$state.nTitle",
+        "text": "$state.nText",
+        "color": "$state.nColor",
+        "updatedAt": "$state.nAt"
+       }
+      }
+     }
+    },
+    {
+     "label": "core.action.save",
+     "variant": "primary",
+     "visible": {
+      "$not": "$state.nId"
+     },
+     "action": {
+      "call": {
+       "method": "POST",
+       "path": "/native/:op",
+       "params": {
+        "op": "addNote"
+       },
+       "body": {
+        "board": "$state.board",
+        "title": "$state.nTitle",
+        "text": "$state.nText",
+        "color": "$state.nColor"
+       }
+      }
+     }
+    }
+   ]
+  }
+ }
+}
