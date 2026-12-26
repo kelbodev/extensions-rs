@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "state": { "project": "" },
+  "data": {
+    "view": {
+      "get": "/widget/:project",
+      "params": { "project": "$state.project" },
+      "query": { "lang": "$lang" },
+      "when": "$state.project",
+      "reloadOn": ["show", "refresh", "state", "event:tunnels"]
+    }
+  },
+  "root": {
+    "type": "column",
+    "scroll": true,
+    "gap": "small",
+    "children": [
+      { "type": "text", "text": "widget.noDb", "style": "muted", "wrap": true, "visible": "$data.view.noDb" },
+      { "type": "text", "text": "widget.none", "style": "muted", "wrap": true, "visible": { "$and": [{ "$not": "$data.view.noDb" }, { "$empty": "$data.view.rows" }] } },
+      {
+        "type": "each",
+        "items": "$data.view.rows",
+        "as": "r",
+        "gap": "small",
+        "children": [
+          {
+            "type": "column",
+            "gap": "none",
+            "children": [
+              {
+                "type": "row",
+                "gap": "small",
+                "children": [
+                  { "type": "dot", "tone": "success", "visible": { "$eq": ["$r.state", "on"] } },
+                  { "type": "dot", "tone": "warning", "visible": { "$eq": ["$r.state", "wait"] } },
+                  { "type": "dot", "tone": "muted", "visible": { "$or": [{ "$eq": ["$r.state", "off"] }, { "$eq": ["$r.state", "missing"] }] } },
+                  { "type": "value", "value": "$r.label", "style": "strong" },
+                  { "type": "text", "text": { "key": "card.port", "params": { "port": "$r.tunnel.port" } }, "style": "muted", "visible": "$r.tunnel" },
+                  { "type": "text", "text": "widget.reconnecting", "style": "warning", "visible": { "$eq": ["$r.state", "wait"] } },
+                  { "type": "spacer" },
+                  { "type": "text", "text": "widget.missing", "style": "danger", "visible": { "$eq": ["$r.state", "missing"] } },
+                  {
+                    "type": "button",
+                    "label": "widget.disconnect",
+                    "variant": "ghost",
+                    "small": true,
+                    "visible": "$r.tunnel",
+                    "action": { "call": { "method": "DELETE", "path": "/tunnels/:id", "params": { "id": "$r.tunnel.id" } } }
+                  },
+                  {
+                    "type": "button",
+                    "label": "widget.connect",
+                    "variant": "ghost",
+                    "small": true,
+                    "visible": { "$eq": ["$r.state", "off"] },
+                    "action": { "call": { "method": "POST", "path": "/tunnels", "body": { "serverKey": "$r.key" } } }
+                  }
+                ]
+              },
+              { "type": "text", "text": { "key": "widget.usedBy", "params": { "list": "$r.usedBy" } }, "style": "muted", "wrap": true }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

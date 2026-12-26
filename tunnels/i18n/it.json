@@ -27,9 +27,9 @@
   "card.logs": "Log",
   "card.connect": "Connetti",
   "settings.noGroups": "Nessun gruppo.",
-  "settings.add": "+ Aggiungi",
-  "settings.newServer": "+ Nuovo server",
-  "settings.addExisting": "+ Aggiungi esistente",
+  "settings.add": "Aggiungi",
+  "settings.newServer": "Nuovo server",
+  "settings.addExisting": "Aggiungi esistente",
   "settings.noServers": "Nessun server in questo gruppo.",
   "settings.removeFromGroup": "Rimuovi dal gruppo",
   "settings.deleteForever": "Elimina definitivamente",
@@ -136,5 +136,16 @@
   "errors.transport_missing": "Il trasporto {transport} non è disponibile: installa o accendi l'estensione {extension}",
   "errors.params_invalid": "Parametri del trasporto non validi",
   "errors.log_starting": "Avvio con {transport} su 127.0.0.1:{port} [pid {pid}]",
-  "errors.log_ready": "Pronto su 127.0.0.1:{port}"
+  "errors.log_ready": "Pronto su 127.0.0.1:{port}",
+  "main.active": {
+    "one": "{count} tunnel attivo",
+    "other": "{count} tunnel attivi"
+  },
+  "card.port": ":{port}",
+  "card.otherPort": "Connetti su un'altra porta",
+  "modal.group": "Gruppo",
+  "modal.server": "Server",
+  "confirm.deleteGroupAll": "Eliminare il gruppo \"{name}\"? Vengono eliminati anche i suoi server che non stanno in altri gruppi.",
+  "form.colorPlaceholder": "#6b7280",
+  "form.remotePlaceholder": "127.0.0.1:3306"
 }

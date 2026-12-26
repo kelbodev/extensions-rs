@@ -27,9 +27,9 @@
   "card.logs": "Logs",
   "card.connect": "Connect",
   "settings.noGroups": "No groups.",
-  "settings.add": "+ Add",
-  "settings.newServer": "+ New server",
-  "settings.addExisting": "+ Add existing",
+  "settings.add": "Add",
+  "settings.newServer": "New server",
+  "settings.addExisting": "Add existing",
   "settings.noServers": "No servers in this group.",
   "settings.removeFromGroup": "Remove from group",
   "settings.deleteForever": "Delete permanently",
@@ -136,5 +136,16 @@
   "errors.transport_missing": "The {transport} transport is not available: install or switch on the {extension} extension",
   "errors.params_invalid": "Invalid transport parameters",
   "errors.log_starting": "Starting with {transport} on 127.0.0.1:{port} [pid {pid}]",
-  "errors.log_ready": "Ready on 127.0.0.1:{port}"
+  "errors.log_ready": "Ready on 127.0.0.1:{port}",
+  "main.active": {
+    "one": "{count} active tunnel",
+    "other": "{count} active tunnels"
+  },
+  "card.port": ":{port}",
+  "card.otherPort": "Connect on another port",
+  "modal.group": "Group",
+  "modal.server": "Server",
+  "confirm.deleteGroupAll": "Delete the group \"{name}\"? Its servers that are not in other groups are deleted too.",
+  "form.colorPlaceholder": "#6b7280",
+  "form.remotePlaceholder": "127.0.0.1:3306"
 }

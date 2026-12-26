@@ -1,0 +1,674 @@
+{
+  "version": 1,
+  "state": {
+    "mode": "tunnels",
+    "group": "",
+    "sgroup": "",
+    "gKey": "",
+    "gLabel": "",
+    "gColor": "#6b7280",
+    "gEdit": "",
+    "sKey": "",
+    "sLabel": "",
+    "sType": "MySQL",
+    "sTransport": "ssh",
+    "sPort": "3306",
+    "sRemote": "",
+    "sAlias": "",
+    "sGroup": "",
+    "sEdit": "",
+    "sParams": {},
+    "aGroup": "",
+    "aServer": "",
+    "pKey": "",
+    "pPort": "",
+    "logId": "",
+    "logName": ""
+  },
+  "data": {
+    "view": {
+      "get": "/view",
+      "query": { "lang": "$lang" },
+      "reloadOn": ["show", "refresh", "language", "event:tunnels", "every:5"]
+    },
+    "fields": {
+      "get": "/transports/:id/fields-view",
+      "params": { "id": "$state.sTransport" },
+      "query": { "lang": "$lang", "values": "$state.sParams" },
+      "when": { "$ne": ["$state.sTransport", "ssh"] }
+    },
+    "available": {
+      "get": "/groups/:key/available",
+      "params": { "key": "$state.aGroup" },
+      "when": "$state.aGroup",
+      "reloadOn": ["event:tunnels"]
+    },
+    "logs": {
+      "get": "/tunnels/:id/log-text",
+      "params": { "id": "$state.logId" },
+      "when": "$state.logId",
+      "reloadOn": ["event:logs"]
+    }
+  },
+  "sidebar": {
+    "type": "column",
+    "gap": "none",
+    "children": [
+      {
+        "type": "column",
+        "gap": "none",
+        "stretch": true,
+        "visible": { "$eq": ["$state.mode", "tunnels"] },
+        "children": [
+          {
+            "type": "section-head",
+            "title": "sidebar.groups",
+            "actions": {
+              "type": "row",
+              "gap": "small",
+              "children": [
+                { "type": "button", "icon": "settings", "variant": "ghost", "small": true, "tooltip": "sidebar.settings", "action": { "set": { "mode": "settings" } } }
+              ]
+            }
+          },
+          {
+            "type": "each",
+            "items": "$data.view.groups",
+            "as": "g",
+            "scroll": true,
+            "gap": "none",
+            "empty": { "type": "text", "text": "groups.none", "style": "muted" },
+            "children": [
+              {
+                "type": "item",
+                "title": "$g.label",
+                "icon": "cable",
+                "tone": "$g.color",
+                "badge": "$g.count",
+                "visible": { "$gt": ["$g.count", 0] },
+                "active": { "$eq": ["$g.key", "$state.group"] },
+                "action": { "set": { "group": "$g.key" } }
+              },
+              {
+                "type": "item",
+                "title": "$g.label",
+                "icon": "cable",
+                "tone": "$g.color",
+                "badge": "$g.servers.length",
+                "visible": { "$not": { "$gt": ["$g.count", 0] } },
+                "active": { "$eq": ["$g.key", "$state.group"] },
+                "action": { "set": { "group": "$g.key" } }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "column",
+        "gap": "none",
+        "stretch": true,
+        "visible": { "$eq": ["$state.mode", "settings"] },
+        "children": [
+          {
+            "type": "section-head",
+            "title": "sidebar.settings",
+            "actions": {
+              "type": "row",
+              "gap": "small",
+              "children": [
+                { "type": "button", "icon": "plus", "variant": "ghost", "small": true, "tooltip": "sidebar.newGroup", "action": { "open": "group", "set": { "gKey": "", "gLabel": "", "gColor": "#6b7280", "gEdit": "" } } },
+                { "type": "button", "icon": "arrow-left", "variant": "ghost", "small": true, "tooltip": "sidebar.backTitle", "action": { "set": { "mode": "tunnels" } } }
+              ]
+            }
+          },
+          {
+            "type": "each",
+            "items": "$data.view.groups",
+            "as": "g",
+            "scroll": true,
+            "gap": "none",
+            "empty": { "type": "text", "text": "settings.noGroups", "style": "muted" },
+            "children": [
+              {
+                "type": "item",
+                "title": "$g.label",
+                "icon": "cable",
+                "tone": "$g.color",
+                "badge": "$g.servers.length",
+                "active": { "$eq": ["$g.key", "$state.sgroup"] },
+                "action": { "set": { "sgroup": "$g.key" } }
+              }
+            ]
+          },
+          {
+            "type": "item",
+            "title": "settings.orphans",
+            "icon": "circle-dashed",
+            "badge": "$data.view.orphans.length",
+            "visible": { "$not": { "$empty": "$data.view.orphans" } },
+            "active": { "$eq": ["$state.sgroup", "~orphans"] },
+            "action": { "set": { "sgroup": "~orphans" } }
+          }
+        ]
+      }
+    ]
+  },
+  "root": {
+    "type": "column",
+    "children": [
+      {
+        "type": "column",
+        "stretch": true,
+        "visible": { "$eq": ["$state.mode", "tunnels"] },
+        "children": [
+          {
+            "type": "row",
+            "visible": { "$gt": ["$data.view.active", 0] },
+            "children": [
+              { "type": "text", "text": { "key": "main.active", "params": { "count": "$data.view.active" } }, "style": "muted" },
+              { "type": "spacer" },
+              {
+                "type": "button",
+                "icon": "square",
+                "label": "pill.stopAll",
+                "variant": "danger",
+                "small": true,
+                "action": { "call": { "method": "DELETE", "path": "/tunnels" } }
+              }
+            ]
+          },
+          { "type": "empty", "icon": "cable", "text": "main.selectGroup", "visible": { "$not": "$state.group" } },
+          {
+            "type": "each",
+            "items": "$data.view.groups",
+            "as": "g",
+            "stretch": true,
+            "children": [
+              {
+                "type": "column",
+                "stretch": true,
+                "visible": { "$eq": ["$g.key", "$state.group"] },
+                "children": [
+                  {
+                    "type": "row",
+                    "children": [
+                      { "type": "dot", "tone": "$g.color" },
+                      { "type": "value", "value": "$g.label", "style": "heading" },
+                      { "type": "text", "text": { "key": "main.connected", "params": { "count": "$g.count" } }, "style": "muted", "visible": { "$gt": ["$g.count", 0] } },
+                      { "type": "spacer" },
+                      {
+                        "type": "button",
+                        "icon": "square",
+                        "label": "main.disconnectAll",
+                        "variant": "danger",
+                        "small": true,
+                        "visible": { "$gt": ["$g.count", 0] },
+                        "action": { "call": { "method": "POST", "path": "/groups/:key/stop", "params": { "key": "$g.key" } } }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "row",
+                    "gap": "small",
+                    "visible": "$data.view.autossh",
+                    "children": [
+                      { "type": "icon", "icon": "info", "tone": "warning" },
+                      { "type": "text", "text": "main.autossh", "style": "muted", "wrap": true, "stretch": true },
+                      { "type": "value", "value": "$data.view.autossh", "style": "mono" },
+                      { "type": "button", "icon": "copy", "variant": "plain", "small": true, "tooltip": "core.action.copy", "action": { "copy": "$data.view.autossh" } }
+                    ]
+                  },
+                  { "type": "empty", "icon": "monitor", "text": "main.noServers", "visible": { "$empty": "$g.servers" } },
+                  {
+                    "type": "each",
+                    "items": "$g.servers",
+                    "as": "srv",
+                    "direction": "wrap",
+                    "scroll": true,
+                    "stretch": true,
+                    "children": [
+                      {
+                        "type": "card",
+                        "width": 300,
+                        "gap": "small",
+                        "children": [
+                          {
+                            "type": "row",
+                            "gap": "small",
+                            "children": [
+                              { "type": "dot", "tone": "success", "visible": { "$and": ["$srv.tunnel", { "$not": "$srv.tunnel.reconnecting" }] } },
+                              { "type": "dot", "tone": "warning", "visible": "$srv.tunnel.reconnecting" },
+                              { "type": "dot", "tone": "muted", "visible": { "$not": "$srv.tunnel" } },
+                              { "type": "value", "value": "$srv.label", "style": "strong", "stretch": true },
+                              { "type": "badge", "text": "$srv.type", "tone": "accent" }
+                            ]
+                          },
+                          { "type": "kv", "label": "card.transport", "value": "$srv.transportTitle", "visible": "$srv.isTransport" },
+                          { "type": "kv", "label": "card.target", "value": "$srv.description", "visible": "$srv.isTransport" },
+                          { "type": "kv", "label": "card.alias", "value": "$srv.alias", "mono": true, "visible": { "$not": "$srv.isTransport" } },
+                          { "type": "kv", "label": "card.remote", "value": "$srv.remote", "mono": true, "visible": { "$not": "$srv.isTransport" } },
+                          { "type": "kv", "label": "card.pid", "value": "$srv.tunnel.pid", "mono": true, "visible": "$srv.tunnel" },
+                          { "type": "kv", "label": "card.uptime", "value": "$srv.tunnel.uptime", "visible": "$srv.tunnel" },
+                          {
+                            "type": "text",
+                            "text": { "key": "card.unavailable", "params": { "extension": "$srv.transportFrom" } },
+                            "style": "warning",
+                            "wrap": true,
+                            "visible": "$srv.unavailable"
+                          },
+                          {
+                            "type": "text",
+                            "text": { "error": "$srv.error" },
+                            "style": "danger",
+                            "wrap": true,
+                            "visible": { "$and": ["$srv.error", { "$not": "$srv.tunnel" }] }
+                          },
+                          {
+                            "type": "row",
+                            "gap": "small",
+                            "visible": "$srv.tunnel",
+                            "children": [
+                              { "type": "value", "value": { "$if": ["$srv.tunnel.reconnecting", "↻", ""] }, "style": "warning" },
+                              { "type": "text", "text": { "key": "card.port", "params": { "port": "$srv.tunnel.port" } }, "style": "success" },
+                              { "type": "spacer" },
+                              {
+                                "type": "button",
+                                "label": "card.logs",
+                                "variant": "ghost",
+                                "small": true,
+                                "action": { "open": "logs", "set": { "logId": "$srv.tunnel.id", "logName": "$srv.label" } }
+                              },
+                              {
+                                "type": "button",
+                                "label": "card.disconnect",
+                                "variant": "danger",
+                                "small": true,
+                                "action": { "call": { "method": "DELETE", "path": "/tunnels/:id", "params": { "id": "$srv.tunnel.id" } } }
+                              }
+                            ]
+                          },
+                          {
+                            "type": "row",
+                            "gap": "small",
+                            "visible": { "$not": "$srv.tunnel" },
+                            "children": [
+                              { "type": "text", "text": { "key": "card.port", "params": { "port": "$srv.port" } }, "style": "muted" },
+                              { "type": "spacer" },
+                              {
+                                "type": "button",
+                                "icon": "settings-2",
+                                "variant": "plain",
+                                "small": true,
+                                "tooltip": "card.otherPort",
+                                "disabled": "$srv.unavailable",
+                                "action": { "open": "port", "set": { "pKey": "$srv.key", "pPort": "$srv.port" } }
+                              },
+                              {
+                                "type": "button",
+                                "label": "card.connect",
+                                "variant": "primary",
+                                "small": true,
+                                "disabled": "$srv.unavailable",
+                                "action": { "call": { "method": "POST", "path": "/tunnels", "body": { "serverKey": "$srv.key" } } }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "column",
+        "stretch": true,
+        "visible": { "$eq": ["$state.mode", "settings"] },
+        "children": [
+          { "type": "empty", "icon": "arrow-left", "text": "main.selectGroup", "visible": { "$not": "$state.sgroup" } },
+          {
+            "type": "each",
+            "items": "$data.view.groups",
+            "as": "g",
+            "stretch": true,
+            "children": [
+              {
+                "type": "column",
+                "stretch": true,
+                "visible": { "$eq": ["$g.key", "$state.sgroup"] },
+                "children": [
+                  {
+                    "type": "row",
+                    "children": [
+                      { "type": "dot", "tone": "$g.color" },
+                      { "type": "value", "value": "$g.label", "style": "heading" },
+                      { "type": "spacer" },
+                      {
+                        "type": "button",
+                        "icon": "plus",
+                        "label": "settings.newServer",
+                        "variant": "primary",
+                        "small": true,
+                        "action": {
+                          "open": "server",
+                          "set": { "sEdit": "", "sKey": "", "sLabel": "", "sType": "MySQL", "sTransport": "ssh", "sPort": "3306", "sRemote": "", "sAlias": "", "sGroup": "$g.key", "sParams": {} }
+                        }
+                      },
+                      {
+                        "type": "button",
+                        "icon": "plus",
+                        "label": "settings.addExisting",
+                        "variant": "ghost",
+                        "small": true,
+                        "visible": { "$not": { "$empty": "$g.available" } },
+                        "action": { "open": "assign", "set": { "aGroup": "$g.key", "aServer": "" } }
+                      },
+                      {
+                        "type": "button",
+                        "icon": "pencil",
+                        "variant": "plain",
+                        "small": true,
+                        "tooltip": "core.action.edit",
+                        "action": { "open": "group", "set": { "gEdit": "$g.key", "gKey": "$g.key", "gLabel": "$g.label", "gColor": "$g.color" } }
+                      },
+                      {
+                        "type": "button",
+                        "icon": "trash-2",
+                        "variant": "plain",
+                        "small": true,
+                        "tooltip": "core.action.delete",
+                        "action": {
+                          "call": { "method": "DELETE", "path": "/groups/:key", "params": { "key": "$g.key" } },
+                          "confirm": {
+                            "title": "core.action.delete",
+                            "text": { "key": "confirm.deleteGroupAll", "params": { "name": "$g.label" } },
+                            "ok": "core.action.delete",
+                            "variant": "danger"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  { "type": "text", "text": "settings.noServers", "style": "muted", "visible": { "$empty": "$g.servers" } },
+                  {
+                    "type": "each",
+                    "items": "$g.servers",
+                    "as": "srv",
+                    "scroll": true,
+                    "stretch": true,
+                    "gap": "none",
+                    "children": [
+                      {
+                        "type": "row",
+                        "height": 44,
+                        "children": [
+                          {
+                            "type": "column",
+                            "gap": "none",
+                            "stretch": true,
+                            "children": [
+                              { "type": "value", "value": "$srv.label", "style": "strong" },
+                              { "type": "value", "value": "$srv.meta", "style": "muted" }
+                            ]
+                          },
+                          { "type": "badge", "text": "card.unavailableShort", "tone": "warning", "visible": "$srv.unavailable" },
+                          { "type": "badge", "text": "$srv.type", "tone": "accent" },
+                          {
+                            "type": "button",
+                            "icon": "pencil",
+                            "variant": "plain",
+                            "small": true,
+                            "tooltip": "core.action.edit",
+                            "action": {
+                              "open": "server",
+                              "set": { "sEdit": "$srv.key", "sKey": "$srv.key", "sLabel": "$srv.label", "sType": "$srv.type", "sTransport": { "$if": ["$srv.isTransport", "$srv.transport", "ssh"] }, "sPort": "$srv.port", "sRemote": "$srv.remote", "sAlias": "$srv.alias", "sGroup": "", "sParams": "$srv.params" }
+                            }
+                          },
+                          {
+                            "type": "button",
+                            "icon": "x",
+                            "variant": "plain",
+                            "small": true,
+                            "tooltip": "settings.removeFromGroup",
+                            "action": { "call": { "method": "DELETE", "path": "/groups/:key/servers/:server", "params": { "key": "$g.key", "server": "$srv.key" } } }
+                          },
+                          {
+                            "type": "button",
+                            "icon": "trash-2",
+                            "variant": "plain",
+                            "small": true,
+                            "tooltip": "settings.deleteForever",
+                            "action": {
+                              "call": { "method": "DELETE", "path": "/servers/:key", "params": { "key": "$srv.key" } },
+                              "confirm": {
+                                "title": "settings.deleteForever",
+                                "text": { "key": "confirm.deleteServer", "params": { "name": "$srv.label" } },
+                                "ok": "core.action.delete",
+                                "variant": "danger"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "column",
+            "stretch": true,
+            "visible": { "$eq": ["$state.sgroup", "~orphans"] },
+            "children": [
+              { "type": "text", "text": "settings.orphans", "style": "heading" },
+              { "type": "text", "text": "settings.orphansHint", "style": "muted", "wrap": true },
+              {
+                "type": "each",
+                "items": "$data.view.orphans",
+                "as": "srv",
+                "scroll": true,
+                "stretch": true,
+                "gap": "none",
+                "empty": { "type": "text", "text": "settings.noOrphans", "style": "muted" },
+                "children": [
+                  {
+                    "type": "row",
+                    "height": 44,
+                    "children": [
+                      {
+                        "type": "column",
+                        "gap": "none",
+                        "stretch": true,
+                        "children": [
+                          { "type": "value", "value": "$srv.label", "style": "strong" },
+                          { "type": "value", "value": "$srv.meta", "style": "muted" }
+                        ]
+                      },
+                      { "type": "badge", "text": "$srv.type", "tone": "accent" },
+                      {
+                        "type": "button",
+                        "icon": "pencil",
+                        "variant": "plain",
+                        "small": true,
+                        "tooltip": "core.action.edit",
+                        "action": {
+                          "open": "server",
+                          "set": { "sEdit": "$srv.key", "sKey": "$srv.key", "sLabel": "$srv.label", "sType": "$srv.type", "sTransport": { "$if": ["$srv.isTransport", "$srv.transport", "ssh"] }, "sPort": "$srv.port", "sRemote": "$srv.remote", "sAlias": "$srv.alias", "sGroup": "", "sParams": "$srv.params" }
+                        }
+                      },
+                      {
+                        "type": "button",
+                        "icon": "trash-2",
+                        "variant": "plain",
+                        "small": true,
+                        "tooltip": "settings.deleteForever",
+                        "action": {
+                          "call": { "method": "DELETE", "path": "/servers/:key", "params": { "key": "$srv.key" } },
+                          "confirm": {
+                            "title": "settings.deleteForever",
+                            "text": { "key": "confirm.deleteServer", "params": { "name": "$srv.label" } },
+                            "ok": "core.action.delete",
+                            "variant": "danger"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "dialogs": {
+    "group": {
+      "title": "modal.group",
+      "body": {
+        "type": "column",
+        "children": [
+          { "type": "input", "bind": "gKey", "label": "form.key", "placeholder": "form.groupKeyPlaceholder", "mono": true, "visible": { "$not": "$state.gEdit" } },
+          { "type": "input", "bind": "gLabel", "label": "form.name", "placeholder": "form.groupNamePlaceholder" },
+          {
+            "type": "row",
+            "gap": "small",
+            "children": [
+              { "type": "input", "bind": "gColor", "label": "form.color", "placeholder": "form.colorPlaceholder", "mono": true, "stretch": true },
+              { "type": "dot", "tone": "$state.gColor" }
+            ]
+          }
+        ]
+      },
+      "buttons": [
+        { "label": "core.action.cancel", "variant": "ghost", "action": { "close": true } },
+        {
+          "label": "form.create",
+          "variant": "primary",
+          "visible": { "$not": "$state.gEdit" },
+          "action": { "call": { "method": "POST", "path": "/groups", "body": { "key": "$state.gKey", "label": "$state.gLabel", "color": "$state.gColor" } } }
+        },
+        {
+          "label": "core.action.save",
+          "variant": "primary",
+          "visible": "$state.gEdit",
+          "action": { "call": { "method": "PUT", "path": "/groups/:key", "params": { "key": "$state.gEdit" }, "body": { "label": "$state.gLabel", "color": "$state.gColor" } } }
+        }
+      ]
+    },
+    "server": {
+      "title": "modal.server",
+      "body": {
+        "type": "column",
+        "scroll": true,
+        "children": [
+          { "type": "input", "bind": "sKey", "label": "form.key", "placeholder": "form.serverKeyPlaceholder", "mono": true, "visible": { "$not": "$state.sEdit" } },
+          {
+            "type": "row",
+            "children": [
+              { "type": "input", "bind": "sLabel", "label": "form.name", "placeholder": "form.serverNamePlaceholder", "stretch": true },
+              { "type": "select", "bind": "sType", "label": "form.type", "options": "$data.view.types" }
+            ]
+          },
+          {
+            "type": "row",
+            "children": [
+              { "type": "select", "bind": "sTransport", "label": "form.transport", "options": "$data.view.transportOptions" },
+              { "type": "input", "bind": "sPort", "label": "form.localPort", "kind": "number", "mono": true }
+            ]
+          },
+          {
+            "type": "column",
+            "visible": { "$eq": ["$state.sTransport", "ssh"] },
+            "children": [
+              { "type": "input", "bind": "sRemote", "label": "form.remote", "placeholder": "form.remotePlaceholder", "mono": true },
+              { "type": "input", "bind": "sAlias", "label": "form.alias", "placeholder": "form.aliasPlaceholder", "mono": true }
+            ]
+          },
+          {
+            "type": "column",
+            "visible": { "$ne": ["$state.sTransport", "ssh"] },
+            "children": [
+              { "type": "fields", "items": "$data.fields.fields", "bind": "sParams" },
+              { "type": "text", "text": "form.noFields", "style": "muted", "visible": { "$empty": "$data.fields.fields" } }
+            ]
+          },
+          { "type": "select", "bind": "sGroup", "label": "form.group", "options": "$data.view.groupOptions", "visible": { "$not": "$state.sEdit" } }
+        ]
+      },
+      "buttons": [
+        { "label": "core.action.cancel", "variant": "ghost", "action": { "close": true } },
+        {
+          "label": "form.create",
+          "variant": "primary",
+          "visible": { "$not": "$state.sEdit" },
+          "action": {
+            "call": {
+              "method": "POST",
+              "path": "/servers",
+              "body": { "key": "$state.sKey", "label": "$state.sLabel", "type": "$state.sType", "transport": "$state.sTransport", "port": "$state.sPort", "remote": "$state.sRemote", "alias": "$state.sAlias", "params": "$state.sParams", "groupKey": "$state.sGroup" }
+            }
+          }
+        },
+        {
+          "label": "core.action.save",
+          "variant": "primary",
+          "visible": "$state.sEdit",
+          "action": {
+            "call": {
+              "method": "PUT",
+              "path": "/servers/:key",
+              "params": { "key": "$state.sEdit" },
+              "body": { "label": "$state.sLabel", "type": "$state.sType", "transport": "$state.sTransport", "port": "$state.sPort", "remote": "$state.sRemote", "alias": "$state.sAlias", "params": "$state.sParams" }
+            }
+          }
+        }
+      ]
+    },
+    "assign": {
+      "title": "modal.assignServer",
+      "body": {
+        "type": "column",
+        "children": [
+          { "type": "select", "bind": "aServer", "label": "form.availableServers", "options": "$data.available.available" }
+        ]
+      },
+      "buttons": [
+        { "label": "core.action.cancel", "variant": "ghost", "action": { "close": true } },
+        {
+          "label": "core.action.add",
+          "variant": "primary",
+          "action": { "call": { "method": "POST", "path": "/groups/:key/servers", "params": { "key": "$state.aGroup" }, "body": { "server": "$state.aServer" } } }
+        }
+      ]
+    },
+    "port": {
+      "title": "card.otherPort",
+      "body": {
+        "type": "column",
+        "children": [{ "type": "input", "bind": "pPort", "label": "form.localPort", "kind": "number", "mono": true }]
+      },
+      "buttons": [
+        { "label": "core.action.cancel", "variant": "ghost", "action": { "close": true } },
+        {
+          "label": "card.connect",
+          "variant": "primary",
+          "action": { "call": { "method": "POST", "path": "/tunnels", "body": { "serverKey": "$state.pKey", "port": "$state.pPort" } } }
+        }
+      ]
+    },
+    "logs": {
+      "title": { "key": "logs.title", "params": { "name": "$state.logName" } },
+      "body": {
+        "type": "column",
+        "height": 420,
+        "children": [{ "type": "log", "value": "$data.logs.text", "empty": "logs.empty", "follow": true, "stretch": true }]
+      },
+      "buttons": [{ "label": "core.action.close", "variant": "ghost", "action": { "do": [{ "set": { "logId": "" } }, { "close": true }] } }]
+    }
+  }
+}

@@ -3577,10 +3577,16 @@ impl Extension for DbClient {
     }
 
     fn services(&self) -> &'static [Service] {
-        &[Service {
-            name: "decryptPassword",
-            is_async: false,
-        }]
+        &[
+            Service {
+                name: "decryptPassword",
+                is_async: false,
+            },
+            Service {
+                name: "projectTunnels",
+                is_async: false,
+            },
+        ]
     }
 
     fn service(&self, name: &str, args: &[Value]) -> Result<Value> {
@@ -3589,6 +3595,19 @@ impl Extension for DbClient {
                 self.0
                     .decrypt_password(args.first().unwrap_or(&Value::Null))?
             )),
+            // le connessioni di un progetto che passano da un tunnel: [{ tunnel, label }]
+            "projectTunnels" => {
+                let project = args.first().cloned().unwrap_or(Value::Null);
+                Ok(Value::Array(
+                    self.0
+                        .connections()
+                        .iter()
+                        .filter(|c| c.get("projectId") == Some(&project) && !project.is_null())
+                        .filter(|c| c["tunnel"].as_str().is_some_and(|t| !t.is_empty()))
+                        .map(|c| json!({ "tunnel": c["tunnel"], "label": c["label"] }))
+                        .collect(),
+                ))
+            }
             other => Err(Error::internal(format!("servizio sconosciuto: {other}"))),
         }
     }

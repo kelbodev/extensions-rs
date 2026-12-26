@@ -14,7 +14,10 @@ for (const dir of extensionDirs()) {
     const manifest = require(path.join(dir, 'setting.json'));
     assert.equal(manifest.code, code);
     // backend in Rust ("native": true): il validatore di Kelbo 2 vuole un modulo JavaScript
-    const checked = manifest.backend?.native ? { ...manifest, backend: { ...manifest.backend, module: 'native' } } : manifest;
+    const checked = { ...manifest };
+    if (manifest.backend?.native) checked.backend = { ...manifest.backend, module: 'native' };
+    // widget nativi (`ui`, Kelbo 3): il validatore di Kelbo 2 vuole un file `js`; il core li controlla
+    if (checked.widgets) checked.widgets = checked.widgets.map(w => (w.ui && !w.js ? { ...w, js: w.ui } : w));
     validateManifest(checked, code); // lancia un errore se non è valido
     assert.deepEqual(i18nProblems(dir), []);
     // errori dei backend in Rust: ogni Error::new(.., "nome", ..) ha errors.<nome> nel catalogo

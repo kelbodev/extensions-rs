@@ -97,15 +97,51 @@
         "method": "DELETE",
         "path": "/servers/:key",
         "handler": "deleteServer"
+      },
+      {
+        "method": "GET",
+        "path": "/view",
+        "handler": "view"
+      },
+      {
+        "method": "GET",
+        "path": "/transports/:id/fields-view",
+        "handler": "fieldsView"
+      },
+      {
+        "method": "POST",
+        "path": "/groups/:key/stop",
+        "handler": "stopGroup"
+      },
+      {
+        "method": "POST",
+        "path": "/groups/:key/servers",
+        "handler": "groupAdd"
+      },
+      {
+        "method": "DELETE",
+        "path": "/groups/:key/servers/:server",
+        "handler": "groupRemove"
+      },
+      {
+        "method": "GET",
+        "path": "/tunnels/:id/log-text",
+        "handler": "logsView"
+      },
+      {
+        "method": "GET",
+        "path": "/widget/:project",
+        "handler": "widgetView"
+      },
+      {
+        "method": "GET",
+        "path": "/groups/:key/available",
+        "handler": "groupAvailable"
       }
     ]
   },
   "frontend": {
-    "html": "view.html",
-    "sidebar": "sidebar.html",
-    "js": "view.js",
-    "css": "style.css",
-    "preload": true
+    "ui": "ui.json"
   },
   "mcp": {
     "tools": [
@@ -133,7 +169,7 @@
         "en": "Tunnels used by the project's database connections, with connect and disconnect"
       },
       "size": "s",
-      "js": "widget.js"
+      "ui": "widget.json"
     }
   ]
 }

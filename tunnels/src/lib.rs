@@ -826,6 +826,136 @@ impl Inner {
         json!({ "groups": groups, "servers": srv_list, "tunnels": tunnels, "transports": transports, "errors": errors })
     }
 
+    /// Lo stato per la sezione nativa: ogni server con il suo tunnel (porta, pid, da quanto),
+    /// l'ultimo errore e una riga di dettaglio; i gruppi con i tunnel attivi e i server che si
+    /// possono aggiungere; i server senza gruppo; le scelte dei form
+    fn view(&self, lang: &str) -> Value {
+        let mut v = self.state();
+        let tunnels = v["tunnels"].as_array().cloned().unwrap_or_default();
+        let errors = v["errors"].clone();
+        let transports = v["transports"].as_array().cloned().unwrap_or_default();
+        let title_of = |id: &Value| {
+            transports
+                .iter()
+                .find(|p| p["id"] == *id)
+                .map(|p| pick(&p["title"], lang))
+                .unwrap_or_else(|| js::string(Some(id)))
+        };
+        let now = kelbo_ext::now_ms() as i64;
+        let enrich = |s: &Value| -> Value {
+            let mut m = params(s.clone());
+            let tn = tunnels.iter().find(|t| t["serverKey"] == s["key"]).cloned();
+            let tn = tn.map(|mut t| {
+                let since = ms_of_iso(t["startedAt"].as_str().unwrap_or("")).unwrap_or(now);
+                t["uptime"] = json!(uptime(now - since));
+                t
+            });
+            m.insert("tunnel".into(), tn.unwrap_or(Value::Null));
+            m.insert(
+                "error".into(),
+                errors[js::string(s.get("key")).as_str()].clone(),
+            );
+            let port = js::string(s.get("port"));
+            let transport = js::truthy(s.get("transport")) && s["transport"] != "ssh";
+            let meta = if transport {
+                let t = title_of(&s["transport"]);
+                let d = match js::string_or_empty(s.get("description")) {
+                    x if x.is_empty() => t.clone(),
+                    x => x,
+                };
+                format!(":{port} → {d} · {t}")
+            } else {
+                format!(
+                    ":{port} → {} · {}",
+                    js::string_or_empty(s.get("remote")),
+                    js::string_or_empty(s.get("alias"))
+                )
+            };
+            m.insert("meta".into(), json!(meta));
+            m.insert("isTransport".into(), json!(transport));
+            Value::Object(m)
+        };
+        let all: Vec<Value> = v["servers"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(enrich)
+            .collect();
+        let groups: Vec<Value> = v["groups"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|g| {
+                let mut m = params(g.clone());
+                let servers: Vec<Value> = g["servers"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .map(enrich)
+                    .collect();
+                let count = servers.iter().filter(|s| !s["tunnel"].is_null()).count();
+                let available: Vec<Value> = all
+                    .iter()
+                    .filter(|s| !servers.iter().any(|x| x["key"] == s["key"]))
+                    .map(|s| {
+                        let label = format!(
+                            "{} ({} :{})",
+                            js::string_or_empty(s.get("label")),
+                            js::string_or_empty(s.get("type")),
+                            js::string(s.get("port"))
+                        );
+                        json!({ "value": s["key"], "label": label })
+                    })
+                    .collect();
+                m.insert("count".into(), json!(count));
+                m.insert("servers".into(), Value::Array(servers));
+                m.insert("available".into(), Value::Array(available));
+                Value::Object(m)
+            })
+            .collect();
+        let orphans: Vec<Value> = all
+            .iter()
+            .filter(|s| {
+                !groups.iter().any(|g| {
+                    g["servers"]
+                        .as_array()
+                        .is_some_and(|l| l.iter().any(|x| x["key"] == s["key"]))
+                })
+            })
+            .cloned()
+            .collect();
+        let mut options = vec![json!({ "value": "ssh", "label": "SSH" })];
+        for p in &transports {
+            options.push(json!({ "value": p["id"], "label": pick(&p["title"], lang) }));
+        }
+        let mut groups_opt = vec![json!({ "value": "", "label": "—" })];
+        for g in &groups {
+            groups_opt.push(json!({ "value": g["key"], "label": g["label"] }));
+        }
+        let types: Vec<Value> = SERVICE_TYPES
+            .iter()
+            .map(|t| json!({ "value": t, "label": t }))
+            .collect();
+        let autossh = if kelbo_ext::has_command("autossh") {
+            Value::Null
+        } else {
+            json!(match std::env::consts::OS {
+                "macos" => "brew install autossh",
+                "windows" => "",
+                _ => "sudo apt install autossh",
+            })
+        };
+        v["groups"] = Value::Array(groups);
+        v["servers"] = Value::Array(all);
+        v["orphans"] = Value::Array(orphans);
+        v["transportOptions"] = Value::Array(options);
+        v["groupOptions"] = Value::Array(groups_opt);
+        v["types"] = Value::Array(types);
+        v["autossh"] = autossh;
+        v["active"] = json!(tunnels.len());
+        v
+    }
+
     fn create_server(&self, b: &Value) -> Result<Value> {
         let get = |k: &str| b.get(k);
         let transport = get("transport");
@@ -1042,6 +1172,14 @@ impl Extension for Tunnels {
             "createServer",
             "updateServer",
             "deleteServer",
+            "view",
+            "fieldsView",
+            "stopGroup",
+            "groupAdd",
+            "groupRemove",
+            "logsView",
+            "widgetView",
+            "groupAvailable",
         ]
     }
 
@@ -1099,11 +1237,365 @@ impl Extension for Tunnels {
     }
 
     fn route(&self, handler: &str, req: &Request) -> Result<Value> {
+        let mut v = self.route_inner(handler, req)?;
+        // la sezione nativa: il messaggio e la sorgente da ricaricare dopo una modifica
+        let toast = |key: &str, params: Value| json!({ "toast": { "text": { "key": key, "params": params }, "kind": "success" }, "reload": ["view"] });
+        let ui = match handler {
+            "startTunnel" => Some(toast("toast.started", json!({ "port": v["port"] }))),
+            "stopTunnel" => Some(toast("toast.stopped", json!({}))),
+            "stopAll" => Some(toast("toast.stoppedAll", json!({}))),
+            "stopGroup" => Some(toast("toast.stoppedGroup", json!({}))),
+            "createGroup" | "updateGroup" => Some(toast("toast.groupSaved", json!({}))),
+            "deleteGroup" => {
+                let mut u = toast("toast.groupDeleted", json!({}));
+                u["set"] = json!({ "sgroup": "" });
+                Some(u)
+            }
+            "createServer" | "updateServer" => Some(toast("toast.serverSaved", json!({}))),
+            "deleteServer" => Some(toast("toast.serverDeleted", json!({}))),
+            "groupAdd" => Some(toast("toast.serverAssigned", json!({}))),
+            "groupRemove" => Some(json!({ "reload": ["view"] })),
+            _ => None,
+        };
+        if let (Some(mut ui), Value::Object(m)) = (ui, &mut v) {
+            if !matches!(
+                handler,
+                "stopTunnel" | "stopAll" | "stopGroup" | "groupRemove"
+            ) {
+                ui["close"] = json!(true);
+            }
+            m.insert("ui".into(), ui);
+        }
+        Ok(v)
+    }
+    fn tool(&self, handler: &str, _args: &Value) -> Result<Value> {
+        match handler {
+            "list" => Ok(self.0.mcp_list()),
+            other => Err(Error::internal(format!("strumento sconosciuto: {other}"))),
+        }
+    }
+
+    fn service(&self, name: &str, args: &[Value]) -> Result<Value> {
+        let me = &self.0;
+        match name {
+            "getServer" => Ok(me.get_server(args.first()).unwrap_or(Value::Null)),
+            "ensureTunnel" => {
+                let timeout = match args.get(1) {
+                    None => 10000.0,
+                    v => js::number(v).unwrap_or(f64::NAN),
+                };
+                me.ensure(args.first(), timeout)
+            }
+            // per l'estensione ports: tunnel attivi (pid di ssh/autossh) e arresto
+            "activeTunnels" => {
+                let st = me.st.lock().expect("tunnel");
+                Ok(Value::Array(
+                    st.active
+                        .iter()
+                        .map(|(id, t)| {
+                            let mut m = Map::new();
+                            m.insert("id".into(), json!(id));
+                            opt_insert(&mut m, "pid", t.pid.as_ref());
+                            m.insert("label".into(), t.label.clone());
+                            m.insert("port".into(), t.port.clone());
+                            Value::Object(m)
+                        })
+                        .collect(),
+                ))
+            }
+            "stopTunnel" => {
+                let id = js::string_or_undefined(args.first());
+                let force = js::truthy(args.get(1).and_then(|o| o.get("force")));
+                let h = {
+                    let mut st = me.st.lock().expect("tunnel");
+                    let Some(mut t) = st.remove(&id) else {
+                        return Ok(json!(false));
+                    };
+                    me.stop(&mut t, force)
+                };
+                me.changed();
+                me.stop_providers(h.into_iter().collect(), force);
+                Ok(json!(true))
+            }
+            other => Err(Error::internal(format!("servizio sconosciuto: {other}"))),
+        }
+    }
+
+    fn provider_event(&self, handle: u64, event: ProviderEvent) {
+        // dal thread che legge node-host: il lavoro in un altro thread, nell'ordine di arrivo
+        let me = self.0.clone();
+        let queue = {
+            let mut st = me.st.lock().expect("tunnel");
+            match st.runs.get_mut(&handle) {
+                Some(r) if !r.started => {
+                    r.queued.push(event);
+                    return;
+                }
+                Some(_) => {}
+                None => return,
+            }
+            drop(st);
+            event
+        };
+        me.apply_event(handle, queue);
+    }
+
+    fn shutdown(&self) {
+        self.0.stop_all();
+    }
+}
+
+/// I tipi di servizio di un server (il form)
+const SERVICE_TYPES: [&str; 11] = [
+    "MySQL",
+    "MongoDB",
+    "PostgreSQL",
+    "SQL Server",
+    "HTTP",
+    "HTTPS",
+    "FTP",
+    "LDAP",
+    "Elastic",
+    "Redis",
+    "TCP",
+];
+
+/// Un testo o una mappa per lingua (con l'italiano di riserva)
+fn pick(v: &Value, lang: &str) -> String {
+    match v {
+        Value::Object(m) => m
+            .get(lang)
+            .or_else(|| m.get("it"))
+            .or_else(|| m.values().next())
+            .map(|x| js::string(Some(x)))
+            .unwrap_or_default(),
+        Value::Null => String::new(),
+        other => js::string(Some(other)),
+    }
+}
+
+/// La descrizione di un campo di un trasporto con i testi nella lingua `lang`
+fn field_view(f: &Value, lang: &str) -> Value {
+    let mut m = params(f.clone());
+    let mut label = pick(&f["label"], lang);
+    if label.is_empty() {
+        label = js::string(f.get("key"));
+    }
+    if f["required"] == true {
+        label.push_str(" *");
+    }
+    m.insert("label".into(), json!(label));
+    for k in ["hint", "placeholder", "empty"] {
+        m.insert(k.into(), json!(pick(&f[k], lang)));
+    }
+    let ty = match f["type"].as_str() {
+        Some("select") => "select",
+        Some("number") => "number",
+        _ => "text",
+    };
+    m.insert("type".into(), json!(ty));
+    let options: Vec<Value> = f["options"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|o| {
+            let label = match &o["label"] {
+                Value::Null => js::string(o.get("value")),
+                l => pick(l, lang),
+            };
+            json!({ "value": o["value"], "label": label })
+        })
+        .collect();
+    m.insert("options".into(), Value::Array(options));
+    Value::Object(m)
+}
+
+/// Millisecondi di una data ISO (`2026-01-02T03:04:05.678Z`)
+fn ms_of_iso(s: &str) -> Option<i64> {
+    let n = |a: usize, b: usize| s.get(a..b)?.parse::<i64>().ok();
+    let (y, mo, d) = (n(0, 4)?, n(5, 7)?, n(8, 10)?);
+    let (h, mi, se) = (n(11, 13)?, n(14, 16)?, n(17, 19)?);
+    let ms = n(20, 23).unwrap_or(0);
+    // giorni dal 1970-01-01 (algoritmo di Howard Hinnant)
+    let y2 = if mo <= 2 { y - 1 } else { y };
+    let era = y2.div_euclid(400);
+    let yoe = y2 - era * 400;
+    let doy = (153 * (if mo > 2 { mo - 3 } else { mo + 9 }) + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    let days = era * 146097 + doe - 719468;
+    Some(((days * 24 + h) * 60 + mi) * 60_000 + se * 1000 + ms)
+}
+
+/// Da quanto è attivo un tunnel: `45s`, `12m 03s`, `2h 05m`, `3d 04h`
+fn uptime(ms: i64) -> String {
+    let s = (ms / 1000).max(0);
+    let (d, h, m, sec) = (s / 86400, s / 3600 % 24, s / 60 % 60, s % 60);
+    if d > 0 {
+        format!("{d}d {h:02}h")
+    } else if h > 0 {
+        format!("{h}h {m:02}m")
+    } else if m > 0 {
+        format!("{m}m {sec:02}s")
+    } else {
+        format!("{sec}s")
+    }
+}
+
+impl Tunnels {
+    fn route_inner(&self, handler: &str, req: &Request) -> Result<Value> {
         let me = &self.0;
         let body = &req.body;
         match handler {
             // stato completo per la UI: gruppi (con i server risolti), server e tunnel attivi
             "state" => Ok(me.state()),
+            // la sezione nativa: lo stato con quello che mostra, nella lingua `lang`
+            "view" => Ok(me.view(req.query("lang").unwrap_or("it"))),
+            // i campi di un trasporto (GET per la sezione nativa: `values` in JSON nella query)
+            "fieldsView" => {
+                let lang = req.query("lang").unwrap_or("it");
+                let values: Value = req
+                    .query("values")
+                    .and_then(|v| kelbo_ext::serde_json::from_str(v).ok())
+                    .unwrap_or(json!({}));
+                if !values.is_object() {
+                    return Err(Error::new(400, "params_invalid", json!({})));
+                }
+                let list = me.transports();
+                let Some(p) = list.iter().find(|p| p.id == req.param("id")) else {
+                    return Ok(json!({ "fields": [] }));
+                };
+                let fields = me
+                    .ctx
+                    .provider_call(CAPABILITY, &p.id, "fields", vec![values])?
+                    .filter(Value::is_array)
+                    .unwrap_or(json!([]));
+                let fields: Vec<Value> = fields
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .map(|f| field_view(f, lang))
+                    .collect();
+                Ok(json!({ "fields": fields }))
+            }
+            "stopGroup" => {
+                let keys: Vec<Value> = me
+                    .list("groups")
+                    .into_iter()
+                    .find(|g| g["key"] == req.param("key"))
+                    .and_then(|g| g["servers"].as_array().cloned())
+                    .unwrap_or_default();
+                for k in &keys {
+                    me.stop_tunnels_of(k);
+                }
+                Ok(json!({ "ok": true }))
+            }
+            // un server in un gruppo, o fuori
+            "groupAdd" | "groupRemove" => {
+                let key = req.param("key");
+                let server = if handler == "groupAdd" {
+                    body["server"].clone()
+                } else {
+                    json!(req.param("server"))
+                };
+                if !me.list("servers").iter().any(|s| s["key"] == server) {
+                    return Err(Error::new(
+                        404,
+                        "server_not_found",
+                        json!({ "key": server }),
+                    ));
+                }
+                let mut list = me.list("groups");
+                let Some(g) = list.iter_mut().find(|g| g["key"] == key) else {
+                    return Err(Error::new(404, "group_not_found", json!({ "key": key })));
+                };
+                let mut servers = g["servers"].as_array().cloned().unwrap_or_default();
+                servers.retain(|s| *s != server);
+                if handler == "groupAdd" {
+                    servers.push(server);
+                }
+                g["servers"] = Value::Array(servers);
+                me.save(Some(list), None)?;
+                Ok(json!({ "ok": true }))
+            }
+            // i server che si possono aggiungere a un gruppo (il dialogo "aggiungi esistente")
+            "groupAvailable" => {
+                let view = me.view("it");
+                let g = view["groups"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .find(|g| g["key"] == req.param("key"));
+                Ok(json!({ "available": g.map(|g| g["available"].clone()).unwrap_or(json!([])) }))
+            }
+            // il widget di un progetto: i tunnel usati dalle sue connessioni database
+            "widgetView" => {
+                let project = json!(req.param("project"));
+                let lang = req.query("lang").unwrap_or("it");
+                let mut used: Vec<(Value, Vec<String>)> = vec![];
+                let mut any = false;
+                for code in ["db-client", "mongo-client"] {
+                    let Ok(list) =
+                        me.ctx
+                            .service_call(code, "projectTunnels", std::slice::from_ref(&project))
+                    else {
+                        continue;
+                    };
+                    any = true;
+                    for c in list.as_array().into_iter().flatten() {
+                        let label = js::string_or_empty(c.get("label"));
+                        match used.iter_mut().find(|(k, _)| *k == c["tunnel"]) {
+                            Some((_, l)) => l.push(label),
+                            None => used.push((c["tunnel"].clone(), vec![label])),
+                        }
+                    }
+                }
+                let view = me.view(lang);
+                let servers = view["servers"].as_array().cloned().unwrap_or_default();
+                let rows: Vec<Value> = used
+                    .into_iter()
+                    .map(|(k, by)| {
+                        let s = servers.iter().find(|s| s["key"] == k);
+                        let tn = s.map(|s| s["tunnel"].clone()).unwrap_or(Value::Null);
+                        let state = match (&tn, s) {
+                            (_, None) => "missing",
+                            (Value::Null, _) => "off",
+                            (t, _) if t["reconnecting"] == true => "wait",
+                            _ => "on",
+                        };
+                        json!({
+                            "key": k,
+                            "label": s.map(|s| s["label"].clone()).unwrap_or(k.clone()),
+                            "tunnel": tn,
+                            "state": state,
+                            "usedBy": by.join(", "),
+                        })
+                    })
+                    .collect();
+                let open = rows
+                    .iter()
+                    .filter(|r| r["state"] != "off" && r["state"] != "missing")
+                    .count();
+                Ok(json!({ "noDb": !any, "rows": rows, "open": open }))
+            }
+            // le ultime righe del log come testo (la finestra dei log)
+            "logsView" => {
+                let st = me.st.lock().expect("tunnel");
+                let Some(t) = st.get(req.param("id")) else {
+                    return Ok(json!({ "text": "" }));
+                };
+                let l = t.logs.lock().expect("log");
+                let text: Vec<String> = l[l.len().saturating_sub(200)..]
+                    .iter()
+                    .map(|e| {
+                        let mut t = js::string_or_empty(e.get("text"));
+                        if t.ends_with('\n') {
+                            t.pop();
+                        }
+                        t
+                    })
+                    .collect();
+                Ok(json!({ "text": text.join("\n") }))
+            }
             // campi del form di un trasporto per i valori già scelti
             "transportFields" => {
                 let id = req.param("id");
@@ -1262,81 +1754,5 @@ impl Extension for Tunnels {
             }
             other => Err(Error::internal(format!("gestore sconosciuto: {other}"))),
         }
-    }
-
-    fn tool(&self, handler: &str, _args: &Value) -> Result<Value> {
-        match handler {
-            "list" => Ok(self.0.mcp_list()),
-            other => Err(Error::internal(format!("strumento sconosciuto: {other}"))),
-        }
-    }
-
-    fn service(&self, name: &str, args: &[Value]) -> Result<Value> {
-        let me = &self.0;
-        match name {
-            "getServer" => Ok(me.get_server(args.first()).unwrap_or(Value::Null)),
-            "ensureTunnel" => {
-                let timeout = match args.get(1) {
-                    None => 10000.0,
-                    v => js::number(v).unwrap_or(f64::NAN),
-                };
-                me.ensure(args.first(), timeout)
-            }
-            // per l'estensione ports: tunnel attivi (pid di ssh/autossh) e arresto
-            "activeTunnels" => {
-                let st = me.st.lock().expect("tunnel");
-                Ok(Value::Array(
-                    st.active
-                        .iter()
-                        .map(|(id, t)| {
-                            let mut m = Map::new();
-                            m.insert("id".into(), json!(id));
-                            opt_insert(&mut m, "pid", t.pid.as_ref());
-                            m.insert("label".into(), t.label.clone());
-                            m.insert("port".into(), t.port.clone());
-                            Value::Object(m)
-                        })
-                        .collect(),
-                ))
-            }
-            "stopTunnel" => {
-                let id = js::string_or_undefined(args.first());
-                let force = js::truthy(args.get(1).and_then(|o| o.get("force")));
-                let h = {
-                    let mut st = me.st.lock().expect("tunnel");
-                    let Some(mut t) = st.remove(&id) else {
-                        return Ok(json!(false));
-                    };
-                    me.stop(&mut t, force)
-                };
-                me.changed();
-                me.stop_providers(h.into_iter().collect(), force);
-                Ok(json!(true))
-            }
-            other => Err(Error::internal(format!("servizio sconosciuto: {other}"))),
-        }
-    }
-
-    fn provider_event(&self, handle: u64, event: ProviderEvent) {
-        // dal thread che legge node-host: il lavoro in un altro thread, nell'ordine di arrivo
-        let me = self.0.clone();
-        let queue = {
-            let mut st = me.st.lock().expect("tunnel");
-            match st.runs.get_mut(&handle) {
-                Some(r) if !r.started => {
-                    r.queued.push(event);
-                    return;
-                }
-                Some(_) => {}
-                None => return,
-            }
-            drop(st);
-            event
-        };
-        me.apply_event(handle, queue);
-    }
-
-    fn shutdown(&self) {
-        self.0.stop_all();
     }
 }
