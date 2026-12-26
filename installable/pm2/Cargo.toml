@@ -1,6 +1,6 @@
 [package]
 name = "kelbo-pm2"
-version = "2.0.0"
+version = "3.0.0"
 description = "PM2 for Kelbo 3: processes, actions and logs through the pm2 CLI"
 edition.workspace = true
 license.workspace = true

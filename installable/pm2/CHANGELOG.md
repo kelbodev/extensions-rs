@@ -4,6 +4,8 @@ All notable changes to the `pm2` extension. The format follows [Keep a Changelog
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-26
+
 ### Changed
 - The section is native (`ui.json`, drawn by Kelbo 3's native shell): the web page (`view.html`, `sidebar.html`, `view.js`, `style.css`) is gone. The logs open in a window that reloads the last 200 lines every two seconds instead of the output drawer with the stream; the stream (`GET /logs`) stays for other clients.
 
