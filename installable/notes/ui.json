@@ -510,9 +510,7 @@
                 "variant": "plain",
                 "small": true,
                 "tooltip": "items.up",
-                "visible": {
-                 "$not": "$i.first"
-                },
+                "disabled": "$i.first",
                 "action": {
                  "call": {
                   "method": "POST",
@@ -535,9 +533,7 @@
                 "variant": "plain",
                 "small": true,
                 "tooltip": "items.down",
-                "visible": {
-                 "$not": "$i.last"
-                },
+                "disabled": "$i.last",
                 "action": {
                  "call": {
                   "method": "POST",
