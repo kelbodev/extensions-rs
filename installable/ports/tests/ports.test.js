@@ -39,9 +39,13 @@ test('porta di un processo qualsiasi: trovata e fermata', { skip: process.platfo
     assert.equal(p.pid, child.pid);
     assert.equal(p.own, true);
     assert.equal(p.owner, null);
+    assert.equal(p.canStop, true);
     assert.match(p.command, /createServer/);
     const r = await srv.request('POST', '/api/ext/ports/stop', { body: { port, pid: child.pid } });
-    assert.deepEqual(r.json, { ok: true, via: 'signal', force: false, freed: true });
+    assert.deepEqual(r.json, {
+      ok: true, via: 'signal', force: false, freed: true,
+      ui: { toast: { text: { key: 'stopped.signal', params: { port: String(port) } }, kind: 'success' }, reload: ['list'] },
+    });
     for (let i = 0; i < 30 && alive(child.pid); i++) await wait(100);
     assert.equal(alive(child.pid), false);
   } finally { if (alive(child.pid)) child.kill('SIGKILL'); }
@@ -63,6 +67,7 @@ test('porta di uno script npm avviato da Kelbo: fermata tramite npm', { skip: pr
 test('Kelbo stesso e porte non più in ascolto non si fermano', async () => {
   const me = (await list()).find(x => x.port === srv.port);
   assert.equal(me.owner.type, 'kelbo');
+  assert.equal(me.canStop, false);
   let r = await srv.request('POST', '/api/ext/ports/stop', { body: { port: srv.port, pid: me.pid } });
   assert.equal(r.json.code, 'ports.self');
   r = await srv.request('POST', '/api/ext/ports/stop', { body: { port: 1, pid: 999999 } });
@@ -78,9 +83,13 @@ test('processo che ignora SIGTERM: "Ferma" non libera la porta, "Forza chiusura"
     assert.ok(p);
     let r = await srv.request('POST', '/api/ext/ports/stop', { body: { port, pid: child.pid } });
     assert.equal(r.json.freed, false);
+    // la seconda domanda la decide il backend: forzare, con la stessa chiamata e force
+    assert.equal(r.json.ui.confirm.title.key, 'stillListening');
+    assert.deepEqual(r.json.ui.then, { method: 'POST', path: '/stop', body: { port, pid: child.pid, force: true } });
     assert.equal(alive(child.pid), true);
     r = await srv.request('POST', '/api/ext/ports/stop', { body: { port, pid: child.pid, force: true } });
     assert.deepEqual([r.json.force, r.json.freed], [true, true]);
+    assert.equal(r.json.ui.toast.detail, 'forced');
     for (let i = 0; i < 30 && alive(child.pid); i++) await wait(100);
     assert.equal(alive(child.pid), false);
   } finally { if (alive(child.pid)) child.kill('SIGKILL'); }

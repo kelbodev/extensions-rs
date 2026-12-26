@@ -250,7 +250,11 @@ impl Ports {
                     "own".into(),
                     json!(cfg!(windows) || p.user.as_deref() == Some(self.me.as_str())),
                 );
-                m.insert("owner".into(), self.owner_of(p, &known));
+                let owner = self.owner_of(p, &known);
+                // si ferma solo un processo dell'utente, e mai Kelbo stesso
+                let can_stop = m["own"] == true && owner["type"] != "kelbo";
+                m.insert("owner".into(), owner);
+                m.insert("canStop".into(), json!(can_stop));
                 m
             })
             .collect()
@@ -268,6 +272,37 @@ impl Ports {
             }
         }
         false
+    }
+
+    /// Cosa mostra l'interfaccia dopo Ferma: la porta liberata, oppure (ancora occupata) la
+    /// domanda per forzare la chiusura, e dopo una chiusura forzata l'avviso
+    fn after_stop(port: f64, pid: f64, via: &str, force: bool, freed: bool) -> Value {
+        let p = kelbo_ext::js::number_to_string(port);
+        if freed {
+            let mut toast = json!({
+                "text": { "key": format!("stopped.{via}"), "params": { "port": p } },
+                "kind": "success",
+            });
+            if force {
+                toast["detail"] = json!("forced");
+            }
+            return json!({ "toast": toast, "reload": ["list"] });
+        }
+        if force {
+            return json!({
+                "toast": { "text": { "key": "stillListeningForced", "params": { "port": p } }, "kind": "error" },
+                "reload": ["list"],
+            });
+        }
+        json!({
+            "reload": ["list"],
+            "confirm": {
+                "title": { "key": "stillListening", "params": { "port": p } },
+                "ok": "forceStop",
+                "variant": "danger",
+            },
+            "then": { "method": "POST", "path": "/stop", "body": { "port": port, "pid": pid, "force": true } },
+        })
     }
 
     fn stop(&self, req: &Request) -> Result<Value> {
@@ -341,7 +376,11 @@ impl Ports {
         if !ok {
             return Err(Error::new(500, "stop_failed", json!({ "via": via })));
         }
-        Ok(json!({ "ok": true, "via": via, "force": force, "freed": Self::freed(port, pid) }))
+        let freed = Self::freed(port, pid);
+        Ok(json!({
+            "ok": true, "via": via, "force": force, "freed": freed,
+            "ui": Self::after_stop(port, pid, &via, force, freed),
+        }))
     }
 }
 
