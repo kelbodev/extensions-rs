@@ -174,10 +174,18 @@ export function diagnosticRange(doc, d) {
 const FIND_MAX = 20000; // risultati contati al massimo nella barra di ricerca
 
 export default {
-  mount(ctx) {
+  async mount(ctx) {
     const { esc, toast, fmt, icon } = ctx.ui;
     const t = ctx.t;
     const $ = (root, role) => root.querySelector(`[data-role="${role}"]`);
+    // la sidebar è nativa (ui.json): quella di prima resta, nascosta, perché il codice comune la
+    // aggiorna e ne legge i campi; la nativa riceve una fotografia (publish) e manda le azioni (message)
+    if (!$(ctx.sidebar, 'tree')) {
+      try {
+        ctx.sidebar.innerHTML = await (await fetch(`/ext/${ctx.code}/sidebar.html`)).text();
+        window.I18n?.apply(ctx.sidebar, ctx.code);
+      } catch { /* resta vuota: solo la sidebar nativa */ }
+    }
     const STORE = 'kelbo.editor.project';
 
     let projects = [];
@@ -275,6 +283,7 @@ export default {
         ? projects.map(p => `<option value="${esc(p.id)}" ${p.id === projectId ? 'selected' : ''}>${esc(p.label)}</option>`).join('')
         : `<option value="">${esc(t('sidebar.noProjects'))}</option>`;
       sel.disabled = !projects.length;
+      publish();
     }
     async function selectProject(id) {
       if (id === projectId) return;
@@ -359,6 +368,7 @@ export default {
       const el = $(ctx.sidebar, 'branch');
       el.hidden = locked || !gitInfo?.repo;
       el.innerHTML = gitInfo?.repo ? `${icon('git-branch')} <span>${esc(gitInfo.branch || 'HEAD')}</span>` : '';
+      publish();
     }
 
     async function loadDir(dir, prompt = true) {
@@ -371,6 +381,7 @@ export default {
 
     function renderTree() {
       queueWatch();
+      publish();
       const el = $(ctx.sidebar, 'tree');
       if (locked) { el.innerHTML = lockedHtml(); return; }
       if (!projectId) { el.innerHTML = `<div class="ed-tree-msg">${esc(t(projects.length ? 'sidebar.choose' : 'sidebar.noProjects'))}</div>`; return; }
@@ -394,6 +405,106 @@ export default {
         }).join('') + (d.truncated ? `<div class="ed-tree-msg" ${pad}>${esc(t('sidebar.truncated', { count: fmt.number(d.entries.length) }))}</div>` : '');
       };
       ctx.ui.patch(el, level('', 0));
+    }
+
+    // ---- sidebar nativa: la fotografia di progetto, albero, ricerca e outline ----
+    const GIT_TONE = { modified: 'warning', added: 'success', untracked: 'success', deleted: 'danger', conflict: 'danger', renamed: 'accent', ignored: 'muted' };
+    let publishTimer = null;
+    function publish() {
+      if (!window.kelbo?.reply) return;
+      clearTimeout(publishTimer);
+      publishTimer = setTimeout(() => window.kelbo.reply({ set: { side: snapshot(), project: projectId || '' } }), 30);
+    }
+    function treeRows() {
+      if (locked || !projectId) return [];
+      const open = tabs[current]?.path;
+      const rows = [];
+      const msg = (depth, text, tone = 'muted') => rows.push({ kind: 'msg', depth, text, tone });
+      const level = (dir, depth) => {
+        const d = dirs.get(dir);
+        if (!d || d === 'loading') return msg(depth, t('sidebar.loading'));
+        if (d.error) return msg(depth, d.error, 'danger');
+        if (!d.entries.length) return msg(depth, t('sidebar.empty'));
+        for (const e of d.entries) {
+          const p = dir ? `${dir}/${e.name}` : e.name;
+          if (e.type === 'dir') {
+            const isOpen = expanded.has(p);
+            const gs = gitOf(p, true);
+            rows.push({ kind: 'dir', depth, path: p, name: e.name, open: isOpen, icon: isOpen ? 'folder-open' : 'folder', tone: GIT_TONE[gs] || 'muted', tip: p });
+            if (isOpen) level(p, depth + 1);
+          } else {
+            const tab = tabs.find(x => x.path === p);
+            const gs = gitOf(p, false);
+            rows.push({ kind: 'file', depth, path: p, name: e.name, active: p === open, dirty: !!(tab && dirty(tab)) ? '●' : '',
+              tone: GIT_TONE[gs] || 'muted', tip: gs ? `${p} · ${t(`git.${gs}`)}` : p });
+          }
+        }
+        if (d.truncated) msg(depth, t('sidebar.truncated', { count: fmt.number(d.entries.length) }));
+      };
+      level('', 0);
+      return rows;
+    }
+    function resultRows() {
+      const r = searchState.results;
+      if (!r) return [{ kind: 'msg', text: t('search.hint'), tone: 'muted' }];
+      if (r.loading) return [{ kind: 'msg', text: t('search.running'), tone: 'muted' }];
+      if (r.error) return [{ kind: 'msg', text: r.error, tone: 'danger' }];
+      const rows = [{ kind: 'sum', text: r.results.length ? t('search.summary', { count: r.results.length, files: fmt.number(new Set(r.results.map(h => h.path)).size) }) : t('search.none') }];
+      if (r.truncated) rows.push({ kind: 'msg', text: t('search.truncated', { count: fmt.number(r.results.length) }), tone: 'muted' });
+      if (r.timedOut) rows.push({ kind: 'msg', text: t('search.timedOut'), tone: 'muted' });
+      const rep = replacing() && searchState.query && searchState.query.q === searchForm.q.value;
+      let last = null;
+      r.results.forEach((h, i) => {
+        if (h.path !== last) {
+          last = h.path;
+          rows.push({ kind: 'file', file: h.path, name: baseName(h.path), dir: parentOf(h.path), count: String(r.results.filter(x => x.path === h.path).length), rep });
+        }
+        const skipped = searchState.skip.has(i);
+        const after = rep && !skipped ? previewOf(h) : null;
+        rows.push({ kind: 'hit', i, line: String(h.line), before: `${h.offset > 6 ? '…' : ''}${h.text.slice(Math.max(0, h.offset - 6), h.offset).trimStart()}`,
+          match: h.text.slice(h.offset, h.offset + h.length), after: h.text.slice(h.offset + h.length, h.offset + h.length + 80),
+          preview: after ?? '', previewing: after !== null, rep, skipped, tip: `${h.path}:${h.line}:${h.column}`,
+          title: `${h.offset > 6 ? '…' : ''}${h.text.slice(Math.max(0, h.offset - 6), h.offset).trimStart()}${h.text.slice(h.offset, h.offset + h.length + 120)}`,
+          sub: after !== null ? `${h.text.slice(h.offset, h.offset + h.length)} → ${after}` : '' });
+      });
+      return rows;
+    }
+    function outlineRows() {
+      if (!outline.tab) return { msg: t('outline.noFile'), rows: [], count: '' };
+      const f = outline.filter.trim().toLowerCase();
+      const line = editor && outline.tab === editor.tab ? editor.view.state.doc.lineAt(editor.view.state.selection.main.head).number - 1 : -1;
+      const rows = [];
+      let total = 0, best = -1, size = Infinity;
+      const walk = (arr, depth) => {
+        for (const sy of arr) {
+          total++;
+          if (!f || sy.name.toLowerCase().includes(f)) {
+            const [, ic] = SYMBOL_KINDS[sy.kind] || ['symbol', 'dot'];
+            const a = sy.range.start.line, z = sy.range.end.line;
+            if (line >= a && line <= z && z - a <= size) { best = rows.length; size = z - a; }
+            rows.push({ at: `${sy.at.line}:${sy.at.character}`, name: sy.name, detail: sy.detail || '', icon: ic, depth: f ? 0 : depth, active: false });
+          }
+          walk(sy.children || [], depth + 1);
+        }
+      };
+      walk(outline.list, 0);
+      if (best >= 0) rows[best].active = true;
+      return { msg: rows.length ? '' : t(f ? 'outline.noMatch' : 'outline.empty'), rows, count: fmt.number(total) };
+    }
+    function snapshot() {
+      const rep = replacing() && searchState.query && searchState.query.q === searchForm.q.value;
+      const r = searchState.results;
+      const active = r?.results ? r.results.length - [...searchState.skip].filter(i => i < r.results.length).length : 0;
+      return {
+        locked, ready: !!projectId && !locked,
+        projects: projects.map(p => ({ value: p.id, label: p.label })), noProjects: !projects.length,
+        choose: !locked && !projectId ? t(projects.length ? 'sidebar.choose' : 'sidebar.noProjects') : '',
+        branch: !locked && gitInfo?.repo ? gitInfo.branch || 'HEAD' : '',
+        search: searchState.open, matchCase: searchState.matchCase, word: searchState.word, regex: searchState.regex,
+        canReplaceAll: !!(rep && active > 0 && !r?.truncated),
+        rows: treeRows(), results: searchState.open ? resultRows() : [],
+        outlineOpen, outline: outlineRows(),
+      };
     }
 
     $(ctx.sidebar, 'outline-filter').addEventListener('input', e => { outline.filter = e.target.value; renderOutline(); });
@@ -2910,12 +3021,14 @@ export default {
       };
       walk(outline.list, 0);
       $(ctx.sidebar, 'outline-count').textContent = outline.tab ? fmt.number(total) : '';
+      publish();
       listEl.innerHTML = !outline.tab ? `<div class="ed-tree-msg">${esc(t('outline.noFile'))}</div>`
         : rows.length ? rows.join('') : `<div class="ed-tree-msg">${esc(t(f ? 'outline.noMatch' : 'outline.empty'))}</div>`;
       markOutline();
     }
     // simbolo più interno che contiene il cursore
     function markOutline() {
+      publish();
       const listEl = $(ctx.sidebar, 'outline-list');
       if (!listEl || !editor || outline.tab !== editor.tab) return;
       const line = editor.view.state.doc.lineAt(editor.view.state.selection.main.head).number - 1;
@@ -3886,13 +3999,14 @@ export default {
       b.setAttribute('aria-pressed', String(searchState.open));
       b.classList.toggle('active', searchState.open);
       if (searchState.open) { renderResults(); searchForm.q.focus(); searchForm.q.select(); }
+      publish();
       renderOutline();
     }
     function openSearch() {
       if (locked || !projectId) return;
       const m = editor?.view.state.selection.main;
       const sel = m ? editor.view.state.sliceDoc(m.from, m.to) : '';
-      if (sel && !sel.includes('\n') && sel.length <= 200) searchForm.q.value = sel;
+      if (sel && !sel.includes('\n') && sel.length <= 200) { searchForm.q.value = sel; window.kelbo?.reply?.({ set: { q: sel } }); }
       toggleSearch(true);
     }
     searchForm.addEventListener('click', e => {
@@ -3921,6 +4035,7 @@ export default {
       renderResults();
     });
     function renderResults() {
+      publish();
       const el = $(ctx.sidebar, 'results');
       const r = searchState.results;
       if (!r) { el.innerHTML = `<div class="ed-tree-msg">${esc(t('search.hint'))}</div>`; return; }
@@ -4271,6 +4386,18 @@ export default {
     // aperta da un'altra estensione: { project, path?, line?, column? } o { file } (percorso assoluto)
     this.focus = async params => {
       if (!params) return;
+      // il filtro dell'outline, dal campo della sidebar nativa (parametro del blocco)
+      if ('ofilter' in params) {
+        const f = typeof params.ofilter === 'string' ? params.ofilter : '';
+        if (f !== outline.filter) { outline.filter = f; renderOutline(); }
+      }
+      // parametri del blocco nativo: { goto: { project, path, line, column } | { file } | { route } }
+      if ('goto' in params) {
+        const g = params.goto;
+        if (!g || typeof g !== 'object') return;
+        window.kelbo?.reply?.({ set: { open: null } }); // lo stesso file chiesto di nuovo si riapre
+        params = g;
+      }
       if (params.route && typeof params.route === 'object') { openRoute(params.route); return; }
       if (typeof params.file === 'string' && params.file) {
         let r;
@@ -4296,6 +4423,80 @@ export default {
       catch (e) { if (!e.vault) toast(e.message, 'error'); return; }
       ctx.open('editor', { project: r.project, path: r.path, ...(line ? { line, column } : {}) });
     }
+    // le azioni della sidebar nativa: { do, path, … }; i menu si aprono in alto a sinistra del blocco
+    this.message = async m => {
+      if (!m || typeof m !== 'object') return;
+      const str = v => (typeof v === 'string' ? v : '');
+      const at = (x = 12, y = 12) => ({ clientX: x, clientY: y });
+      switch (m.do) {
+        case 'unlock': unlock(); break;
+        case 'project': if (str(m.id)) await selectProject(m.id); renderProjects(); break;
+        case 'quickOpen': quickOpen(); break;
+        case 'search': if (searchState.open) toggleSearch(false); else openSearch(); break;
+        case 'newFile': newEntry('file', targetDir); break;
+        case 'newDir': newEntry('dir', targetDir); break;
+        case 'reload': reloadTree(); break;
+        case 'dir': {
+          const p = str(m.path);
+          targetDir = p;
+          if (expanded.has(p)) { expanded.delete(p); renderTree(); }
+          else { expanded.add(p); if (!dirs.has(p) || dirs.get(p).error) loadDir(p); else renderTree(); }
+          break;
+        }
+        case 'file': targetDir = parentOf(str(m.path)); openFile(str(m.path)); break;
+        case 'menu': {
+          // il menu del tasto destro dell'albero: nuovi, rinomina, elimina
+          if (locked || !projectId) break;
+          const p = str(m.path), isDir = m.dir === true;
+          const into = p ? (isDir ? p : parentOf(p)) : '';
+          const items = [
+            { label: t('sidebar.newFile'), icon: 'file-plus', action: () => newEntry('file', into) },
+            { label: t('sidebar.newDir'), icon: 'folder-plus', action: () => newEntry('dir', into) },
+          ];
+          if (p) items.push('separator',
+            { label: t('sidebar.rename'), icon: 'pencil', action: () => renameEntry(p) },
+            { label: t('sidebar.delete'), icon: 'trash-2', danger: true, action: () => deleteEntry(p, isDir) });
+          ctx.ui.contextMenu(at().clientX, at().clientY, items);
+          break;
+        }
+        case 'find': {
+          // la ricerca della sidebar: testi e opzioni dai suoi campi
+          searchForm.q.value = str(m.q);
+          searchForm.r.value = str(m.r);
+          for (const k of ['matchCase', 'word', 'regex']) {
+            searchState[k] = m[k] === true;
+            searchForm.querySelector(`[data-opt="${k}"]`)?.setAttribute('aria-pressed', String(searchState[k]));
+          }
+          if (searchForm.q.value) searchForm.requestSubmit(); else renderResults();
+          break;
+        }
+        case 'replaceText': searchForm.r.value = str(m.r); renderResults(); break;
+        case 'hit': {
+          const h = searchState.results?.results?.[Number(m.i)];
+          if (h) openFile(h.path, { line: h.line, column: h.column, length: h.length });
+          break;
+        }
+        case 'skip': { const i = Number(m.i); if (searchState.skip.has(i)) searchState.skip.delete(i); else searchState.skip.add(i); renderResults(); break; }
+        case 'replaceFile': replaceIn([str(m.file)]); break;
+        case 'replaceAll': replaceIn([...new Set(searchState.results?.results?.map(h => h.path) || [])]); break;
+        case 'outline':
+          outlineOpen = !outlineOpen;
+          try { localStorage.setItem(OUTLINE_STORE, outlineOpen ? '1' : '0'); } catch { /* solo per questa pagina */ }
+          renderOutline(); if (outlineOpen) scheduleOutline(0);
+          break;
+        case 'outlineFilter': outline.filter = str(m.q); renderOutline(); break;
+        case 'sym': {
+          if (!editor) break;
+          const [line, ch] = str(m.at).split(':').map(Number);
+          const v = editor.view;
+          const pos = fromLsp(v.state.doc, { line, character: ch });
+          v.dispatch({ selection: { anchor: pos }, effects: CM.EditorView.scrollIntoView(pos, { y: 'center' }) });
+          v.focus();
+          break;
+        }
+        default: break;
+      }
+    };
     this.languageChanged = () => { langStamp++; keepEditorState(); renderTree(); renderTabs(); renderEditor(); renderFind(); renderResults(); };
     this.unmount = () => {
       attached?.close?.(); attached = null;

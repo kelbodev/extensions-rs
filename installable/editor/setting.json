@@ -162,10 +162,14 @@
     ]
   },
   "frontend": {
-    "html": "view.html",
-    "sidebar": "sidebar.html",
-    "js": "view.js",
-    "css": "style.css"
+    "ui": "ui.json",
+    "web": [
+      "view.js",
+      "view.html",
+      "view.css",
+      "sidebar.html",
+      "addon.js"
+    ]
   },
   "addonPoints": [
     {

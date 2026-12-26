@@ -395,5 +395,9 @@
   "color.openPicker": "Apri nel Color picker (sfumature, contrasto, palette)",
   "color.moved": "Il colore nel file è cambiato nel frattempo: non sostituito",
   "editor.diskChanged": "Cambiato su disco",
-  "editor.diskChangedTitle": "Il file è cambiato su disco mentre ha modifiche non salvate: un clic lo ricarica (le modifiche si perdono); salvando si sceglie se sovrascrivere"
+  "editor.diskChangedTitle": "Il file è cambiato su disco mentre ha modifiche non salvate: un clic lo ricarica (le modifiche si perdono); salvando si sceglie se sovrascrivere",
+  "sidebar.actions": "Azioni",
+  "find.caseShort": "Aa",
+  "find.wordShort": "Parola",
+  "find.regexShort": ".*"
 }

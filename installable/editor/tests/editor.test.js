@@ -523,3 +523,15 @@ test('sorveglianza dei file: nomi cambiati nelle cartelle chieste, cartelle con 
   assert.ok(!r.seen.some(e => e.type === 'changed' && e.data.paths.some(p => p.includes('secret'))));
   assert.equal((await api('GET', `/projects/app/watch?dirs=${encodeURIComponent('{"a":1}')}`)).json.code, 'editor.bad_path');
 });
+
+test('sezione nativa: sidebar descritta, editor in un blocco web con view.js', async () => {
+  const e = (await srv.request('GET', '/api/core/extensions')).json.find(x => x.code === 'editor');
+  assert.equal(e.state, 'ok', JSON.stringify(e.error));
+  assert.equal(e.frontend.ui, 'ui.json');
+  assert.deepEqual(e.frontend.web, ['view.js', 'view.html', 'view.css', 'sidebar.html', 'addon.js']);
+  for (const f of ['view.js', 'view.css', 'sidebar.html']) assert.equal((await srv.request('GET', `/ext/editor/${f}`)).status, 200, f);
+  const ui = JSON.parse(fs.readFileSync(path.join(EXT, 'ui.json'), 'utf8'));
+  const block = ui.root.children.find(n => n.type === 'web');
+  assert.equal(block.src, 'view.js');
+  assert.equal(block.params.goto, '$state.open'); // aperta da un'altra sezione con { project, path, line }
+});

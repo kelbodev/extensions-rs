@@ -160,3 +160,16 @@ test('agenti: salvati in config con le loro regole, esportati; sessione con tito
   assert.equal((await api('POST', '/sessions', { shell: '/bin/sh', tag: 'Agent X' })).json.code, 'terminal.tag_invalid');
   assert.equal((await api('POST', '/sessions', { shell: '/bin/sh', title: 'a\u0001' })).json.code, 'terminal.title_invalid');
 });
+
+test('sezione nativa: sidebar con i terminali aperti, blocco web con view.js', { skip: !unix && 'shell POSIX' }, async () => {
+  const e = (await srv.request('GET', '/api/core/extensions')).json.find(x => x.code === 'terminal');
+  assert.equal(e.state, 'ok', JSON.stringify(e.error));
+  assert.deepEqual(e.frontend.web, ['view.js', 'view.html', 'view.css', 'addon.js']);
+  assert.equal((await srv.request('GET', '/ext/terminal/view.js')).status, 200);
+  const r = await api('POST', '/sessions', { projectId: 'demo', shell: '/bin/sh' });
+  const side = (await api('GET', '/native/sidebar')).json;
+  assert.ok(side.home);
+  assert.deepEqual(side.projects.map(p => [p.id, p.open]), [['demo', 1]]);
+  await api('POST', `/sessions/${r.json.session.id}/close`, {});
+  assert.equal((await api('GET', '/native/sidebar')).json.projects[0].open, 0);
+});

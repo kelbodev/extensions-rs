@@ -1,0 +1,830 @@
+{
+ "version": 1,
+ "state": {
+  "side": {
+   "locked": false,
+   "ready": false,
+   "projects": [],
+   "rows": [],
+   "results": [],
+   "outline": {
+    "rows": []
+   }
+  },
+  "project": "",
+  "q": "",
+  "r": "",
+  "mc": false,
+  "wd": false,
+  "rx": false,
+  "ofilter": "",
+  "open": null
+ },
+ "sidebar": {
+  "type": "column",
+  "gap": "none",
+  "children": [
+   {
+    "type": "section-head",
+    "title": "sidebar.title",
+    "actions": {
+     "type": "row",
+     "gap": "none",
+     "children": [
+      {
+       "type": "button",
+       "variant": "ghost",
+       "small": true,
+       "icon": "file-search",
+       "tooltip": "quickOpen.button",
+       "action": {
+        "web": {
+         "id": "ed",
+         "message": {
+          "do": "quickOpen"
+         }
+        }
+       }
+      },
+      {
+       "type": "button",
+       "variant": "ghost",
+       "small": true,
+       "icon": "text-search",
+       "tooltip": "search.button",
+       "action": {
+        "web": {
+         "id": "ed",
+         "message": {
+          "do": "search"
+         }
+        }
+       }
+      },
+      {
+       "type": "button",
+       "variant": "ghost",
+       "small": true,
+       "icon": "file-plus",
+       "tooltip": "sidebar.newFile",
+       "action": {
+        "web": {
+         "id": "ed",
+         "message": {
+          "do": "newFile"
+         }
+        }
+       }
+      },
+      {
+       "type": "button",
+       "variant": "ghost",
+       "small": true,
+       "icon": "folder-plus",
+       "tooltip": "sidebar.newDir",
+       "action": {
+        "web": {
+         "id": "ed",
+         "message": {
+          "do": "newDir"
+         }
+        }
+       }
+      },
+      {
+       "type": "button",
+       "variant": "ghost",
+       "small": true,
+       "icon": "refresh-cw",
+       "tooltip": "sidebar.reload",
+       "action": {
+        "web": {
+         "id": "ed",
+         "message": {
+          "do": "reload"
+         }
+        }
+       }
+      }
+     ],
+     "visible": {
+      "$not": "$state.side.locked"
+     }
+    }
+   },
+   {
+    "type": "column",
+    "gap": "small",
+    "children": [
+     {
+      "type": "text",
+      "text": "vault.locked",
+      "style": "muted",
+      "wrap": true
+     }
+    ],
+    "padding": "medium",
+    "visible": "$state.side.locked"
+   },
+   {
+    "type": "column",
+    "gap": "small",
+    "children": [
+     {
+      "type": "select",
+      "bind": "project",
+      "options": "$state.side.projects",
+      "tooltip": "sidebar.project",
+      "change": {
+       "web": {
+        "id": "ed",
+        "message": {
+         "do": "project",
+         "id": "$state.project"
+        }
+       }
+      }
+     },
+     {
+      "type": "row",
+      "gap": "small",
+      "children": [
+       {
+        "type": "icon",
+        "icon": "git-branch"
+       },
+       {
+        "type": "text",
+        "text": "$state.side.branch",
+        "style": "muted"
+       }
+      ],
+      "visible": "$state.side.branch"
+     }
+    ],
+    "padding": "small",
+    "visible": {
+     "$and": [
+      {
+       "$not": "$state.side.locked"
+      },
+      {
+       "$not": "$state.side.noProjects"
+      }
+     ]
+    }
+   },
+   {
+    "type": "column",
+    "gap": "small",
+    "children": [
+     {
+      "type": "text",
+      "text": "$state.side.choose",
+      "style": "muted",
+      "wrap": true
+     }
+    ],
+    "padding": "medium",
+    "visible": "$state.side.choose"
+   },
+   {
+    "type": "column",
+    "gap": "none",
+    "children": [
+     {
+      "type": "column",
+      "gap": "small",
+      "children": [
+       {
+        "type": "input",
+        "bind": "q",
+        "placeholder": "search.placeholder",
+        "enter": {
+         "web": {
+          "id": "ed",
+          "message": {
+           "do": "find",
+           "q": "$state.q",
+           "r": "$state.r",
+           "matchCase": "$state.mc",
+           "word": "$state.wd",
+           "regex": "$state.rx"
+          }
+         }
+        }
+       },
+       {
+        "type": "input",
+        "bind": "r",
+        "placeholder": "replace.placeholder",
+        "enter": {
+         "web": {
+          "id": "ed",
+          "message": {
+           "do": "find",
+           "q": "$state.q",
+           "r": "$state.r",
+           "matchCase": "$state.mc",
+           "word": "$state.wd",
+           "regex": "$state.rx"
+          }
+         }
+        }
+       },
+       {
+        "type": "row",
+        "gap": "medium",
+        "children": [
+         {
+          "type": "checkbox",
+          "bind": "mc",
+          "label": "find.caseShort",
+          "tooltip": "find.matchCase",
+          "change": {
+           "web": {
+            "id": "ed",
+            "message": {
+             "do": "find",
+             "q": "$state.q",
+             "r": "$state.r",
+             "matchCase": "$state.mc",
+             "word": "$state.wd",
+             "regex": "$state.rx"
+            }
+           }
+          }
+         },
+         {
+          "type": "checkbox",
+          "bind": "wd",
+          "label": "find.wordShort",
+          "tooltip": "find.word",
+          "change": {
+           "web": {
+            "id": "ed",
+            "message": {
+             "do": "find",
+             "q": "$state.q",
+             "r": "$state.r",
+             "matchCase": "$state.mc",
+             "word": "$state.wd",
+             "regex": "$state.rx"
+            }
+           }
+          }
+         },
+         {
+          "type": "checkbox",
+          "bind": "rx",
+          "label": "find.regexShort",
+          "tooltip": "find.regex",
+          "change": {
+           "web": {
+            "id": "ed",
+            "message": {
+             "do": "find",
+             "q": "$state.q",
+             "r": "$state.r",
+             "matchCase": "$state.mc",
+             "word": "$state.wd",
+             "regex": "$state.rx"
+            }
+           }
+          }
+         },
+         {
+          "type": "spacer"
+         },
+         {
+          "type": "button",
+          "variant": "primary",
+          "small": true,
+          "label": "search.run",
+          "action": {
+           "web": {
+            "id": "ed",
+            "message": {
+             "do": "find",
+             "q": "$state.q",
+             "r": "$state.r",
+             "matchCase": "$state.mc",
+             "word": "$state.wd",
+             "regex": "$state.rx"
+            }
+           }
+          }
+         }
+        ]
+       },
+       {
+        "type": "row",
+        "gap": "small",
+        "children": [
+         {
+          "type": "button",
+          "variant": "ghost",
+          "small": true,
+          "label": "replace.all",
+          "icon": "replace-all",
+          "action": {
+           "web": {
+            "id": "ed",
+            "message": {
+             "do": "replaceAll"
+            }
+           }
+          }
+         }
+        ],
+        "visible": "$state.side.canReplaceAll"
+       }
+      ],
+      "padding": "small"
+     },
+     {
+      "type": "each",
+      "items": "$state.side.results",
+      "as": "h",
+      "gap": "none",
+      "children": [
+       {
+        "type": "row",
+        "gap": "small",
+        "children": [
+         {
+          "type": "text",
+          "text": "$h.text",
+          "style": "muted",
+          "wrap": true,
+          "stretch": true
+         }
+        ],
+        "padding": "small",
+        "visible": {
+         "$and": [
+          {
+           "$eq": [
+            "$h.kind",
+            "sum"
+           ]
+          }
+         ]
+        }
+       },
+       {
+        "type": "row",
+        "gap": "small",
+        "children": [
+         {
+          "type": "text",
+          "text": "$h.text",
+          "style": "muted",
+          "wrap": true,
+          "stretch": true
+         }
+        ],
+        "padding": "small",
+        "visible": {
+         "$and": [
+          {
+           "$eq": [
+            "$h.kind",
+            "msg"
+           ]
+          },
+          {
+           "$ne": [
+            "$h.tone",
+            "danger"
+           ]
+          }
+         ]
+        }
+       },
+       {
+        "type": "row",
+        "gap": "small",
+        "children": [
+         {
+          "type": "text",
+          "text": "$h.text",
+          "style": "danger",
+          "wrap": true,
+          "stretch": true
+         }
+        ],
+        "padding": "small",
+        "visible": {
+         "$and": [
+          {
+           "$eq": [
+            "$h.kind",
+            "msg"
+           ]
+          },
+          {
+           "$eq": [
+            "$h.tone",
+            "danger"
+           ]
+          }
+         ]
+        }
+       },
+       {
+        "type": "item",
+        "visible": {
+         "$eq": [
+          "$h.kind",
+          "file"
+         ]
+        },
+        "title": "$h.name",
+        "subtitle": "$h.dir",
+        "icon": "file",
+        "badge": "$h.count",
+        "tooltip": "$h.file",
+        "action": {
+         "web": {
+          "id": "ed",
+          "message": {
+           "do": "file",
+           "path": "$h.file"
+          }
+         }
+        },
+        "trailing": {
+         "type": "button",
+         "variant": "plain",
+         "small": true,
+         "icon": "replace",
+         "tooltip": "replace.file",
+         "action": {
+          "web": {
+           "id": "ed",
+           "message": {
+            "do": "replaceFile",
+            "file": "$h.file"
+           }
+          }
+         },
+         "visible": "$h.rep"
+        }
+       },
+       {
+        "type": "item",
+        "visible": {
+         "$eq": [
+          "$h.kind",
+          "hit"
+         ]
+        },
+        "indent": 1,
+        "title": "$h.title",
+        "subtitle": "$h.sub",
+        "badge": "$h.line",
+        "tooltip": "$h.tip",
+        "tone": {
+         "$if": [
+          "$h.skipped",
+          "muted",
+          "accent"
+         ]
+        },
+        "action": {
+         "web": {
+          "id": "ed",
+          "message": {
+           "do": "hit",
+           "i": "$h.i"
+          }
+         }
+        },
+        "trailing": {
+         "type": "row",
+         "gap": "none",
+         "children": [
+          {
+           "type": "button",
+           "variant": "plain",
+           "small": true,
+           "icon": "x",
+           "tooltip": "replace.skip",
+           "action": {
+            "web": {
+             "id": "ed",
+             "message": {
+              "do": "skip",
+              "i": "$h.i"
+             }
+            }
+           },
+           "visible": {
+            "$and": [
+             "$h.rep",
+             {
+              "$not": "$h.skipped"
+             }
+            ]
+           }
+          },
+          {
+           "type": "button",
+           "variant": "plain",
+           "small": true,
+           "icon": "undo-2",
+           "tooltip": "replace.include",
+           "action": {
+            "web": {
+             "id": "ed",
+             "message": {
+              "do": "skip",
+              "i": "$h.i"
+             }
+            }
+           },
+           "visible": {
+            "$and": [
+             "$h.rep",
+             "$h.skipped"
+            ]
+           }
+          }
+         ]
+        }
+       }
+      ]
+     }
+    ],
+    "scroll": true,
+    "stretch": true,
+    "visible": {
+     "$and": [
+      "$state.side.ready",
+      "$state.side.search"
+     ]
+    }
+   },
+   {
+    "type": "column",
+    "gap": "none",
+    "children": [
+     {
+      "type": "each",
+      "items": "$state.side.rows",
+      "as": "t",
+      "gap": "none",
+      "children": [
+       {
+        "type": "item",
+        "visible": {
+         "$eq": [
+          "$t.kind",
+          "dir"
+         ]
+        },
+        "indent": "$t.depth",
+        "title": "$t.name",
+        "icon": "$t.icon",
+        "tone": "$t.tone",
+        "tooltip": "$t.tip",
+        "action": {
+         "web": {
+          "id": "ed",
+          "message": {
+           "do": "dir",
+           "path": "$t.path"
+          }
+         }
+        },
+        "trailing": {
+         "type": "button",
+         "variant": "plain",
+         "small": true,
+         "icon": "ellipsis",
+         "tooltip": "sidebar.actions",
+         "action": {
+          "web": {
+           "id": "ed",
+           "message": {
+            "do": "menu",
+            "path": "$t.path",
+            "dir": true
+           }
+          }
+         }
+        }
+       },
+       {
+        "type": "item",
+        "visible": {
+         "$eq": [
+          "$t.kind",
+          "file"
+         ]
+        },
+        "indent": "$t.depth",
+        "title": "$t.name",
+        "icon": "file",
+        "tone": "$t.tone",
+        "tooltip": "$t.tip",
+        "active": "$t.active",
+        "badge": "$t.dirty",
+        "action": {
+         "web": {
+          "id": "ed",
+          "message": {
+           "do": "file",
+           "path": "$t.path"
+          }
+         }
+        },
+        "trailing": {
+         "type": "button",
+         "variant": "plain",
+         "small": true,
+         "icon": "ellipsis",
+         "tooltip": "sidebar.actions",
+         "action": {
+          "web": {
+           "id": "ed",
+           "message": {
+            "do": "menu",
+            "path": "$t.path",
+            "dir": false
+           }
+          }
+         }
+        }
+       },
+       {
+        "type": "item",
+        "visible": {
+         "$eq": [
+          "$t.kind",
+          "msg"
+         ]
+        },
+        "indent": "$t.depth",
+        "title": "$t.text",
+        "tone": "$t.tone"
+       }
+      ]
+     }
+    ],
+    "scroll": true,
+    "stretch": true,
+    "visible": {
+     "$and": [
+      "$state.side.ready",
+      {
+       "$not": "$state.side.search"
+      }
+     ]
+    }
+   },
+   {
+    "type": "divider",
+    "visible": {
+     "$and": [
+      "$state.side.ready",
+      {
+       "$not": "$state.side.search"
+      }
+     ]
+    }
+   },
+   {
+    "type": "column",
+    "gap": "none",
+    "children": [
+     {
+      "type": "item",
+      "title": "outline.title",
+      "icon": {
+       "$if": [
+        "$state.side.outlineOpen",
+        "chevron-down",
+        "chevron-right"
+       ]
+      },
+      "badge": "$state.side.outline.count",
+      "action": {
+       "web": {
+        "id": "ed",
+        "message": {
+         "do": "outline"
+        }
+       }
+      }
+     }
+    ],
+    "visible": {
+     "$and": [
+      "$state.side.ready",
+      {
+       "$not": "$state.side.search"
+      }
+     ]
+    }
+   },
+   {
+    "type": "column",
+    "gap": "none",
+    "children": [
+     {
+      "type": "column",
+      "gap": "none",
+      "children": [
+       {
+        "type": "row",
+        "gap": "small",
+        "children": [
+         {
+          "type": "input",
+          "bind": "ofilter",
+          "placeholder": "outline.filter",
+          "stretch": true
+         }
+        ],
+        "padding": "small"
+       },
+       {
+        "type": "row",
+        "gap": "small",
+        "children": [
+         {
+          "type": "text",
+          "text": "$state.side.outline.msg",
+          "style": "muted",
+          "wrap": true,
+          "stretch": true
+         }
+        ],
+        "padding": "small",
+        "visible": "$state.side.outline.msg"
+       },
+       {
+        "type": "each",
+        "items": "$state.side.outline.rows",
+        "as": "o",
+        "gap": "none",
+        "children": [
+         {
+          "type": "item",
+          "indent": "$o.depth",
+          "title": "$o.name",
+          "badge": "$o.detail",
+          "icon": "$o.icon",
+          "active": "$o.active",
+          "tooltip": "$o.name",
+          "action": {
+           "web": {
+            "id": "ed",
+            "message": {
+             "do": "sym",
+             "at": "$o.at"
+            }
+           }
+          }
+         }
+        ]
+       }
+      ],
+      "scroll": true,
+      "height": 260
+     }
+    ],
+    "visible": {
+     "$and": [
+      "$state.side.ready",
+      {
+       "$not": "$state.side.search"
+      },
+      "$state.side.outlineOpen"
+     ]
+    }
+   }
+  ],
+  "stretch": true
+ },
+ "root": {
+  "type": "column",
+  "gap": "none",
+  "children": [
+   {
+    "type": "web",
+    "id": "ed",
+    "src": "view.js",
+    "params": {
+     "goto": "$state.open",
+     "ofilter": "$state.ofilter"
+    },
+    "stretch": true
+   }
+  ],
+  "stretch": true,
+  "padding": "none"
+ }
+}

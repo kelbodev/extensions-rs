@@ -395,5 +395,9 @@
   "color.openPicker": "Open in the Color picker (shades, contrast, palettes)",
   "color.moved": "The color in the file changed in the meantime: not replaced",
   "editor.diskChanged": "Changed on disk",
-  "editor.diskChangedTitle": "The file changed on disk while it has unsaved changes: a click reloads it (the changes are lost); saving asks whether to overwrite"
+  "editor.diskChangedTitle": "The file changed on disk while it has unsaved changes: a click reloads it (the changes are lost); saving asks whether to overwrite",
+  "sidebar.actions": "Actions",
+  "find.caseShort": "Aa",
+  "find.wordShort": "Word",
+  "find.regexShort": ".*"
 }

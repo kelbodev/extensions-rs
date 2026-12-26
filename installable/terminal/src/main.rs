@@ -636,6 +636,7 @@ impl Extension for Terminal {
             "agents",
             "saveAgents",
             "vendor",
+            "nativeSidebar",
         ]
     }
 
@@ -675,6 +676,31 @@ impl Extension for Terminal {
         let b = &req.body;
         match handler {
             "agents" => Ok(json!({ "agents": self.agents() })),
+            // la sidebar nativa: la cartella home e i progetti, con i terminali aperti di ognuno
+            "nativeSidebar" => {
+                let open: Vec<Value> = self
+                    .sessions
+                    .lock()
+                    .expect("sessioni")
+                    .iter()
+                    .map(|s| s.info())
+                    .filter(|i| i["exited"] != true)
+                    .collect();
+                let count = |id: &Value| open.iter().filter(|i| &i["projectId"] == id).count();
+                let projects: Vec<Value> = self
+                    .ctx
+                    .projects(&[])
+                    .into_iter()
+                    .map(|p| {
+                        let id = json!(p.id);
+                        json!({ "id": p.id, "label": p.label, "path": p.path.to_string_lossy(), "open": count(&id) })
+                    })
+                    .collect();
+                Ok(
+                    json!({ "home": home().to_string_lossy(), "homeOpen": count(&Value::Null),
+                    "projects": projects, "none": projects.is_empty() }),
+                )
+            }
             "saveAgents" => {
                 let list = check_agents(b.get("agents"))?;
                 let mut m = Map::new();

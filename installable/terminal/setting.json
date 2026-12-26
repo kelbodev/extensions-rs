@@ -95,14 +95,22 @@
         "path": "/vendor/:file",
         "handler": "vendor",
         "download": true
+      },
+      {
+        "method": "GET",
+        "path": "/native/sidebar",
+        "handler": "nativeSidebar"
       }
     ]
   },
   "frontend": {
-    "html": "view.html",
-    "sidebar": "sidebar.html",
-    "js": "view.js",
-    "css": "style.css"
+    "ui": "ui.json",
+    "web": [
+      "view.js",
+      "view.html",
+      "view.css",
+      "addon.js"
+    ]
   },
   "addon": [
     {

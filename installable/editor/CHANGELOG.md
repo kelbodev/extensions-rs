@@ -4,6 +4,9 @@ All notable changes to the `editor` extension. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Changed
+- **Native interface (Kelbo 3).** The sidebar is native (`ui.json`): quick open, project search, new file and folder, reload; the project select and the branch; the file tree with git colors, the open file, unsaved files and a `…` menu (new, rename, delete) on every row; search and replace with the options, the results by file with the replacement preview, skip and replace in a file or everywhere; the outline with its filter and the symbol under the cursor. The editor itself (tabs, CodeMirror, language servers, previews, dock and add-ons) does not change: it is in a web block that mounts `view.js`, which still keeps the old sidebar's markup (hidden) for its state and sends the native one a snapshot of it. Opened from another section with `{ project, path, line, column }` or `{ file }`, it opens the file at that line. `style.css` is now `view.css`.
+
 ## [3.0.0] - 2026-12-25
 
 ### Changed

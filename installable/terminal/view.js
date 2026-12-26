@@ -1,4 +1,4 @@
-// Terminale: una tab per sessione (xterm.js), input mandato in ordine, ridimensionamento che
+// Terminale (il blocco web della sezione, sidebar nativa in ui.json): una tab per sessione (xterm.js), input mandato in ordine, ridimensionamento che
 // segue il pannello, colori dal tema di Kelbo (variabili --terminal-* e --ansi-*). Le sessioni
 // vivono nel backend: ricaricando la pagina ci si ricollega e l'output recente si rivede.
 
@@ -114,16 +114,8 @@ export default {
       $(ctx.root, 'empty').hidden = sessions.size > 0 || !info.available;
       renderSidebar();
     }
-    async function renderSidebar() {
-      let projects = [];
-      try { projects = (await ctx.projects.load()).projects || []; } catch { /* nessun progetto */ }
-      const count = id => [...sessions.values()].filter(s => s.info.projectId === id && !s.info.exited).length;
-      const row = (id, icon, label, sub) => `<div class="sb-item" role="button" tabindex="0" onclick="Ext.terminal.openIn(${js(id)})" onkeydown="if(event.key==='Enter')Ext.terminal.openIn(${js(id)})">
-          <span class="sb-icon">${ctx.ui.icon(icon)}</span><span class="sb-label">${esc(label)}${sub ? `<span class="term-proj-path">${esc(sub)}</span>` : ''}</span>
-          ${count(id) ? `<span class="term-sb-count">${count(id)}</span>` : ''}</div>`;
-      ctx.ui.patch($(ctx.sidebar, 'projects'), row(null, 'house', t('sidebar.home'), info.home)
-        + (projects.length ? projects.map(p => row(p.id, 'folder', p.label, p.path)).join('') : `<p class="sb-muted" style="padding:8px 14px;font-size:12px">${esc(t('sidebar.noProjects'))}</p>`));
-    }
+    // la sidebar è nativa (ui.json): si ricarica con i terminali aperti di ogni progetto
+    function renderSidebar() { window.kelbo?.reply?.({ reload: ['side'] }); }
     function applyFont() {
       store.set(FONT_KEY, String(fontSize));
       for (const s of sessions.values()) { s.term.options.fontSize = fontSize; if (!s.el.hidden) { try { s.fit.fit(); } catch { /* nascosto */ } } }
@@ -179,6 +171,8 @@ export default {
       if (params?.project !== undefined || params?.command) await open({ projectId: params.project ?? null, command: params.command ?? null });
     };
     this.refresh = async () => { renderSidebar(); };
+    // le righe della sidebar nativa: { do: 'openIn', project } (vuoto: la cartella home)
+    this.message = m => { if (m?.do === 'openIn') actions.openIn(m.project || null); };
     this.languageChanged = () => render();
     this.unmount = () => {
       ro.disconnect(); mo.disconnect();

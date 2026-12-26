@@ -1,0 +1,130 @@
+{
+ "version": 1,
+ "state": {},
+ "data": {
+  "side": {
+   "get": "/native/sidebar",
+   "reloadOn": [
+    "show",
+    "refresh",
+    "event:core-projects-changed"
+   ]
+  }
+ },
+ "sidebar": {
+  "type": "column",
+  "gap": "none",
+  "children": [
+   {
+    "type": "section-head",
+    "title": "sidebar.title",
+    "actions": {
+     "type": "row",
+     "gap": "none",
+     "children": [
+      {
+       "type": "button",
+       "icon": "folder",
+       "variant": "ghost",
+       "small": true,
+       "tooltip": "core.projects.buttonTitle",
+       "action": {
+        "core": "projects"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "type": "item",
+    "title": "sidebar.home",
+    "subtitle": "$data.side.home",
+    "icon": "house",
+    "badge": {
+     "$if": [
+      {
+       "$gt": [
+        "$data.side.homeOpen",
+        0
+       ]
+      },
+      "$data.side.homeOpen",
+      ""
+     ]
+    },
+    "action": {
+     "web": {
+      "id": "term",
+      "message": {
+       "do": "openIn",
+       "project": ""
+      }
+     }
+    }
+   },
+   {
+    "type": "each",
+    "items": "$data.side.projects",
+    "as": "p",
+    "gap": "none",
+    "scroll": true,
+    "children": [
+     {
+      "type": "item",
+      "title": "$p.label",
+      "subtitle": "$p.path",
+      "icon": "folder",
+      "badge": {
+       "$if": [
+        {
+         "$gt": [
+          "$p.open",
+          0
+         ]
+        },
+        "$p.open",
+        ""
+       ]
+      },
+      "action": {
+       "web": {
+        "id": "term",
+        "message": {
+         "do": "openIn",
+         "project": "$p.id"
+        }
+       }
+      }
+     }
+    ]
+   },
+   {
+    "type": "column",
+    "padding": "medium",
+    "visible": "$data.side.none",
+    "children": [
+     {
+      "type": "text",
+      "text": "sidebar.noProjects",
+      "style": "muted",
+      "wrap": true
+     }
+    ]
+   }
+  ]
+ },
+ "root": {
+  "type": "column",
+  "gap": "none",
+  "padding": "none",
+  "stretch": true,
+  "children": [
+   {
+    "type": "web",
+    "id": "term",
+    "src": "view.js",
+    "stretch": true
+   }
+  ]
+ }
+}

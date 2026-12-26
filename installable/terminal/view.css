@@ -12,5 +12,3 @@
 .term-pane{position:absolute;inset:0;padding:6px 0 0 8px}
 .term-pane[hidden]{display:none}
 .term .empty-state{position:absolute;inset:44px 0 0 0}
-.term-proj-path{display:block;font-size:10px;color:var(--muted);font-family:var(--font);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.term-sb-count{font-size:10px;color:var(--ext-color);font-family:var(--font)}
