@@ -1,6 +1,6 @@
 [package]
 name = "kelbo-color-picker"
-version = "2.0.0"
+version = "3.0.0"
 description = "Color picker for Kelbo 3: saved palettes and the colors used in the files of a project"
 edition.workspace = true
 license.workspace = true
