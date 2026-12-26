@@ -25,7 +25,7 @@
         "items": "$data.projects",
         "scroll": true,
         "gap": "none",
-        "empty": { "type": "text", "text": "empty.noProjects", "style": "muted", "wrap": true },
+        "empty": { "type": "row", "padding": "medium", "children": [{ "type": "text", "text": "empty.noProjects", "style": "muted", "wrap": true, "stretch": true }] },
         "children": [
           {
             "type": "item",
@@ -93,7 +93,7 @@
         "type": "each",
         "items": "$data.board.addable",
         "gap": "none",
-        "empty": { "type": "text", "text": "add.none", "style": "muted", "wrap": true },
+        "empty": { "type": "row", "padding": "medium", "children": [{ "type": "text", "text": "add.none", "style": "muted", "wrap": true, "stretch": true }] },
         "children": [
           {
             "type": "item",
