@@ -4,6 +4,14 @@ All notable changes to the `pm2` extension. The format follows [Keep a Changelog
 
 ## [Unreleased]
 
+### Changed
+- The section is native (`ui.json`, drawn by Kelbo 3's native shell): the web page (`view.html`, `sidebar.html`, `view.js`, `style.css`) is gone. The logs open in a window that reloads the last 200 lines every two seconds instead of the output drawer with the stream; the stream (`GET /logs`) stays for other clients.
+
+### Added
+- `GET /view?lang=`: the processes with what the section shows (status tone, CPU and memory as text, restarts) and the counts by status; `installed: false` when pm2 is not on the PATH.
+- `GET /logs-text?name=`: the last lines of the logs of a process, or of all of them without `name`.
+- The answer of `POST /action` says what the interface shows next, in `ui`: the message and the list to reload.
+
 ## [2.0.0] - 2026-12-25
 
 ### Changed

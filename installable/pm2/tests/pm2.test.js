@@ -16,14 +16,11 @@ before(async () => {
 });
 after(() => srv.stop());
 
-test('estensione pm2 caricata come pulsante nell\'header', async () => {
+test('estensione pm2 caricata come pulsante nell\'header, sezione nativa', async () => {
   const pm2 = (await srv.request('GET', '/api/core/extensions')).json.find(e => e.code === 'pm2');
   assert.equal(pm2.state, 'ok');
   assert.equal(pm2.position, 'header');
-  assert.deepEqual(Object.keys(pm2.frontend).sort(), ['css', 'html', 'js', 'sidebar']);
-  for (const f of Object.values(pm2.frontend)) {
-    assert.equal((await srv.request('GET', `/ext/pm2/${f}`)).status, 200, f);
-  }
+  assert.deepEqual(pm2.frontend, { ui: 'ui.json' }); // sezione nativa
   assert.equal((await srv.request('GET', '/ext/pm2/server.js')).status, 404);
 });
 
@@ -33,6 +30,7 @@ test('azioni e nomi validati, nessun crash senza pm2', async () => {
   assert.equal((await action({ action: 'stop', target: '--help' })).status, 400);
   assert.equal((await action({ action: 'start', projectId: 'app', script: 'nope' })).status, 400);
   assert.equal((await srv.request('GET', '/api/ext/pm2/logs?name=-x')).status, 400);
+  assert.equal((await srv.request('GET', '/api/ext/pm2/logs-text?name=-x')).status, 400);
   await action({ action: 'stop', target: 'app-1' }); // con o senza pm2 non deve far cadere il server
   assert.equal((await srv.request('GET', '/api/ext/pm2/list')).status, 200);
 });
@@ -54,6 +52,15 @@ fi
     const r = await fake.request('POST', '/api/ext/pm2/action', { body: { action: 'restart', target: 'api' } });
     assert.equal(r.status, 200);
     assert.match(fs.readFileSync(log, 'utf8'), /^restart api$/m);
+    assert.equal(r.json.ui.toast.text.key, 'done');
+    assert.deepEqual(r.json.ui.reload, ['view']);
+    // la vista nativa: conteggi e valori da mostrare
+    const v = (await fake.request('GET', '/api/ext/pm2/view?lang=it')).json;
+    assert.equal(v.installed, true);
+    assert.deepEqual([v.online, v.stopped, v.errored], [1, 0, 0]);
+    assert.deepEqual(v.processes[0], { id: 0, name: 'api', status: 'online', tone: 'success', online: true, pid: '123', cpuText: '1,0%', memText: '50,0 MB', restarts: 2 });
+    assert.equal((await fake.request('GET', '/api/ext/pm2/logs-text?name=api')).status, 200);
+    assert.match(fs.readFileSync(log, 'utf8'), /^logs api --lines 200 --nostream --raw$/m);
   } finally {
     await fake.stop();
   }

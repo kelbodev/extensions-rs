@@ -1,0 +1,137 @@
+{
+  "version": 1,
+  "state": { "logOn": false, "logName": "" },
+  "data": {
+    "view": { "get": "/view", "query": { "lang": "$lang" }, "reloadOn": ["show", "refresh", "language", "every:5"] },
+    "log": {
+      "get": "/logs-text",
+      "query": { "name": "$state.logName" },
+      "when": "$state.logOn",
+      "reloadOn": ["every:2"]
+    }
+  },
+  "sidebar": {
+    "type": "column",
+    "gap": "none",
+    "children": [
+      {
+        "type": "section-head",
+        "title": "sidebar.title",
+        "actions": { "type": "button", "icon": "refresh-cw", "variant": "ghost", "small": true, "tooltip": "toolbar.refresh", "action": { "reload": "view" } }
+      },
+      {
+        "type": "column",
+        "padding": "medium",
+        "visible": "$data.view.installed",
+        "children": [
+          { "type": "kv", "label": "stats.online", "value": "$data.view.online" },
+          { "type": "kv", "label": "stats.stopped", "value": "$data.view.stopped" },
+          { "type": "kv", "label": "stats.errored", "value": "$data.view.errored", "visible": { "$gt": ["$data.view.errored", 0] } },
+          { "type": "text", "text": "stats.hint", "style": "muted", "wrap": true }
+        ]
+      }
+    ]
+  },
+  "root": {
+    "type": "column",
+    "children": [
+      {
+        "type": "toolbar",
+        "children": [
+          { "type": "heading", "text": "toolbar.title" },
+          { "type": "spacer" },
+          {
+            "type": "button",
+            "label": "toolbar.allLogs",
+            "icon": "scroll-text",
+            "variant": "ghost",
+            "small": true,
+            "visible": "$data.view.installed",
+            "action": { "do": [{ "set": { "logName": "", "logOn": true } }, { "open": "logs" }] }
+          },
+          { "type": "button", "label": "toolbar.refresh", "icon": "refresh-cw", "variant": "ghost", "small": true, "action": { "reload": "view" } }
+        ]
+      },
+      {
+        "type": "card",
+        "visible": { "$and": ["$data.view", { "$not": "$data.view.installed" }] },
+        "children": [
+          { "type": "text", "text": "notInstalled", "wrap": true },
+          { "type": "kv", "label": "install.command", "value": "install.npm", "mono": true },
+          { "type": "row", "children": [{ "type": "button", "label": "install.recheck", "icon": "refresh-cw", "action": { "reload": "view" } }] }
+        ]
+      },
+      {
+        "type": "table",
+        "visible": "$data.view.installed",
+        "rows": "$data.view.processes",
+        "as": "p",
+        "empty": "empty",
+        "stretch": true,
+        "columns": [
+          { "header": "col.id", "cell": { "type": "value", "value": "$p.id", "style": "muted" } },
+          {
+            "header": "col.name",
+            "cell": {
+              "type": "button",
+              "label": "$p.name",
+              "variant": "plain",
+              "tooltip": "action.logs",
+              "action": { "do": [{ "set": { "logName": "$p.name", "logOn": true } }, { "open": "logs" }] }
+            }
+          },
+          { "header": "col.status", "cell": { "type": "badge", "text": "$p.status", "tone": "$p.tone" } },
+          { "header": "col.pid", "cell": { "type": "value", "value": "$p.pid", "style": "muted" } },
+          { "header": "col.cpu", "cell": { "type": "value", "value": "$p.cpuText" } },
+          { "header": "col.memory", "cell": { "type": "value", "value": "$p.memText" } },
+          { "header": "col.restarts", "cell": { "type": "value", "value": "$p.restarts" } },
+          {
+            "cell": {
+              "type": "row",
+              "gap": "small",
+              "children": [
+                {
+                  "type": "button", "icon": "rotate-ccw", "variant": "ghost", "small": true, "tooltip": "action.restart", "visible": "$p.online",
+                  "action": { "call": { "method": "POST", "path": "/action", "body": { "action": "restart", "target": "$p.name" } } }
+                },
+                {
+                  "type": "button", "icon": "square", "variant": "ghost", "small": true, "tooltip": "action.stop", "visible": "$p.online",
+                  "action": { "call": { "method": "POST", "path": "/action", "body": { "action": "stop", "target": "$p.name" } } }
+                },
+                {
+                  "type": "button", "icon": "play", "variant": "ghost", "small": true, "tooltip": "action.start", "visible": { "$not": "$p.online" },
+                  "action": { "call": { "method": "POST", "path": "/action", "body": { "action": "start", "target": "$p.name" } } }
+                },
+                {
+                  "type": "button", "icon": "x", "variant": "ghost", "small": true, "tooltip": "action.delete",
+                  "action": {
+                    "call": { "method": "POST", "path": "/action", "body": { "action": "delete", "target": "$p.name" } },
+                    "confirm": { "title": "action.delete", "text": { "key": "confirmDelete", "params": { "name": "$p.name" } }, "ok": "action.delete", "variant": "danger" }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "dialogs": {
+    "logs": {
+      "title": "logs.title",
+      "size": "large",
+      "body": {
+        "type": "column",
+        "height": 460,
+        "children": [
+          { "type": "text", "text": { "key": "logs.of", "params": { "name": "$state.logName" } }, "style": "muted", "visible": "$state.logName" },
+          { "type": "text", "text": "logsAll", "style": "muted", "visible": { "$not": "$state.logName" } },
+          { "type": "log", "value": "$data.log.text", "empty": "logs.empty", "follow": true, "stretch": true }
+        ]
+      },
+      "buttons": [
+        { "label": "core.action.close", "variant": "ghost", "action": { "do": [{ "set": { "logOn": false } }, { "close": true }] } }
+      ]
+    }
+  }
+}

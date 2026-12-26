@@ -560,6 +560,27 @@ pub fn uptime_text(ms: i64) -> String {
     }
 }
 
+/// Una dimensione in byte da leggere: `512 B`, `1,5 KB`, `23,4 MB` (la virgola in italiano)
+pub fn bytes_text(n: f64, lang: &str) -> String {
+    let units = ["B", "KB", "MB", "GB", "TB"];
+    let (mut v, mut i) = (n.max(0.0), 0);
+    while v >= 1024.0 && i < units.len() - 1 {
+        v /= 1024.0;
+        i += 1;
+    }
+    let num = if i == 0 || v >= 100.0 {
+        format!("{v:.0}")
+    } else {
+        format!("{v:.1}")
+    };
+    let num = if lang == "it" {
+        num.replace('.', ",")
+    } else {
+        num
+    };
+    format!("{num} {}", units[i])
+}
+
 /// `new Date(ms).toISOString()`
 pub fn iso_from_ms(ms: i64) -> String {
     let (secs, millis) = (ms.div_euclid(1000), ms.rem_euclid(1000));
@@ -909,6 +930,14 @@ pub mod js {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dimensioni_da_leggere() {
+        assert_eq!(bytes_text(512.0, "it"), "512 B");
+        assert_eq!(bytes_text(1536.0, "it"), "1,5 KB");
+        assert_eq!(bytes_text(52428800.0, "en"), "50.0 MB");
+        assert_eq!(bytes_text(300.0 * 1024.0 * 1024.0, "en"), "300 MB");
+    }
 
     #[test]
     fn ordine_come_localecompare() {

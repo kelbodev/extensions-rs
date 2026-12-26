@@ -247,6 +247,65 @@ impl Pm2 {
         ))
     }
 
+    fn view(&self, lang: &str) -> Value {
+        let r = run_pm2(&["jlist"], TIMEOUT);
+        if !r.started {
+            return json!({ "installed": false, "processes": [] });
+        }
+        let list = process_list(&r.out).unwrap_or_default();
+        let count = |st: &str| list.iter().filter(|p| p["status"] == st).count();
+        let (online, stopped, errored) = (count("online"), count("stopped"), count("errored"));
+        let processes: Vec<Value> = list
+            .into_iter()
+            .map(|p| {
+                let status = js::string_or_empty(p.get("status"));
+                let tone = match status.as_str() {
+                    "online" => "success",
+                    "errored" => "danger",
+                    _ => "muted",
+                };
+                let cpu = js::number(p.get("cpu"))
+                    .map(|c| {
+                        let t = format!("{c:.1}%");
+                        if lang == "it" { t.replace('.', ",") } else { t }
+                    })
+                    .unwrap_or_else(|| "—".into());
+                let mem = js::number(p.get("memory"))
+                    .map(|m| kelbo_ext::bytes_text(m, lang))
+                    .unwrap_or_else(|| "—".into());
+                let pid = p.get("pid").filter(|v| js::truthy(Some(v)));
+                json!({
+                    "id": p.get("id"), "name": p.get("name"), "status": if status.is_empty() { "?".into() } else { status.clone() },
+                    "tone": tone, "online": status == "online",
+                    "pid": pid.map_or(json!("—"), |v| json!(js::string(Some(v)))),
+                    "cpuText": cpu, "memText": mem,
+                    "restarts": js::number(p.get("restarts")).unwrap_or(0.0) as i64,
+                })
+            })
+            .collect();
+        json!({
+            "installed": true, "processes": processes,
+            "online": online, "stopped": stopped, "errored": errored,
+        })
+    }
+
+    fn log_text(&self, name: &str) -> Result<Value> {
+        if !name.is_empty() && !target_ok(name) {
+            return Err(Error::new(400, "invalid_target", json!({})));
+        }
+        let mut args = vec!["logs"];
+        if !name.is_empty() {
+            args.push(name);
+        }
+        args.extend(["--lines", "200", "--nostream", "--raw"]);
+        let r = run_pm2(&args, TIMEOUT);
+        if !r.started {
+            return Err(Error::new(503, "not_installed", json!({})));
+        }
+        let all = format!("{}{}", r.out, r.err);
+        Ok(json!({ "text": js::trim(&all) }))
+    }
+
     /// Log in streaming (SSE); ?name= per un solo processo, ?lines= righe iniziali
     fn logs(&self, req: &Request, sse: Arc<dyn Sse>) -> Result<()> {
         let name = req.query("name");
@@ -305,7 +364,7 @@ impl Pm2 {
 
 impl Extension for Pm2 {
     fn handlers(&self) -> &'static [&'static str] {
-        &["list", "action", "logs"]
+        &["list", "action", "logs", "view", "logText"]
     }
     fn tools(&self) -> &'static [&'static str] {
         &["list", "logs"]
@@ -325,7 +384,14 @@ impl Extension for Pm2 {
     fn route(&self, handler: &str, req: &Request) -> Result<Value> {
         match handler {
             "list" => Ok(self.list()),
-            "action" => self.action(req),
+            "action" => {
+                let out = self.action(req)?;
+                Ok(with_ui(out, &req.body))
+            }
+            // la sezione nativa: i processi con quello che mostra, nella lingua `lang`
+            "view" => Ok(self.view(req.query("lang").unwrap_or("it"))),
+            // le ultime righe dei log come testo (la finestra dei log); senza `name`, tutti
+            "logText" => self.log_text(req.query("name").unwrap_or("")),
             _ => Err(Error::internal(format!("gestore sconosciuto: {handler}"))),
         }
     }
@@ -425,6 +491,24 @@ impl Extension for Pm2 {
             _ => Err(Error::internal(format!("strumento sconosciuto: {handler}"))),
         }
     }
+}
+
+/// La risposta di un'azione per l'interfaccia nativa: il messaggio e la lista da ricaricare
+fn with_ui(mut out: Value, body: &Value) -> Value {
+    let action = js::string_or_empty(body.get("action"));
+    let name = match body.get("target") {
+        Some(Value::String(t)) => t.clone(),
+        _ => format!(
+            "{}-{}",
+            js::string_or_empty(body.get("projectId")),
+            js::string_or_empty(body.get("script"))
+        ),
+    };
+    out["ui"] = json!({
+        "toast": { "text": { "key": "done", "params": { "action": action, "name": name } }, "kind": "success" },
+        "reload": ["view"],
+    });
+    out
 }
 
 fn main() {

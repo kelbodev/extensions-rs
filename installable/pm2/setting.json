@@ -38,14 +38,21 @@
         "path": "/logs",
         "handler": "logs",
         "stream": true
+      },
+      {
+        "method": "GET",
+        "path": "/view",
+        "handler": "view"
+      },
+      {
+        "method": "GET",
+        "path": "/logs-text",
+        "handler": "logText"
       }
     ]
   },
   "frontend": {
-    "html": "view.html",
-    "sidebar": "sidebar.html",
-    "js": "view.js",
-    "css": "style.css"
+    "ui": "ui.json"
   },
   "mcp": {
     "tools": [
