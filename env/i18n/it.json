@@ -68,5 +68,9 @@
   "widget.ok": "✓ completo",
   "widget.missingKeys": "Mancanti: {list}",
   "widget.emptyKeys": "Vuote: {list}",
-  "widget.noTemplate": "Nessun modello (.env.example) con cui confrontare."
+  "widget.noTemplate": "Nessun modello (.env.example) con cui confrontare.",
+  "mask": "••••••",
+  "none": "—",
+  "errors.key_required": "Scrivi il nome della chiave",
+  "addMissingTitle": "Aggiungere le chiavi mancanti?"
 }

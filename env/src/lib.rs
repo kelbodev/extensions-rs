@@ -38,6 +38,7 @@ impl Extension for Env {
             "update",
             "addMissing",
             "create",
+            "fromTemplate",
         ]
     }
 
@@ -72,7 +73,7 @@ impl Extension for Env {
                     })
                     .collect(),
             )),
-            "project" => Ok(overview(ctx, &project_or_404(ctx, req.param("id"))?)),
+            "project" => Ok(view(ctx, &project_or_404(ctx, req.param("id"))?)),
             // un valore alla volta, solo su richiesta
             "value" => {
                 let p = project_or_404(ctx, req.param("id"))?;
@@ -89,14 +90,60 @@ impl Extension for Env {
                         json!({ "key": want.unwrap_or("") }),
                     ));
                 };
-                Ok(json!({ "key": entry.key, "value": entry.value, "version": f.version }))
+                // la sezione nativa: mostrare il valore, o la finestra per modificarlo
+                let ui = match req.query("for") {
+                    Some("show") => json!({ "set": {
+                        "shown": format!("{}\n{}", req.param("file"), entry.key),
+                        "shownValue": entry.value,
+                    } }),
+                    Some("edit") => json!({ "set": {
+                        "dlgFile": req.param("file"), "dlgOld": entry.key, "dlgKey": entry.key,
+                        "dlgValue": entry.value, "dlgVersion": f.version,
+                    }, "open": "edit" }),
+                    _ => Value::Null,
+                };
+                let mut out =
+                    json!({ "key": entry.key, "value": entry.value, "version": f.version });
+                if !ui.is_null() {
+                    out["ui"] = ui;
+                }
+                Ok(out)
+            }
+            // chiave del modello che manca in un file: la finestra con il valore del modello
+            "fromTemplate" => {
+                let p = project_or_404(ctx, req.param("id"))?;
+                let target = read(&p, req.param("file"))?;
+                let key = req.query("key").unwrap_or("");
+                let value = template_of(&env_files(&p))
+                    .and_then(|t| read(&p, t).ok())
+                    .and_then(|t| {
+                        dotenv::parse(&t.text)
+                            .entries
+                            .into_iter()
+                            .rfind(|e| e.key == key)
+                    })
+                    .map(|e| e.value)
+                    .unwrap_or_default();
+                Ok(json!({ "ui": { "set": {
+                    "dlgFile": req.param("file"), "dlgOld": "", "dlgKey": key,
+                    "dlgValue": value, "dlgVersion": target.version,
+                }, "open": "add" } }))
             }
             // { version, changes: [{ op: 'set'|'rename'|'delete', key, value?, to? }] }
             "update" => {
                 let p = project_or_404(ctx, req.param("id"))?;
-                let changes = req.body["changes"].as_array().cloned().unwrap_or_default();
+                let (changes, done) = edits(&req.body)?;
                 write(&p, req.param("file"), req.body.get("version"), &changes)?;
-                Ok(overview(ctx, &p))
+                let mut out = overview(ctx, &p);
+                if let Some((msg, key)) = done {
+                    out["ui"] = json!({
+                        "toast": { "text": { "key": msg, "params": { "key": key, "file": req.param("file") } }, "kind": "success" },
+                        "close": true,
+                        "set": { "shown": "" },
+                        "reload": ["project", "projects"],
+                    });
+                }
+                Ok(out)
             }
             // aggiunge in fondo le chiavi del modello che mancano, con i valori del modello
             "addMissing" => {
@@ -134,9 +181,15 @@ impl Extension for Env {
                     "added".into(),
                     Value::Array(changes.iter().map(|c| c["key"].clone()).collect()),
                 );
+                let count = changes.len();
                 if let Value::Object(o) = overview(ctx, &p) {
                     out.extend(o);
                 }
+                out.insert("ui".into(), json!({
+                    "toast": { "text": { "key": "addedMissing", "params": { "count": count, "file": req.param("file") } }, "kind": "success" },
+                    "set": { "shown": "" },
+                    "reload": ["project", "projects"],
+                }));
                 Ok(Value::Object(out))
             }
             // nuovo file { name } copiato dal modello (o vuoto se non c'è); mai sovrascritto
@@ -154,7 +207,13 @@ impl Extension for Env {
                         Error::from(e)
                     }
                 })?;
-                Ok(overview(ctx, &p))
+                let mut out = overview(ctx, &p);
+                out["ui"] = json!({
+                    "toast": { "text": { "key": "created", "params": { "file": req.body["name"] } }, "kind": "success" },
+                    "close": true,
+                    "reload": ["project", "projects"],
+                });
+                Ok(out)
             }
             other => Err(Error::internal(format!("gestore sconosciuto: {other}"))),
         }
@@ -367,6 +426,134 @@ fn overview(ctx: &dyn Ctx, p: &Project) -> Value {
         "files": files,
         "issues": issues,
     })
+}
+
+/// Le modifiche di una richiesta: `changes` così come sono, oppure quelle della finestra della
+/// sezione (`key`, `old`, `value`: nuova chiave, rinomina e valore; `delete`: la chiave da
+/// togliere), con il messaggio da mostrare dopo
+/// Le modifiche e, per la finestra, (chiave del messaggio, chiave modificata)
+type Edits = (Vec<Value>, Option<(&'static str, String)>);
+
+fn edits(body: &Value) -> Result<Edits> {
+    if let Some(c) = body["changes"].as_array() {
+        return Ok((c.clone(), None));
+    }
+    if let Some(k) = body["delete"].as_str() {
+        return Ok((
+            vec![json!({ "op": "delete", "key": k })],
+            Some(("deleted", k.into())),
+        ));
+    }
+    let key = body["key"].as_str().unwrap_or("").trim().to_string();
+    if key.is_empty() {
+        return Err(Error::new(400, "key_required", json!({})));
+    }
+    let value = body["value"].as_str().unwrap_or("");
+    let old = body["old"].as_str().unwrap_or("");
+    // rinomina + valore: entrambe le modifiche sulla chiave originale
+    let changes = if !old.is_empty() && old != key {
+        vec![
+            json!({ "op": "set", "key": old, "value": value }),
+            json!({ "op": "rename", "key": old, "to": key }),
+        ]
+    } else {
+        vec![json!({ "op": "set", "key": key, "value": value })]
+    };
+    Ok((changes, Some(("saved", key))))
+}
+
+/// La panoramica con quello che la sezione mostra: le colonne (i file leggibili), le righe
+/// (prima le chiavi del modello, poi le altre in ordine di file) con una cella per file
+fn view(ctx: &dyn Ctx, p: &Project) -> Value {
+    let mut o = overview(ctx, p);
+    let template = o["template"].as_str().map(str::to_string);
+    let files: Vec<Value> = o["files"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|f| f.get("keys").is_some())
+        .cloned()
+        .collect();
+    let keys_of = |f: &Value| -> Vec<(String, bool)> {
+        f["keys"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|k| {
+                (
+                    k["key"].as_str().unwrap_or("").to_string(),
+                    k["empty"] == true,
+                )
+            })
+            .collect()
+    };
+    let tpl = files
+        .iter()
+        .find(|f| f["name"].as_str() == template.as_deref());
+    let tpl_keys: Vec<String> = tpl
+        .map(|t| keys_of(t).into_iter().map(|k| k.0).collect())
+        .unwrap_or_default();
+    let mut order: Vec<String> = Vec::new();
+    for f in tpl.into_iter().chain(
+        files
+            .iter()
+            .filter(|f| f["name"].as_str() != template.as_deref()),
+    ) {
+        for (k, _) in keys_of(f) {
+            if !order.contains(&k) {
+                order.push(k);
+            }
+        }
+    }
+    let rows: Vec<Value> = order
+        .iter()
+        .map(|key| {
+            let cells: Vec<Value> = files
+                .iter()
+                .map(|f| {
+                    let name = f["name"].as_str().unwrap_or("");
+                    let state = match keys_of(f).into_iter().find(|(k, _)| k == key) {
+                        Some((_, true)) => "empty",
+                        Some(_) => "value",
+                        None if tpl.is_some() && tpl_keys.contains(key) && Some(name) != template.as_deref() => "missing",
+                        None => "none",
+                    };
+                    json!({ "id": format!("{name}\n{key}"), "file": name, "key": key, "version": f["version"], "state": state })
+                })
+                .collect();
+            json!({ "key": key, "extra": tpl.is_some() && !tpl_keys.contains(key), "cells": cells })
+        })
+        .collect();
+    let columns: Vec<Value> = files
+        .iter()
+        .map(|f| {
+            json!({
+                "name": f["name"],
+                "version": f["version"],
+                "template": f["name"].as_str() == template.as_deref(),
+                "missing": f["missing"].as_array().map_or(0, Vec::len),
+            })
+        })
+        .collect();
+    let errors: Vec<Value> = o["files"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|f| {
+            f["error"]
+                .as_str()
+                .map(|e| json!(format!("{}: {e}", f["name"].as_str().unwrap_or(""))))
+        })
+        .collect();
+    let has_env = o["files"]
+        .as_array()
+        .is_some_and(|l| l.iter().any(|f| f["name"] == ".env"));
+    o["label"] = json!(p.label);
+    o["columns"] = Value::Array(columns);
+    o["rows"] = Value::Array(rows);
+    o["errors"] = Value::Array(errors);
+    o["suggested"] = json!(if has_env { ".env.local" } else { ".env" });
+    o
 }
 
 // modifica di un file con il controllo di versione (contenuto letto dall'editor)

@@ -1,0 +1,390 @@
+{
+  "version": 1,
+  "state": {
+    "project": "",
+    "shown": "",
+    "shownValue": "",
+    "dlgFile": "",
+    "dlgOld": "",
+    "dlgKey": "",
+    "dlgValue": "",
+    "dlgVersion": "",
+    "newName": ""
+  },
+  "data": {
+    "projects": { "get": "/projects", "reloadOn": ["show", "refresh", "event:core-projects-changed"] },
+    "project": {
+      "get": "/projects/:id",
+      "params": { "id": "$state.project" },
+      "when": "$state.project",
+      "reloadOn": ["show", "refresh", "state"]
+    }
+  },
+  "sidebar": {
+    "type": "column",
+    "gap": "none",
+    "children": [
+      {
+        "type": "section-head",
+        "title": "sidebar.title",
+        "actions": {
+          "type": "row",
+          "gap": "small",
+          "children": [
+            { "type": "button", "icon": "refresh-cw", "variant": "ghost", "small": true, "tooltip": "core.action.refresh", "action": { "reload": ["projects", "project"] } },
+            { "type": "button", "icon": "folder", "variant": "ghost", "small": true, "tooltip": "core.projects.buttonTitle", "action": { "core": "projects" } }
+          ]
+        }
+      },
+      {
+        "type": "each",
+        "items": "$data.projects",
+        "scroll": true,
+        "gap": "none",
+        "empty": { "type": "text", "text": "sidebar.none", "style": "muted", "wrap": true },
+        "children": [
+          {
+            "type": "item",
+            "title": "$item.label",
+            "subtitle": "$item.folder",
+            "icon": "key-round",
+            "badge": { "key": "issues", "params": { "count": "$item.issues" } },
+            "tone": "warning",
+            "visible": { "$gt": ["$item.issues", 0] },
+            "active": { "$eq": ["$item.id", "$state.project"] },
+            "action": { "set": { "project": "$item.id", "shown": "" } }
+          },
+          {
+            "type": "item",
+            "title": "$item.label",
+            "subtitle": "$item.folder",
+            "icon": "key-round",
+            "badge": "$item.files.length",
+            "visible": { "$not": { "$gt": ["$item.issues", 0] } },
+            "active": { "$eq": ["$item.id", "$state.project"] },
+            "action": { "set": { "project": "$item.id", "shown": "" } }
+          }
+        ]
+      }
+    ]
+  },
+  "root": {
+    "type": "column",
+    "children": [
+      { "type": "empty", "icon": "key-round", "text": "empty", "visible": { "$not": "$state.project" } },
+      {
+        "type": "column",
+        "stretch": true,
+        "visible": "$state.project",
+        "children": [
+          {
+            "type": "row",
+            "children": [
+              { "type": "value", "value": "$data.project.label", "style": "heading" },
+              { "type": "text", "text": { "key": "templateIs", "params": { "file": "$data.project.template" } }, "style": "muted", "visible": "$data.project.template" },
+              { "type": "text", "text": "noTemplate", "style": "muted", "visible": { "$not": "$data.project.template" } },
+              { "type": "spacer" },
+              {
+                "type": "button",
+                "label": "newFile",
+                "icon": "file-plus",
+                "variant": "ghost",
+                "small": true,
+                "action": { "open": "newFile", "set": { "newName": "$data.project.suggested" } }
+              }
+            ]
+          },
+          {
+            "type": "each",
+            "items": "$data.project.errors",
+            "as": "err",
+            "children": [{ "type": "value", "value": "$err", "style": "danger" }]
+          },
+          { "type": "empty", "icon": "file-x", "text": "noFiles", "visible": { "$empty": "$data.project.files" } },
+          {
+            "type": "column",
+            "stretch": true,
+            "gap": "none",
+            "visible": { "$not": { "$empty": "$data.project.columns" } },
+            "children": [
+              {
+                "type": "row",
+                "gap": "none",
+                "children": [
+                  { "type": "text", "text": "key", "style": "muted", "width": 240 },
+                  {
+                    "type": "each",
+                    "items": "$data.project.columns",
+                    "as": "col",
+                    "direction": "row",
+                    "gap": "none",
+                    "children": [
+                      {
+                        "type": "column",
+                        "width": 260,
+                        "gap": "small",
+                        "children": [
+                          {
+                            "type": "row",
+                            "gap": "small",
+                            "children": [
+                              { "type": "value", "value": "$col.name", "style": "strong" },
+                              { "type": "badge", "text": "template", "tone": "accent", "visible": "$col.template" }
+                            ]
+                          },
+                          {
+                            "type": "row",
+                            "gap": "small",
+                            "children": [
+                              {
+                                "type": "button",
+                                "icon": "plus",
+                                "label": { "key": "addMissing", "params": { "count": "$col.missing" } },
+                                "variant": "ghost",
+                                "small": true,
+                                "visible": { "$gt": ["$col.missing", 0] },
+                                "action": {
+                                  "call": {
+                                    "method": "POST",
+                                    "path": "/projects/:id/files/:file/add-missing",
+                                    "params": { "id": "$state.project", "file": "$col.name" },
+                                    "body": { "version": "$col.version" }
+                                  },
+                                  "confirm": {
+                                    "title": "addMissingTitle",
+                                    "text": { "key": "confirmAddMissing", "params": { "count": "$col.missing", "file": "$col.name", "template": "$data.project.template" } },
+                                    "ok": "core.action.add",
+                                    "variant": "primary"
+                                  }
+                                }
+                              },
+                              {
+                                "type": "button",
+                                "icon": "plus",
+                                "label": "addKey",
+                                "variant": "ghost",
+                                "small": true,
+                                "action": {
+                                  "open": "add",
+                                  "set": { "dlgFile": "$col.name", "dlgOld": "", "dlgKey": "", "dlgValue": "", "dlgVersion": "$col.version" }
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              { "type": "divider" },
+              {
+                "type": "each",
+                "items": "$data.project.rows",
+                "as": "row",
+                "scroll": true,
+                "stretch": true,
+                "gap": "none",
+                "children": [
+                  {
+                    "type": "row",
+                    "gap": "none",
+                    "height": 34,
+                    "children": [
+                      {
+                        "type": "row",
+                        "width": 240,
+                        "gap": "small",
+                        "children": [
+                          { "type": "value", "value": "$row.key", "style": "mono" },
+                          { "type": "badge", "text": "notInTemplate", "tone": "warning", "visible": "$row.extra" }
+                        ]
+                      },
+                      {
+                        "type": "each",
+                        "items": "$row.cells",
+                        "as": "cell",
+                        "direction": "row",
+                        "gap": "none",
+                        "children": [
+                          {
+                            "type": "row",
+                            "width": 260,
+                            "gap": "small",
+                            "children": [
+                              { "type": "text", "text": "mask", "style": "muted", "visible": { "$and": [{ "$eq": ["$cell.state", "value"] }, { "$ne": ["$state.shown", "$cell.id"] }] } },
+                              { "type": "value", "value": "$state.shownValue", "style": "mono", "tooltip": "$state.shownValue", "visible": { "$and": [{ "$eq": ["$cell.state", "value"] }, { "$eq": ["$state.shown", "$cell.id"] }] } },
+                              { "type": "text", "text": "emptyValue", "style": "muted", "visible": { "$eq": ["$cell.state", "empty"] } },
+                              { "type": "text", "text": "missing", "style": "warning", "visible": { "$eq": ["$cell.state", "missing"] } },
+                              { "type": "text", "text": "none", "style": "muted", "visible": { "$eq": ["$cell.state", "none"] } },
+                              {
+                                "type": "button",
+                                "icon": "eye",
+                                "variant": "plain",
+                                "small": true,
+                                "tooltip": "show",
+                                "visible": { "$and": [{ "$eq": ["$cell.state", "value"] }, { "$ne": ["$state.shown", "$cell.id"] }] },
+                                "action": {
+                                  "call": {
+                                    "method": "GET",
+                                    "path": "/projects/:id/files/:file/value",
+                                    "params": { "id": "$state.project", "file": "$cell.file" },
+                                    "query": { "key": "$cell.key", "for": "show" }
+                                  }
+                                }
+                              },
+                              {
+                                "type": "button",
+                                "icon": "eye-off",
+                                "variant": "plain",
+                                "small": true,
+                                "tooltip": "hide",
+                                "visible": { "$and": [{ "$eq": ["$cell.state", "value"] }, { "$eq": ["$state.shown", "$cell.id"] }] },
+                                "action": { "set": { "shown": "", "shownValue": "" } }
+                              },
+                              {
+                                "type": "button",
+                                "icon": "pencil",
+                                "variant": "plain",
+                                "small": true,
+                                "tooltip": "edit",
+                                "visible": { "$or": [{ "$eq": ["$cell.state", "value"] }, { "$eq": ["$cell.state", "empty"] }] },
+                                "action": {
+                                  "call": {
+                                    "method": "GET",
+                                    "path": "/projects/:id/files/:file/value",
+                                    "params": { "id": "$state.project", "file": "$cell.file" },
+                                    "query": { "key": "$cell.key", "for": "edit" }
+                                  }
+                                }
+                              },
+                              {
+                                "type": "button",
+                                "icon": "plus",
+                                "variant": "plain",
+                                "small": true,
+                                "tooltip": "add",
+                                "visible": { "$eq": ["$cell.state", "missing"] },
+                                "action": {
+                                  "call": {
+                                    "method": "GET",
+                                    "path": "/projects/:id/files/:file/from-template",
+                                    "params": { "id": "$state.project", "file": "$cell.file" },
+                                    "query": { "key": "$cell.key" }
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "dialogs": {
+    "edit": {
+      "title": { "key": "editTitle", "params": { "key": "$state.dlgOld", "file": "$state.dlgFile" } },
+      "body": {
+        "type": "column",
+        "children": [
+          { "type": "input", "bind": "dlgKey", "label": "key", "mono": true },
+          { "type": "input", "bind": "dlgValue", "label": "value", "multiline": true, "rows": 3, "mono": true },
+          { "type": "text", "text": { "key": "fileHint", "params": { "file": "$state.dlgFile" } }, "style": "muted", "wrap": true }
+        ]
+      },
+      "buttons": [
+        {
+          "label": "core.action.delete",
+          "variant": "danger",
+          "action": {
+            "call": {
+              "method": "PUT",
+              "path": "/projects/:id/files/:file",
+              "params": { "id": "$state.project", "file": "$state.dlgFile" },
+              "body": { "version": "$state.dlgVersion", "delete": "$state.dlgOld" }
+            },
+            "confirm": {
+              "title": "core.action.delete",
+              "text": { "key": "confirmDelete", "params": { "key": "$state.dlgOld", "file": "$state.dlgFile" } },
+              "ok": "core.action.delete",
+              "variant": "danger"
+            }
+          }
+        },
+        { "label": "core.action.cancel", "variant": "ghost", "action": { "close": true } },
+        {
+          "label": "core.action.save",
+          "variant": "primary",
+          "action": {
+            "call": {
+              "method": "PUT",
+              "path": "/projects/:id/files/:file",
+              "params": { "id": "$state.project", "file": "$state.dlgFile" },
+              "body": { "version": "$state.dlgVersion", "key": "$state.dlgKey", "old": "$state.dlgOld", "value": "$state.dlgValue" }
+            }
+          }
+        }
+      ]
+    },
+    "add": {
+      "title": { "key": "addTitle", "params": { "file": "$state.dlgFile" } },
+      "body": {
+        "type": "column",
+        "children": [
+          { "type": "input", "bind": "dlgKey", "label": "key", "mono": true },
+          { "type": "input", "bind": "dlgValue", "label": "value", "multiline": true, "rows": 3, "mono": true },
+          { "type": "text", "text": { "key": "fileHint", "params": { "file": "$state.dlgFile" } }, "style": "muted", "wrap": true }
+        ]
+      },
+      "buttons": [
+        { "label": "core.action.cancel", "variant": "ghost", "action": { "close": true } },
+        {
+          "label": "core.action.save",
+          "variant": "primary",
+          "action": {
+            "call": {
+              "method": "PUT",
+              "path": "/projects/:id/files/:file",
+              "params": { "id": "$state.project", "file": "$state.dlgFile" },
+              "body": { "version": "$state.dlgVersion", "key": "$state.dlgKey", "old": "", "value": "$state.dlgValue" }
+            }
+          }
+        }
+      ]
+    },
+    "newFile": {
+      "title": "newFileTitle",
+      "size": "small",
+      "body": {
+        "type": "column",
+        "children": [
+          { "type": "input", "bind": "newName", "label": "fileName", "mono": true },
+          { "type": "text", "text": { "key": "newFileFromTemplate", "params": { "template": "$data.project.template" } }, "style": "muted", "wrap": true, "visible": "$data.project.template" },
+          { "type": "text", "text": "newFileEmpty", "style": "muted", "wrap": true, "visible": { "$not": "$data.project.template" } }
+        ]
+      },
+      "buttons": [
+        { "label": "core.action.cancel", "variant": "ghost", "action": { "close": true } },
+        {
+          "label": "create",
+          "variant": "primary",
+          "action": {
+            "call": {
+              "method": "POST",
+              "path": "/projects/:id/files",
+              "params": { "id": "$state.project" },
+              "body": { "name": "$state.newName" }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -46,6 +46,11 @@
         "method": "POST",
         "path": "/projects/:id/files/:file/add-missing",
         "handler": "addMissing"
+      },
+      {
+        "method": "GET",
+        "path": "/projects/:id/files/:file/from-template",
+        "handler": "fromTemplate"
       }
     ]
   },
@@ -69,10 +74,7 @@
     ]
   },
   "frontend": {
-    "html": "view.html",
-    "sidebar": "sidebar.html",
-    "js": "view.js",
-    "css": "style.css"
+    "ui": "ui.json"
   },
   "widgets": [
     {

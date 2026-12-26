@@ -68,5 +68,9 @@
   "widget.ok": "✓ complete",
   "widget.missingKeys": "Missing: {list}",
   "widget.emptyKeys": "Empty: {list}",
-  "widget.noTemplate": "No template (.env.example) to compare with."
+  "widget.noTemplate": "No template (.env.example) to compare with.",
+  "mask": "••••••",
+  "none": "—",
+  "errors.key_required": "Write the name of the key",
+  "addMissingTitle": "Add the missing keys?"
 }
