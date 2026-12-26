@@ -4,7 +4,7 @@
     "en": "Angular for the editor"
   },
   "code": "lsp-angular",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "kelbo": ">=3",
   "kelbo3": ">=3.0.0-alpha.5",
   "devdock": ">=3",

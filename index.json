@@ -241,7 +241,7 @@
         "en": "Angular language service for the Editor, in the templates (component .html files and inline templates): template errors while you type, completion of properties, inputs, outputs, pipes and @if/@for blocks, type on hover, go to definition from the template to the component, references and rename that include the templates"
       },
       "icon": "triangle",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "kelbo": ">=3",
       "kelbo3": ">=3.0.0-alpha.5",
       "kinds": [
