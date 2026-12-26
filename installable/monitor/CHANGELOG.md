@@ -4,6 +4,8 @@ All notable changes to the `monitor` extension. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-26
+
 ### Changed
 - **Native section** (`ui.json`) of Kelbo 3; the web files (`view.html`, `view.js`, `sidebar.html`, `style.css`) are gone. New routes: `GET /native/view` (the processes of npm and script by project, the open panes with their state and output, the grid, the saved layouts) and `POST /native/:op` (`toggle`, `grid`, `max`, `clear`, `addRunning`, `closeAll`, `restart`, `stop`, `run`, `startStopped`, `layout`, `saveLayout`, `saveLayoutAs`, `deleteLayout`), answering with the message and the source to reload. The open panes, the grid and the chosen layout are kept in the extension's data folder (`workspace.json`) instead of the browser. npm and script are declared as optional dependencies, used through their `call` service. The output is reloaded every 2 seconds (no stream), with the last lines of each process; the empty choice of the layout list has no label.
 - Requires `kelbo3 >=3.0.0-alpha.8`.

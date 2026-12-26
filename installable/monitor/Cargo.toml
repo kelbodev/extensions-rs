@@ -1,6 +1,6 @@
 [package]
 name = "kelbo-monitor"
-version = "2.0.0"
+version = "3.0.0"
 description = "Monitor for Kelbo 3: saved layouts of npm and script panes"
 edition.workspace = true
 license.workspace = true

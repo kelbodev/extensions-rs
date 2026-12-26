@@ -323,7 +323,7 @@
         "en": "Output of several npm scripts and scripts of the Scripts extension side by side (1, 2, 3 columns or 2×2), with restart, stop and run again; saved layouts with their scripts"
       },
       "icon": "columns-3",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "kelbo": ">=3",
       "kelbo3": ">=3.0.0-alpha.8",
       "kinds": [
