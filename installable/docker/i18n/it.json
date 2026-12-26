@@ -279,5 +279,9 @@
   "toast.restart": "{name} riavviato",
   "toast.start": "{name} avviato",
   "toast.stop": "{name} fermato",
-  "toast.unpause": "{name} ripreso"
+  "toast.unpause": "{name} ripreso",
+  "job.running": "in corso",
+  "inspect.compose": "Progetto compose",
+  "inspect.network": "{name} · {ip}",
+  "graph.dependsOn": "dipende da {list}"
 }

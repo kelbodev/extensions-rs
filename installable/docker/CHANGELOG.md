@@ -4,6 +4,10 @@ All notable changes to the `docker` extension. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Changed
+- The section is native (`ui.json`, drawn by Kelbo 3's shell, `kelbo3 >=3.0.0-alpha.7`) and the web page (`view.html`, `view.js`, `sidebar.html`, `style.css`) is gone. New routes: `GET /native/view?view=&project=&file=&name=&filter=&stopped=&forwards=&lang=` (containers with state and health in the window's language, compose files of the projects with how many containers run, the other Compose projects, the containers of one of them, Docker missing or not answering), `GET /native/file?project=&file=&lang=` (services with image, ports, dependencies and the state of their container, problems with their fix, missing variables, the templates), `GET /native/logs?id=` (the last 400 lines, read every 2 seconds while the window is open), `GET /native/inspect?id=&lang=` (details with the environment, secret-looking values hidden), `GET /native/job?id=&lang=` (output of a compose command, read every second while its window is open), and `POST /native/:op` (`container` start, stop, restart, remove; `compose` up, up with build, stop, restart, pull, down with or without volumes, also for one service or a Compose project outside Kelbo; `stopJob`; `openYaml`, `validate`, `saveYaml` refused when the file changed on disk; `fix` and `addTemplate` saved on the file; `newFile`). The containers and files are reloaded every few seconds instead of following `docker events`.
+- Not in the native section yet: the graph of the services and the visual service editor (the YAML is edited as text), CPU and memory, the database connection and tunnel shortcuts from a container, the variables panel with their source, fix all.
+
 ## [1.0.0] - 2026-11-14
 
 ### Added

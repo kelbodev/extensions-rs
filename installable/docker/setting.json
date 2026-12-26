@@ -145,14 +145,41 @@
         "method": "POST",
         "path": "/jobs/:id/stop",
         "handler": "stopJob"
+      },
+      {
+        "method": "GET",
+        "path": "/native/view",
+        "handler": "nativeView"
+      },
+      {
+        "method": "GET",
+        "path": "/native/file",
+        "handler": "nativeFile"
+      },
+      {
+        "method": "GET",
+        "path": "/native/logs",
+        "handler": "nativeLogs"
+      },
+      {
+        "method": "GET",
+        "path": "/native/inspect",
+        "handler": "nativeInspect"
+      },
+      {
+        "method": "GET",
+        "path": "/native/job",
+        "handler": "nativeJob"
+      },
+      {
+        "method": "POST",
+        "path": "/native/:op",
+        "handler": "nativeOp"
       }
     ]
   },
   "frontend": {
-    "html": "view.html",
-    "sidebar": "sidebar.html",
-    "js": "view.js",
-    "css": "style.css"
+    "ui": "ui.json"
   },
   "mcp": {
     "tools": [
@@ -229,5 +256,6 @@
         }
       }
     ]
-  }
+  },
+  "kelbo3": ">=3.0.0-alpha.7"
 }

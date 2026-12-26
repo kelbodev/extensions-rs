@@ -1,0 +1,1739 @@
+{
+ "version": 1,
+ "state": {
+  "view": "containers",
+  "project": "",
+  "file": "",
+  "name": "",
+  "filter": "",
+  "stopped": false,
+  "forwards": false,
+  "template": "postgres",
+  "logId": "",
+  "logName": "",
+  "inspectId": "",
+  "job": "",
+  "yaml": "",
+  "yamlHash": "",
+  "yamlCheck": "",
+  "newProject": "",
+  "newFile": "compose.yaml"
+ },
+ "data": {
+  "view": {
+   "get": "/native/view",
+   "query": {
+    "view": "$state.view",
+    "project": "$state.project",
+    "file": "$state.file",
+    "name": "$state.name",
+    "filter": "$state.filter",
+    "stopped": "$state.stopped",
+    "forwards": "$state.forwards",
+    "lang": "$lang"
+   },
+   "reloadOn": [
+    "show",
+    "refresh",
+    "language",
+    "every:3",
+    "event:core-projects-changed"
+   ]
+  },
+  "file": {
+   "get": "/native/file",
+   "query": {
+    "project": "$state.project",
+    "file": "$state.file",
+    "lang": "$lang"
+   },
+   "when": {
+    "$eq": [
+     "$state.view",
+     "file"
+    ]
+   },
+   "reloadOn": [
+    "show",
+    "refresh",
+    "every:5"
+   ]
+  },
+  "logs": {
+   "get": "/native/logs",
+   "query": {
+    "id": "$state.logId"
+   },
+   "when": "$state.logId",
+   "reloadOn": [
+    "every:2"
+   ]
+  },
+  "inspect": {
+   "get": "/native/inspect",
+   "query": {
+    "id": "$state.inspectId",
+    "lang": "$lang"
+   },
+   "when": "$state.inspectId"
+  },
+  "job": {
+   "get": "/native/job",
+   "query": {
+    "id": "$state.job",
+    "lang": "$lang"
+   },
+   "when": "$state.job",
+   "reloadOn": [
+    "every:1"
+   ]
+  }
+ },
+ "sidebar": {
+  "type": "column",
+  "gap": "none",
+  "children": [
+   {
+    "type": "section-head",
+    "title": "sidebar.title",
+    "actions": {
+     "type": "row",
+     "gap": "small",
+     "children": [
+      {
+       "type": "button",
+       "variant": "ghost",
+       "small": true,
+       "icon": "file-plus",
+       "tooltip": "sidebar.newCompose",
+       "action": {
+        "open": "newFile",
+        "set": {
+         "newFile": "compose.yaml"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "type": "item",
+    "title": "sidebar.containers",
+    "icon": "container",
+    "badge": "$data.view.count",
+    "active": "$data.view.containersActive",
+    "action": {
+     "set": {
+      "view": "containers"
+     }
+    }
+   },
+   {
+    "type": "section-head",
+    "title": "sidebar.files"
+   },
+   {
+    "type": "column",
+    "gap": "small",
+    "children": [
+     {
+      "type": "text",
+      "text": "sidebar.noFiles",
+      "style": "muted",
+      "wrap": true
+     }
+    ],
+    "padding": "small",
+    "visible": "$data.view.noFiles"
+   },
+   {
+    "type": "each",
+    "items": "$data.view.files",
+    "as": "f",
+    "gap": "none",
+    "children": [
+     {
+      "type": "item",
+      "title": "$f.file",
+      "subtitle": "$f.label",
+      "icon": "file-code",
+      "badge": "$f.up",
+      "active": "$f.active",
+      "action": {
+       "set": {
+        "view": "file",
+        "project": "$f.project",
+        "file": "$f.file"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "type": "section-head",
+    "title": "sidebar.otherProjects",
+    "visible": "$data.view.hasOthers"
+   },
+   {
+    "type": "each",
+    "items": "$data.view.others",
+    "as": "p",
+    "gap": "none",
+    "children": [
+     {
+      "type": "item",
+      "title": "$p.name",
+      "subtitle": "$p.status",
+      "icon": "boxes",
+      "active": "$p.active",
+      "action": {
+       "set": {
+        "view": "project",
+        "name": "$p.name"
+       }
+      }
+     }
+    ]
+   }
+  ],
+  "scroll": true
+ },
+ "root": {
+  "type": "column",
+  "gap": "medium",
+  "children": [
+   {
+    "type": "card",
+    "tone": "danger",
+    "visible": {
+     "$not": "$data.view.daemon"
+    },
+    "children": [
+     {
+      "type": "row",
+      "gap": "small",
+      "children": [
+       {
+        "type": "icon",
+        "icon": "triangle-alert",
+        "tone": "danger"
+       },
+       {
+        "type": "text",
+        "text": {
+         "error": "$data.view.error"
+        },
+        "wrap": true,
+        "stretch": true
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "small": true,
+        "label": "notice.recheck",
+        "icon": "refresh-cw",
+        "action": {
+         "reload": [
+          "view"
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "column",
+    "gap": "medium",
+    "children": [
+     {
+      "type": "row",
+      "gap": "small",
+      "children": [
+       {
+        "type": "text",
+        "text": "containers.title",
+        "style": "heading"
+       },
+       {
+        "type": "badge",
+        "text": "$data.view.count",
+        "tone": "accent"
+       },
+       {
+        "type": "spacer"
+       },
+       {
+        "type": "input",
+        "bind": "filter",
+        "placeholder": "containers.filter",
+        "width": 260
+       },
+       {
+        "type": "checkbox",
+        "bind": "stopped",
+        "label": "containers.showStopped"
+       },
+       {
+        "type": "checkbox",
+        "bind": "forwards",
+        "label": "containers.forwards"
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "small": true,
+        "icon": "refresh-cw",
+        "tooltip": "notice.recheck",
+        "action": {
+         "reload": [
+          "view"
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "type": "empty",
+      "icon": "container",
+      "text": "containers.none",
+      "visible": "$data.view.noContainers"
+     },
+     {
+      "type": "table",
+      "rows": "$data.view.containers",
+      "as": "c",
+      "stretch": true,
+      "empty": "containers.noMatch",
+      "columns": [
+       {
+        "header": "col.name",
+        "cell": {
+         "type": "column",
+         "gap": "none",
+         "children": [
+          {
+           "type": "text",
+           "text": "$c.name",
+           "style": "strong"
+          },
+          {
+           "type": "text",
+           "text": {
+            "$if": [
+             "$c.group",
+             {
+              "key": "compose.projectName",
+              "params": {
+               "name": "$c.group"
+              }
+             },
+             "containers.standalone"
+            ]
+           },
+           "style": "muted"
+          }
+         ]
+        }
+       },
+       {
+        "header": "col.image",
+        "width": 220,
+        "cell": {
+         "type": "text",
+         "text": "$c.image",
+         "style": "mono"
+        }
+       },
+       {
+        "header": "col.state",
+        "width": 190,
+        "cell": {
+         "type": "row",
+         "gap": "small",
+         "children": [
+          {
+           "type": "badge",
+           "text": "$c.state",
+           "tone": "$c.tone"
+          },
+          {
+           "type": "badge",
+           "text": "$c.health",
+           "tone": "$c.healthTone",
+           "visible": "$c.health"
+          }
+         ]
+        }
+       },
+       {
+        "header": "col.ports",
+        "width": 170,
+        "cell": {
+         "type": "text",
+         "text": "$c.ports",
+         "style": "mono"
+        }
+       },
+       {
+        "width": 190,
+        "cell": {
+         "type": "row",
+         "gap": "none",
+         "children": [
+          {
+           "type": "button",
+           "variant": "ghost",
+           "small": true,
+           "icon": "play",
+           "tooltip": "action.start",
+           "action": {
+            "call": {
+             "method": "POST",
+             "path": "/native/:op",
+             "params": {
+              "op": "container"
+             },
+             "body": {
+              "id": "$c.id",
+              "name": "$c.name",
+              "action": "start"
+             }
+            }
+           },
+           "visible": "$c.stopped"
+          },
+          {
+           "type": "button",
+           "variant": "ghost",
+           "small": true,
+           "icon": "square",
+           "tooltip": "action.stop",
+           "action": {
+            "call": {
+             "method": "POST",
+             "path": "/native/:op",
+             "params": {
+              "op": "container"
+             },
+             "body": {
+              "id": "$c.id",
+              "name": "$c.name",
+              "action": "stop"
+             }
+            }
+           },
+           "visible": "$c.running"
+          },
+          {
+           "type": "button",
+           "variant": "ghost",
+           "small": true,
+           "icon": "rotate-cw",
+           "tooltip": "action.restart",
+           "action": {
+            "call": {
+             "method": "POST",
+             "path": "/native/:op",
+             "params": {
+              "op": "container"
+             },
+             "body": {
+              "id": "$c.id",
+              "name": "$c.name",
+              "action": "restart"
+             }
+            }
+           },
+           "visible": "$c.running"
+          },
+          {
+           "type": "button",
+           "variant": "ghost",
+           "small": true,
+           "icon": "scroll-text",
+           "tooltip": "action.logs",
+           "action": {
+            "set": {
+             "logId": "$c.id",
+             "logName": "$c.name"
+            },
+            "open": "logs"
+           }
+          },
+          {
+           "type": "button",
+           "variant": "ghost",
+           "small": true,
+           "icon": "info",
+           "tooltip": "action.inspect",
+           "action": {
+            "set": {
+             "inspectId": "$c.id"
+            },
+            "open": "inspect"
+           }
+          },
+          {
+           "type": "button",
+           "variant": "ghost",
+           "small": true,
+           "icon": "trash-2",
+           "tooltip": "action.remove",
+           "action": {
+            "call": {
+             "method": "POST",
+             "path": "/native/:op",
+             "params": {
+              "op": "container"
+             },
+             "body": {
+              "id": "$c.id",
+              "name": "$c.name",
+              "action": "remove"
+             }
+            },
+            "confirm": {
+             "title": "remove.title",
+             "text": {
+              "key": "remove.text",
+              "params": {
+               "name": "$c.name"
+              }
+             },
+             "ok": "action.remove",
+             "variant": "danger"
+            }
+           }
+          }
+         ]
+        }
+       }
+      ]
+     }
+    ],
+    "stretch": true,
+    "visible": {
+     "$eq": [
+      "$state.view",
+      "containers"
+     ]
+    }
+   },
+   {
+    "type": "column",
+    "gap": "medium",
+    "children": [
+     {
+      "type": "row",
+      "gap": "small",
+      "children": [
+       {
+        "type": "icon",
+        "icon": "file-code",
+        "tone": "accent"
+       },
+       {
+        "type": "text",
+        "text": "$data.file.file",
+        "style": "heading"
+       },
+       {
+        "type": "badge",
+        "text": "$data.file.projectLabel"
+       },
+       {
+        "type": "badge",
+        "text": "$data.file.up",
+        "tone": "success"
+       },
+       {
+        "type": "spacer"
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "small": true,
+        "label": "compose.openYaml",
+        "icon": "file-pen",
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/native/:op",
+          "params": {
+           "op": "openYaml"
+          },
+          "body": {
+           "project": "$state.project",
+           "file": "$state.file"
+          }
+         }
+        }
+       }
+      ]
+     },
+     {
+      "type": "row",
+      "gap": "small",
+      "children": [
+       {
+        "type": "text",
+        "text": "$data.file.name",
+        "style": "muted"
+       },
+       {
+        "type": "text",
+        "text": "$data.file.companion",
+        "style": "muted",
+        "visible": "$data.file.hasCompanion"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": "$data.file.yamlError",
+      "style": "danger",
+      "wrap": true,
+      "visible": "$data.file.yamlError"
+     },
+     {
+      "type": "row",
+      "gap": "small",
+      "children": [
+       {
+        "type": "button",
+        "variant": "primary",
+        "small": true,
+        "label": "action.up",
+        "icon": "play",
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/native/:op",
+          "params": {
+           "op": "compose"
+          },
+          "body": {
+           "project": "$state.project",
+           "file": "$state.file",
+           "action": "up"
+          }
+         }
+        }
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "small": true,
+        "icon": "hammer",
+        "tooltip": "action.upBuild",
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/native/:op",
+          "params": {
+           "op": "compose"
+          },
+          "body": {
+           "project": "$state.project",
+           "file": "$state.file",
+           "action": "up",
+           "options": {
+            "build": true
+           }
+          }
+         }
+        }
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "small": true,
+        "icon": "square",
+        "tooltip": "action.stop",
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/native/:op",
+          "params": {
+           "op": "compose"
+          },
+          "body": {
+           "project": "$state.project",
+           "file": "$state.file",
+           "action": "stop"
+          }
+         }
+        }
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "small": true,
+        "icon": "rotate-cw",
+        "tooltip": "action.restart",
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/native/:op",
+          "params": {
+           "op": "compose"
+          },
+          "body": {
+           "project": "$state.project",
+           "file": "$state.file",
+           "action": "restart"
+          }
+         }
+        }
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "small": true,
+        "icon": "download",
+        "tooltip": "action.pull",
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/native/:op",
+          "params": {
+           "op": "compose"
+          },
+          "body": {
+           "project": "$state.project",
+           "file": "$state.file",
+           "action": "pull"
+          }
+         }
+        }
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "small": true,
+        "icon": "power",
+        "tooltip": "action.down",
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/native/:op",
+          "params": {
+           "op": "compose"
+          },
+          "body": {
+           "project": "$state.project",
+           "file": "$state.file",
+           "action": "down"
+          }
+         },
+         "confirm": {
+          "title": "down.title",
+          "text": {
+           "key": "down.text",
+           "params": {
+            "name": "$data.file.file"
+           }
+          },
+          "ok": "action.down",
+          "variant": "danger",
+          "alternatives": [
+           {
+            "label": "down.volumes",
+            "variant": "danger",
+            "action": {
+             "call": {
+              "method": "POST",
+              "path": "/native/:op",
+              "params": {
+               "op": "compose"
+              },
+              "body": {
+               "project": "$state.project",
+               "file": "$state.file",
+               "action": "down",
+               "options": {
+                "volumes": true
+               }
+              }
+             }
+            }
+           }
+          ]
+         }
+        }
+       }
+      ]
+     },
+     {
+      "type": "split",
+      "id": "docker-file",
+      "sizes": [
+       0.6,
+       0.4
+      ],
+      "stretch": true,
+      "children": [
+       {
+        "type": "column",
+        "gap": "small",
+        "children": [
+         {
+          "type": "card",
+          "title": "tab.graph",
+          "gap": "small",
+          "actions": {
+           "type": "row",
+           "gap": "small",
+           "children": [
+            {
+             "type": "select",
+             "bind": "template",
+             "options": "$data.file.templates",
+             "width": 180
+            },
+            {
+             "type": "button",
+             "variant": "ghost",
+             "small": true,
+             "label": "panel.addService",
+             "icon": "plus",
+             "action": {
+              "call": {
+               "method": "POST",
+               "path": "/native/:op",
+               "params": {
+                "op": "addTemplate"
+               },
+               "body": {
+                "project": "$state.project",
+                "file": "$state.file",
+                "template": "$state.template"
+               }
+              }
+             }
+            }
+           ]
+          },
+          "children": [
+           {
+            "type": "text",
+            "text": "graph.empty",
+            "style": "muted",
+            "visible": "$data.file.noServices"
+           },
+           {
+            "type": "table",
+            "rows": "$data.file.services",
+            "as": "s",
+            "fit": true,
+            "columns": [
+             {
+              "header": "col.name",
+              "cell": {
+               "type": "column",
+               "gap": "none",
+               "children": [
+                {
+                 "type": "text",
+                 "text": "$s.name",
+                 "style": "strong"
+                },
+                {
+                 "type": "text",
+                 "text": "$s.image",
+                 "style": "muted"
+                },
+                {
+                 "type": "text",
+                 "text": "$s.deps",
+                 "style": "muted",
+                 "visible": "$s.deps"
+                }
+               ]
+              }
+             },
+             {
+              "header": "col.ports",
+              "width": 150,
+              "cell": {
+               "type": "text",
+               "text": "$s.ports",
+               "style": "mono"
+              }
+             },
+             {
+              "header": "col.state",
+              "width": 170,
+              "cell": {
+               "type": "row",
+               "gap": "small",
+               "children": [
+                {
+                 "type": "badge",
+                 "text": "$s.state",
+                 "tone": "$s.tone"
+                },
+                {
+                 "type": "badge",
+                 "text": "$s.health",
+                 "tone": "$s.healthTone",
+                 "visible": "$s.health"
+                }
+               ]
+              }
+             },
+             {
+              "width": 76,
+              "cell": {
+               "type": "row",
+               "gap": "none",
+               "children": [
+                {
+                 "type": "button",
+                 "variant": "ghost",
+                 "small": true,
+                 "icon": "play",
+                 "tooltip": "action.upService",
+                 "action": {
+                  "call": {
+                   "method": "POST",
+                   "path": "/native/:op",
+                   "params": {
+                    "op": "compose"
+                   },
+                   "body": {
+                    "project": "$state.project",
+                    "file": "$state.file",
+                    "action": "up",
+                    "services": [
+                     "$s.name"
+                    ]
+                   }
+                  }
+                 },
+                 "visible": {
+                  "$not": "$s.running"
+                 }
+                },
+                {
+                 "type": "button",
+                 "variant": "ghost",
+                 "small": true,
+                 "icon": "scroll-text",
+                 "tooltip": "action.logs",
+                 "action": {
+                  "set": {
+                   "logId": "$s.container",
+                   "logName": "$s.container"
+                  },
+                  "open": "logs"
+                 },
+                 "visible": "$s.created"
+                }
+               ]
+              }
+             }
+            ]
+           }
+          ]
+         }
+        ],
+        "scroll": true
+       },
+       {
+        "type": "column",
+        "gap": "medium",
+        "children": [
+         {
+          "type": "card",
+          "title": "panel.variables",
+          "tone": "warning",
+          "visible": "$data.file.hasMissing",
+          "gap": "small",
+          "children": [
+           {
+            "type": "text",
+            "text": "panel.variablesHint",
+            "style": "muted",
+            "wrap": true
+           },
+           {
+            "type": "each",
+            "items": "$data.file.missing",
+            "as": "m",
+            "direction": "wrap",
+            "gap": "small",
+            "children": [
+             {
+              "type": "badge",
+              "text": "$m.name",
+              "tone": "warning"
+             }
+            ]
+           }
+          ]
+         },
+         {
+          "type": "card",
+          "title": "$data.file.issuesCount",
+          "gap": "small",
+          "children": [
+           {
+            "type": "text",
+            "text": "issues.none",
+            "style": "muted",
+            "visible": "$data.file.noIssues"
+           },
+           {
+            "type": "each",
+            "items": "$data.file.issues",
+            "as": "i",
+            "gap": "small",
+            "children": [
+             {
+              "type": "row",
+              "gap": "small",
+              "children": [
+               {
+                "type": "dot",
+                "tone": "$i.tone"
+               },
+               {
+                "type": "text",
+                "text": "$i.text",
+                "wrap": true,
+                "stretch": true
+               },
+               {
+                "type": "button",
+                "variant": "ghost",
+                "small": true,
+                "label": "$i.fix",
+                "icon": "wand-sparkles",
+                "action": {
+                 "call": {
+                  "method": "POST",
+                  "path": "/native/:op",
+                  "params": {
+                   "op": "fix"
+                  },
+                  "body": {
+                   "project": "$state.project",
+                   "file": "$state.file",
+                   "issue": "$i.issue"
+                  }
+                 }
+                },
+                "visible": "$i.hasFix"
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ],
+        "scroll": true
+       }
+      ]
+     }
+    ],
+    "stretch": true,
+    "visible": {
+     "$eq": [
+      "$state.view",
+      "file"
+     ]
+    }
+   },
+   {
+    "type": "column",
+    "gap": "medium",
+    "children": [
+     {
+      "type": "row",
+      "gap": "small",
+      "children": [
+       {
+        "type": "icon",
+        "icon": "boxes",
+        "tone": "accent"
+       },
+       {
+        "type": "text",
+        "text": "$state.name",
+        "style": "heading"
+       },
+       {
+        "type": "spacer"
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "small": true,
+        "icon": "square",
+        "tooltip": "action.stop",
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/native/:op",
+          "params": {
+           "op": "compose"
+          },
+          "body": {
+           "name": "$state.name",
+           "action": "stop"
+          }
+         }
+        }
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "small": true,
+        "icon": "play",
+        "tooltip": "action.start",
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/native/:op",
+          "params": {
+           "op": "compose"
+          },
+          "body": {
+           "name": "$state.name",
+           "action": "start"
+          }
+         }
+        }
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "small": true,
+        "icon": "rotate-cw",
+        "tooltip": "action.restart",
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/native/:op",
+          "params": {
+           "op": "compose"
+          },
+          "body": {
+           "name": "$state.name",
+           "action": "restart"
+          }
+         }
+        }
+       },
+       {
+        "type": "button",
+        "variant": "ghost",
+        "small": true,
+        "label": "action.down",
+        "icon": "power",
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/native/:op",
+          "params": {
+           "op": "compose"
+          },
+          "body": {
+           "name": "$state.name",
+           "action": "down"
+          }
+         },
+         "confirm": {
+          "title": "down.title",
+          "text": {
+           "key": "down.text",
+           "params": {
+            "name": "$state.name"
+           }
+          },
+          "ok": "action.down",
+          "variant": "danger"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "type": "table",
+      "rows": "$data.view.project.rows",
+      "as": "c",
+      "stretch": true,
+      "empty": "containers.none",
+      "columns": [
+       {
+        "header": "col.name",
+        "cell": {
+         "type": "column",
+         "gap": "none",
+         "children": [
+          {
+           "type": "text",
+           "text": "$c.name",
+           "style": "strong"
+          },
+          {
+           "type": "text",
+           "text": "$c.service",
+           "style": "muted"
+          }
+         ]
+        }
+       },
+       {
+        "header": "col.image",
+        "width": 220,
+        "cell": {
+         "type": "text",
+         "text": "$c.image",
+         "style": "mono"
+        }
+       },
+       {
+        "header": "col.state",
+        "width": 190,
+        "cell": {
+         "type": "row",
+         "gap": "small",
+         "children": [
+          {
+           "type": "badge",
+           "text": "$c.state",
+           "tone": "$c.tone"
+          },
+          {
+           "type": "badge",
+           "text": "$c.health",
+           "tone": "$c.healthTone",
+           "visible": "$c.health"
+          }
+         ]
+        }
+       },
+       {
+        "header": "col.ports",
+        "width": 170,
+        "cell": {
+         "type": "text",
+         "text": "$c.ports",
+         "style": "mono"
+        }
+       },
+       {
+        "width": 190,
+        "cell": {
+         "type": "row",
+         "gap": "none",
+         "children": [
+          {
+           "type": "button",
+           "variant": "ghost",
+           "small": true,
+           "icon": "play",
+           "tooltip": "action.start",
+           "action": {
+            "call": {
+             "method": "POST",
+             "path": "/native/:op",
+             "params": {
+              "op": "container"
+             },
+             "body": {
+              "id": "$c.id",
+              "name": "$c.name",
+              "action": "start"
+             }
+            }
+           },
+           "visible": "$c.stopped"
+          },
+          {
+           "type": "button",
+           "variant": "ghost",
+           "small": true,
+           "icon": "square",
+           "tooltip": "action.stop",
+           "action": {
+            "call": {
+             "method": "POST",
+             "path": "/native/:op",
+             "params": {
+              "op": "container"
+             },
+             "body": {
+              "id": "$c.id",
+              "name": "$c.name",
+              "action": "stop"
+             }
+            }
+           },
+           "visible": "$c.running"
+          },
+          {
+           "type": "button",
+           "variant": "ghost",
+           "small": true,
+           "icon": "rotate-cw",
+           "tooltip": "action.restart",
+           "action": {
+            "call": {
+             "method": "POST",
+             "path": "/native/:op",
+             "params": {
+              "op": "container"
+             },
+             "body": {
+              "id": "$c.id",
+              "name": "$c.name",
+              "action": "restart"
+             }
+            }
+           },
+           "visible": "$c.running"
+          },
+          {
+           "type": "button",
+           "variant": "ghost",
+           "small": true,
+           "icon": "scroll-text",
+           "tooltip": "action.logs",
+           "action": {
+            "set": {
+             "logId": "$c.id",
+             "logName": "$c.name"
+            },
+            "open": "logs"
+           }
+          },
+          {
+           "type": "button",
+           "variant": "ghost",
+           "small": true,
+           "icon": "info",
+           "tooltip": "action.inspect",
+           "action": {
+            "set": {
+             "inspectId": "$c.id"
+            },
+            "open": "inspect"
+           }
+          },
+          {
+           "type": "button",
+           "variant": "ghost",
+           "small": true,
+           "icon": "trash-2",
+           "tooltip": "action.remove",
+           "action": {
+            "call": {
+             "method": "POST",
+             "path": "/native/:op",
+             "params": {
+              "op": "container"
+             },
+             "body": {
+              "id": "$c.id",
+              "name": "$c.name",
+              "action": "remove"
+             }
+            },
+            "confirm": {
+             "title": "remove.title",
+             "text": {
+              "key": "remove.text",
+              "params": {
+               "name": "$c.name"
+              }
+             },
+             "ok": "action.remove",
+             "variant": "danger"
+            }
+           }
+          }
+         ]
+        }
+       }
+      ]
+     }
+    ],
+    "stretch": true,
+    "visible": {
+     "$eq": [
+      "$state.view",
+      "project"
+     ]
+    }
+   }
+  ],
+  "padding": "medium",
+  "stretch": true
+ },
+ "dialogs": {
+  "logs": {
+   "title": "$state.logName",
+   "size": "large",
+   "body": {
+    "type": "column",
+    "gap": "small",
+    "children": [
+     {
+      "type": "text",
+      "text": "logs.ended",
+      "style": "muted",
+      "visible": "$data.logs.empty"
+     },
+     {
+      "type": "log",
+      "value": "$data.logs.text",
+      "follow": true,
+      "height": 460
+     }
+    ]
+   },
+   "buttons": [
+    {
+     "label": "core.action.copy",
+     "variant": "ghost",
+     "action": {
+      "copy": "$data.logs.text"
+     }
+    },
+    {
+     "label": "core.action.close",
+     "variant": "primary",
+     "action": {
+      "close": true
+     }
+    }
+   ]
+  },
+  "inspect": {
+   "title": "$data.inspect.name",
+   "size": "large",
+   "body": {
+    "type": "column",
+    "gap": "small",
+    "children": [
+     {
+      "type": "row",
+      "gap": "small",
+      "children": [
+       {
+        "type": "badge",
+        "text": "$data.inspect.state",
+        "tone": "$data.inspect.tone"
+       },
+       {
+        "type": "text",
+        "text": "$data.inspect.restarts",
+        "style": "muted"
+       }
+      ]
+     },
+     {
+      "type": "kv",
+      "label": "col.image",
+      "value": "$data.inspect.image"
+     },
+     {
+      "type": "kv",
+      "label": "editor.command",
+      "value": "$data.inspect.command"
+     },
+     {
+      "type": "kv",
+      "label": "col.ports",
+      "value": "$data.inspect.ports"
+     },
+     {
+      "type": "kv",
+      "label": "inspect.compose",
+      "value": "$data.inspect.compose"
+     },
+     {
+      "type": "text",
+      "text": "editor.networks",
+      "style": "strong"
+     },
+     {
+      "type": "each",
+      "items": "$data.inspect.networks",
+      "as": "n",
+      "direction": "wrap",
+      "gap": "small",
+      "children": [
+       {
+        "type": "badge",
+        "text": {
+         "key": "inspect.network",
+         "params": {
+          "name": "$n.name",
+          "ip": "$n.ip"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": "editor.volumes",
+      "style": "strong"
+     },
+     {
+      "type": "each",
+      "items": "$data.inspect.mounts",
+      "as": "m",
+      "gap": "none",
+      "children": [
+       {
+        "type": "text",
+        "text": "$m.text",
+        "style": "mono"
+       }
+      ]
+     },
+     {
+      "type": "text",
+      "text": "editor.environment",
+      "style": "strong"
+     },
+     {
+      "type": "table",
+      "rows": "$data.inspect.env",
+      "as": "e",
+      "fit": true,
+      "columns": [
+       {
+        "width": 220,
+        "cell": {
+         "type": "text",
+         "text": "$e.key",
+         "style": "mono"
+        }
+       },
+       {
+        "cell": {
+         "type": "text",
+         "text": "$e.value",
+         "style": "mono"
+        }
+       }
+      ]
+     }
+    ],
+    "scroll": true,
+    "height": 520
+   },
+   "buttons": [
+    {
+     "label": "core.action.close",
+     "variant": "primary",
+     "action": {
+      "close": true
+     }
+    }
+   ]
+  },
+  "job": {
+   "title": "$data.job.title",
+   "size": "large",
+   "body": {
+    "type": "column",
+    "gap": "small",
+    "children": [
+     {
+      "type": "row",
+      "gap": "small",
+      "children": [
+       {
+        "type": "text",
+        "text": "$data.job.command",
+        "style": "mono",
+        "stretch": true
+       },
+       {
+        "type": "badge",
+        "text": "$data.job.status",
+        "tone": "success",
+        "visible": "$data.job.done"
+       },
+       {
+        "type": "badge",
+        "text": "$data.job.status",
+        "tone": "danger",
+        "visible": "$data.job.failed"
+       },
+       {
+        "type": "badge",
+        "text": "$data.job.status",
+        "tone": "accent",
+        "visible": "$data.job.running"
+       }
+      ]
+     },
+     {
+      "type": "log",
+      "value": "$data.job.text",
+      "follow": true,
+      "height": 420
+     }
+    ]
+   },
+   "buttons": [
+    {
+     "label": "core.action.stop",
+     "variant": "danger",
+     "visible": "$data.job.running",
+     "action": {
+      "call": {
+       "method": "POST",
+       "path": "/native/:op",
+       "params": {
+        "op": "stopJob"
+       },
+       "body": {
+        "id": "$state.job"
+       }
+      }
+     }
+    },
+    {
+     "label": "core.action.close",
+     "variant": "primary",
+     "action": {
+      "close": true
+     }
+    }
+   ]
+  },
+  "yaml": {
+   "title": "$state.file",
+   "size": "large",
+   "body": {
+    "type": "column",
+    "gap": "small",
+    "children": [
+     {
+      "type": "input",
+      "bind": "yaml",
+      "multiline": true,
+      "rows": 24,
+      "mono": true
+     },
+     {
+      "type": "log",
+      "value": "$state.yamlCheck",
+      "height": 120,
+      "visible": "$state.yamlCheck"
+     }
+    ]
+   },
+   "buttons": [
+    {
+     "label": "compose.validate",
+     "variant": "ghost",
+     "action": {
+      "call": {
+       "method": "POST",
+       "path": "/native/:op",
+       "params": {
+        "op": "validate"
+       },
+       "body": {
+        "project": "$state.project",
+        "file": "$state.file",
+        "text": "$state.yaml"
+       }
+      }
+     }
+    },
+    {
+     "label": "core.action.cancel",
+     "variant": "ghost",
+     "action": {
+      "close": true
+     }
+    },
+    {
+     "label": "core.action.save",
+     "variant": "primary",
+     "action": {
+      "call": {
+       "method": "POST",
+       "path": "/native/:op",
+       "params": {
+        "op": "saveYaml"
+       },
+       "body": {
+        "project": "$state.project",
+        "file": "$state.file",
+        "text": "$state.yaml",
+        "hash": "$state.yamlHash"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "newFile": {
+   "title": "newFile.title",
+   "body": {
+    "type": "column",
+    "gap": "medium",
+    "children": [
+     {
+      "type": "select",
+      "bind": "newProject",
+      "label": "newFile.project",
+      "options": "$data.view.projects"
+     },
+     {
+      "type": "input",
+      "bind": "newFile",
+      "label": "newFile.file",
+      "mono": true
+     },
+     {
+      "type": "text",
+      "text": "newFile.hint",
+      "style": "muted",
+      "wrap": true
+     }
+    ]
+   },
+   "buttons": [
+    {
+     "label": "core.action.cancel",
+     "variant": "ghost",
+     "action": {
+      "close": true
+     }
+    },
+    {
+     "label": "newFile.create",
+     "variant": "primary",
+     "action": {
+      "call": {
+       "method": "POST",
+       "path": "/native/:op",
+       "params": {
+        "op": "newFile"
+       },
+       "body": {
+        "project": "$state.newProject",
+        "file": "$state.newFile"
+       }
+      }
+     }
+    }
+   ]
+  }
+ }
+}

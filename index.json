@@ -177,6 +177,7 @@
       "icon": "container",
       "version": "1.0.0",
       "kelbo": "^2.36",
+      "kelbo3": ">=3.0.0-alpha.7",
       "kinds": [
         "component",
         "provider"

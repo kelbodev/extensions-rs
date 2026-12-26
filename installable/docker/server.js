@@ -186,6 +186,31 @@ module.exports = function createDocker(ctx) {
     return { text: cp.stringify(doc), added };
   }
 
+  // Salvataggio: rifiutato se il file è cambiato sul disco dopo la lettura (hash), creato se nuovo
+  function saveText(f, text, expected) {
+    if (text.length > MAX_FILE) throw ctx.error(413, 'file_too_large', { file: f.rel });
+    const current = readFile(f);
+    if ((current == null && expected != null) || (current != null && hashOf(current) !== expected)) throw ctx.error(409, 'file_changed', { file: f.rel });
+    const doc = cp.parseDoc(text);
+    if (doc.errors.length) throw ctx.error(400, 'yaml_invalid', { message: cp.yamlErrors(doc)[0].message });
+    fs.mkdirSync(f.dir, { recursive: true });
+    const tmp = `${f.abs}.kelbo-${process.pid}.tmp`;
+    fs.writeFileSync(tmp, text);
+    fs.renameSync(tmp, f.abs);
+    return { hash: hashOf(text), created: current == null };
+  }
+  // Controllo di docker compose sul testo (anche non salvato): stessi errori di "up"
+  async function validateText(f, text) {
+    const override = cp.overrideOf(f.abs);
+    const args = ['compose', '--project-directory', f.dir, '-f', '-', ...(override ? ['-f', override] : []), 'config', '--quiet'];
+    try { await d.run(args, { input: text, timeout: 30000 }); return { ok: true, output: '' }; }
+    catch (e) {
+      if (e instanceof dk.DockerError && (e.key === 'docker_missing' || e.key === 'daemon_down')) throw toApi(e);
+      if (e instanceof dk.DockerError) return { ok: false, output: String(e.output || '').replace(/\/dev\/stdin|-:/g, f.rel) };
+      throw e;
+    }
+  }
+
   // ---- job: comandi compose con l'output conservato e seguibile ----
   const jobs = new Map();
   let jobSeq = 0;
@@ -381,29 +406,12 @@ module.exports = function createDocker(ctx) {
       const f = fileOf(body(req).projectId, body(req).file);
       const text = String(body(req).text ?? '');
       if (text.length > MAX_FILE) throw ctx.error(413, 'file_too_large', { file: f.rel });
-      const current = readFile(f);
-      const expected = body(req).hash ?? null;
-      if ((current == null && expected != null) || (current != null && hashOf(current) !== expected)) throw ctx.error(409, 'file_changed', { file: f.rel });
-      const doc = cp.parseDoc(text);
-      if (doc.errors.length) throw ctx.error(400, 'yaml_invalid', { message: cp.yamlErrors(doc)[0].message });
-      fs.mkdirSync(f.dir, { recursive: true });
-      const tmp = `${f.abs}.kelbo-${process.pid}.tmp`;
-      fs.writeFileSync(tmp, text);
-      fs.renameSync(tmp, f.abs);
-      res.json({ ok: true, hash: hashOf(text), created: current == null });
+      res.json({ ok: true, ...saveText(f, text, body(req).hash ?? null) });
     },
     // Controllo di docker compose sul testo (anche non salvato): stessi errori di "up"
     async validate(req, res) {
       const f = fileOf(body(req).projectId, body(req).file);
-      const text = String(body(req).text ?? '');
-      const override = cp.overrideOf(f.abs);
-      const args = ['compose', '--project-directory', f.dir, '-f', '-', ...(override ? ['-f', override] : []), 'config', '--quiet'];
-      try { await d.run(args, { input: text, timeout: 30000 }); res.json({ ok: true, output: '' }); }
-      catch (e) {
-        if (e instanceof dk.DockerError && (e.key === 'docker_missing' || e.key === 'daemon_down')) throw toApi(e);
-        if (e instanceof dk.DockerError) res.json({ ok: false, output: String(e.output || '').replace(/\/dev\/stdin|-:/g, f.rel) });
-        else throw e;
-      }
+      res.json(await validateText(f, String(body(req).text ?? '')));
     },
     templates(req, res) { res.json({ templates: templates.TEMPLATES.map(t => ({ id: t.id, kind: t.kind, image: t.image || null, build: t.build || null, port: t.port || null })) }); },
 
@@ -444,6 +452,10 @@ module.exports = function createDocker(ctx) {
       req.on('close', () => { try { child.kill(); } catch { /* già uscito */ } });
     },
   };
+
+  Object.assign(handlers, require('./native')(ctx, {
+    d, dk, cp, templates, toApi, sync, fromDocker, files, fileOf, readFile, hashOf, analyzeText, edit, startJob, jobs, composeBase, composeArgs, saveText, validateText,
+  }));
 
   return {
     handlers,
