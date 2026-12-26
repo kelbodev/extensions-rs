@@ -4,6 +4,8 @@ All notable changes to the `mongo-client` extension. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-26
+
 ### Changed
 - The section and the widget are native (`ui.json`, `widget.json`) and the web files (`view.html`, `view.js`, `sidebar.html`, `style.css`, `widget.js`) are gone. Needs Kelbo 3.0.0-alpha.8. New routes under `/native/`: `conns` (connections by folder, or the locked vault), `view?conn=&db=&coll=` (the connection with its badges and its databases, the open one with its collections), `docs` (a page of documents with filter, sort, projection, page size and skip, each row with its `_id` and a one-line summary in mongosh syntax, and the whole page as text), `structure`, `indexes`, `result?conn=` (the last statement's result), `options` (folders, projects and tunnels for the connection window), `widget?project=`, and `POST /native/:op` (`newConn`, `editConn`, `saveConn`, `deleteConn`, `testConn`, `saveFolder`, `deleteFolder`, `shell`, `history`, `openDoc`, `saveDoc`, `deleteDoc`, `dropCollection`, `createCollection`, `createIndex`, `dropIndex`, `operation`). Every change still goes through the preview and its confirmation token: the native window shows the exact operation (`ui.confirm` with its code) and runs it with the token (`then`).
 - Not in the native section yet: the editable table cells, export downloads, the import of connections, the master-password window (the core's vault panel is used), renaming a collection and the statement autocomplete.

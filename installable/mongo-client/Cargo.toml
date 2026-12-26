@@ -1,6 +1,6 @@
 [package]
 name = "kelbo-mongo-client"
-version = "2.0.0"
+version = "3.0.0"
 description = "MongoDB client for Kelbo 3: connections, documents, mongosh editor"
 edition.workspace = true
 license.workspace = true
