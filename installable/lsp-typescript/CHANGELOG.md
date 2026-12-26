@@ -4,6 +4,8 @@ All notable changes to the `lsp-typescript` extension. The format follows [Keep 
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-26
+
 ### Changed
 - **Kelbo 3 only.** The provider is rewritten in Rust (`src/main.rs`, executable `kelbo-lsp-typescript`, downloaded by Kelbo 3 from the release of the tag), so it no longer needs `node-host`: Kelbo 3 starts Node.js only for the language server itself, while a TypeScript or JavaScript file is open. Same answers as 1.1.0 (the TypeScript of the project from the file's folder upwards, `tsc --lsp --stdio` from TypeScript 7, `typescript-language-server` on the project's `tsserver` before it, the same settings, inlay hints and preferences, the same reasons when it can't start), compared request by request on TypeScript 4 to 7 projects, broken `package.json` files and projects without TypeScript. `typescript-language-server` stays an npm dependency, installed with the extension. Needs Kelbo 3.0.0-alpha.5. Kelbo 2 keeps installing 1.1.0.
 - The language server is started with the Node.js Kelbo 3 uses for `node-host` (`KELBO_NODE`, otherwise `node` in the `PATH`); without one, the editor says so (`no_node`).
