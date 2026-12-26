@@ -12,7 +12,7 @@ const { startServer, tmpDir } = kit;
 
 const EXT = kit.build(path.join(__dirname, '..'));
 const EDITOR = kit.build(path.join(__dirname, '..', '..', 'editor'));
-const LSP_TS = path.join(__dirname, '..', '..', 'lsp-typescript');
+const LSP_TS = kit.build(path.join(__dirname, '..', '..', 'lsp-typescript'));
 const MODULES = path.join(__dirname, '..', '..', '..', 'node_modules');
 const NODE_OK = (([a, b]) => (a === 22 && b >= 22) || (a === 24 && b >= 15) || a >= 26)(process.versions.node.split('.').map(Number));
 let srv;
