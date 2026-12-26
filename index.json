@@ -196,7 +196,7 @@
         "en": "Text editor for the files of the projects: folders and files in the sidebar, several open files in tabs, built on CodeMirror 6: syntax highlighting (JavaScript, TypeScript, PHP, HTML, CSS, JSON, YAML, Markdown, SQL, shell and more), multiple cursors, folding, completion, undo per tab, problems from the project's ESLint, saving with Ctrl/⌘+S and a warning when the file changed on disk"
       },
       "icon": "file-code",
-      "version": "3.0.0",
+      "version": "4.0.0",
       "kelbo": ">=3",
       "kelbo3": ">=3.0.0-alpha.8",
       "kinds": [
