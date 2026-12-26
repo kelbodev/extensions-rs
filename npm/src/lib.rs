@@ -18,6 +18,14 @@ use std::time::Duration;
 
 mod native;
 
+/// le rotte che il servizio `call` può usare (Monitor)
+const CALLABLE: [&str; 5] = [
+    "listProcesses",
+    "logText",
+    "runScript",
+    "restartProcess",
+    "stopProcess",
+];
 const MAX_LOG_LINES: usize = 500;
 const MAX_TUNNELS: usize = 20;
 const LOGS_SHOWN: usize = 200;
@@ -803,6 +811,10 @@ impl Extension for Npm {
                 name: "stopProcess",
                 is_async: false,
             },
+            Service {
+                name: "call",
+                is_async: false,
+            },
         ]
     }
 
@@ -849,6 +861,31 @@ impl Extension for Npm {
     fn service(&self, name: &str, args: &[Value]) -> Result<Value> {
         let me = &self.0;
         match name {
+            // per Monitor: le rotte dei processi, con i loro controlli ([gestore, parametri, corpo])
+            "call" => {
+                let handler = js::string_or_empty(args.first());
+                if !CALLABLE.contains(&handler.as_str()) {
+                    return Err(Error::internal(format!(
+                        "gestore non chiamabile: {handler}"
+                    )));
+                }
+                let params = args
+                    .get(1)
+                    .and_then(Value::as_object)
+                    .map(|m| {
+                        m.iter()
+                            .map(|(k, v)| (k.clone(), js::string(Some(v))))
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                let req = Request {
+                    params,
+                    query: std::collections::HashMap::new(),
+                    body: args.get(2).cloned().unwrap_or(json!({})),
+                    headers: std::collections::HashMap::new(),
+                };
+                self.route(&handler, &req)
+            }
             "readPackage" => {
                 let path = args
                     .first()

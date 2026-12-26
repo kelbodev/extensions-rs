@@ -21,15 +21,11 @@
   "action.maximize": "Ingrandisci",
   "action.restore": "Torna alla griglia",
   "action.close": "Chiudi il riquadro",
-  "stream.exit": "[processo terminato, exit {code}]",
-  "stream.removed": "[processo fermato]",
-  "stream.lost": "[connessione persa]",
   "toast.restarted": "Riavviato: {name}",
   "toast.stopped": "Fermato: {name}",
   "toast.started": "Avviato: {name}",
   "layout.four": "Due colonne e due righe",
   "layouts.choose": "Layout salvati",
-  "layouts.unsaved": "Layout non salvato",
   "layouts.save": "Salva le modifiche nel layout",
   "layouts.saveAs": "Salva come nuovo layout",
   "layouts.delete": "Elimina il layout",
@@ -42,15 +38,8 @@
     "one": "Salva la griglia e {count} riquadro con il suo script.",
     "other": "Salva la griglia e {count} riquadri con i loro script."
   },
-  "layouts.nameRequired": "Scrivi un nome",
-  "layouts.empty": "Nessun riquadro da salvare",
   "layouts.saved": "Layout salvato: {name}",
   "layouts.deleteTitle": "Elimina layout",
-  "layouts.deleteConfirm": "Eliminare il layout «{name}»? I riquadri aperti restano.",
-  "layouts.stoppedHint": {
-    "one": "{count} script del layout non è in esecuzione: ▶ Avvia lo fa partire",
-    "other": "{count} script del layout non sono in esecuzione: ▶ Avvia li fa partire"
-  },
   "errors.layouts_invalid": "Layout non validi (al massimo 50)",
   "errors.layout_invalid": "Layout non valido",
   "errors.layout_id": "Id del layout non valido",
@@ -60,6 +49,5 @@
   "errors.layout_pane": "Riquadro non valido nel layout «{name}»",
   "errors.layout_duplicate": "Due layout con lo stesso id",
   "errors.layout_not_found": "Layout non trovato",
-  "layouts.saveNoChanges": "Nessuna modifica da salvare nel layout",
   "layouts.saveNew": "Salva i riquadri aperti in un nuovo layout"
 }

@@ -1,0 +1,871 @@
+{
+ "version": 1,
+ "state": {
+  "layoutPick": "",
+  "newName": ""
+ },
+ "data": {
+  "view": {
+   "get": "/native/view",
+   "reloadOn": [
+    "show",
+    "refresh",
+    "every:2"
+   ]
+  }
+ },
+ "sidebar": {
+  "type": "column",
+  "gap": "none",
+  "children": [
+   {
+    "type": "section-head",
+    "title": "sidebar.title",
+    "actions": {
+     "type": "row",
+     "gap": "small",
+     "children": [
+      {
+       "type": "button",
+       "icon": "layout-grid",
+       "variant": "ghost",
+       "small": true,
+       "tooltip": "sidebar.addRunning",
+       "action": {
+        "call": {
+         "method": "POST",
+         "path": "/native/:op",
+         "params": {
+          "op": "addRunning"
+         },
+         "body": {}
+        }
+       }
+      },
+      {
+       "type": "button",
+       "icon": "x",
+       "variant": "ghost",
+       "small": true,
+       "tooltip": "sidebar.closeAll",
+       "action": {
+        "call": {
+         "method": "POST",
+         "path": "/native/:op",
+         "params": {
+          "op": "closeAll"
+         },
+         "body": {}
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "type": "column",
+    "padding": "medium",
+    "visible": {
+     "$and": [
+      "$data.view",
+      {
+       "$not": "$data.view.sources"
+      }
+     ]
+    },
+    "children": [
+     {
+      "type": "text",
+      "text": "sidebar.noSources",
+      "style": "muted",
+      "wrap": true
+     }
+    ]
+   },
+   {
+    "type": "each",
+    "items": "$data.view.groups",
+    "as": "g",
+    "scroll": true,
+    "gap": "none",
+    "empty": {
+     "type": "column",
+     "padding": "medium",
+     "children": [
+      {
+       "type": "text",
+       "text": "sidebar.none",
+       "style": "muted",
+       "wrap": true,
+       "visible": "$data.view.sources"
+      }
+     ]
+    },
+    "children": [
+     {
+      "type": "column",
+      "gap": "none",
+      "children": [
+       {
+        "type": "column",
+        "padding": "small",
+        "children": [
+         {
+          "type": "value",
+          "value": "$g.project",
+          "style": "muted"
+         }
+        ]
+       },
+       {
+        "type": "each",
+        "items": "$g.items",
+        "as": "i",
+        "gap": "none",
+        "children": [
+         {
+          "type": "column",
+          "gap": "none",
+          "children": [
+           {
+            "type": "item",
+            "title": "$i.label",
+            "subtitle": "$i.src",
+            "icon": "square-check",
+            "tone": "$i.tone",
+            "active": true,
+            "visible": "$i.on",
+            "action": {
+             "call": {
+              "method": "POST",
+              "path": "/native/:op",
+              "params": {
+               "op": "toggle"
+              },
+              "body": {
+               "key": "$i.key"
+              }
+             }
+            }
+           },
+           {
+            "type": "item",
+            "title": "$i.label",
+            "subtitle": "$i.src",
+            "icon": "square",
+            "tone": "$i.tone",
+            "visible": {
+             "$not": "$i.on"
+            },
+            "action": {
+             "call": {
+              "method": "POST",
+              "path": "/native/:op",
+              "params": {
+               "op": "toggle"
+              },
+              "body": {
+               "key": "$i.key"
+              }
+             }
+            }
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "root": {
+  "type": "column",
+  "children": [
+   {
+    "type": "toolbar",
+    "children": [
+     {
+      "type": "icon",
+      "icon": "layout-template"
+     },
+     {
+      "type": "select",
+      "bind": "layoutPick",
+      "options": "$data.view.layouts",
+      "width": 220,
+      "tooltip": "layouts.choose",
+      "change": {
+       "call": {
+        "method": "POST",
+        "path": "/native/:op",
+        "params": {
+         "op": "layout"
+        },
+        "body": {
+         "id": "$state.layoutPick"
+        }
+       }
+      }
+     },
+     {
+      "type": "button",
+      "icon": "save",
+      "variant": "ghost",
+      "small": true,
+      "tooltip": "layouts.save",
+      "visible": {
+       "$and": [
+        "$data.view.canSave",
+        "$data.view.hasLayout"
+       ]
+      },
+      "action": {
+       "call": {
+        "method": "POST",
+        "path": "/native/:op",
+        "params": {
+         "op": "saveLayout"
+        },
+        "body": {}
+       }
+      }
+     },
+     {
+      "type": "button",
+      "icon": "save",
+      "variant": "ghost",
+      "small": true,
+      "tooltip": "layouts.saveNew",
+      "visible": {
+       "$and": [
+        "$data.view.canSave",
+        {
+         "$not": "$data.view.hasLayout"
+        }
+       ]
+      },
+      "action": {
+       "open": "saveAs",
+       "set": {
+        "newName": ""
+       }
+      }
+     },
+     {
+      "type": "button",
+      "icon": "copy-plus",
+      "variant": "ghost",
+      "small": true,
+      "tooltip": "layouts.saveAs",
+      "visible": {
+       "$gt": [
+        "$data.view.count",
+        0
+       ]
+      },
+      "action": {
+       "open": "saveAs",
+       "set": {
+        "newName": ""
+       }
+      }
+     },
+     {
+      "type": "button",
+      "icon": "trash-2",
+      "variant": "ghost",
+      "small": true,
+      "tooltip": "layouts.delete",
+      "visible": "$data.view.hasLayout",
+      "action": {
+       "call": {
+        "method": "POST",
+        "path": "/native/:op",
+        "params": {
+         "op": "deleteLayout"
+        },
+        "body": {}
+       },
+       "confirm": {
+        "title": "layouts.deleteTitle",
+        "text": "layouts.delete",
+        "ok": "layouts.delete",
+        "variant": "danger"
+       }
+      }
+     },
+     {
+      "type": "button",
+      "icon": "play",
+      "label": "layouts.start",
+      "variant": "ghost",
+      "small": true,
+      "tooltip": "layouts.startStopped",
+      "visible": {
+       "$gt": [
+        "$data.view.stopped",
+        0
+       ]
+      },
+      "action": {
+       "call": {
+        "method": "POST",
+        "path": "/native/:op",
+        "params": {
+         "op": "startStopped"
+        },
+        "body": {}
+       }
+      }
+     },
+     {
+      "type": "spacer"
+     },
+     {
+      "type": "text",
+      "text": {
+       "key": "count",
+       "params": {
+        "count": "$data.view.count"
+       }
+      },
+      "style": "muted",
+      "visible": {
+       "$gt": [
+        "$data.view.count",
+        0
+       ]
+      }
+     },
+     {
+      "type": "row",
+      "gap": "none",
+      "children": [
+       {
+        "type": "button",
+        "icon": "square",
+        "variant": "primary",
+        "small": true,
+        "tooltip": "layout.one",
+        "visible": {
+         "$eq": [
+          "$data.view.grid",
+          1
+         ]
+        },
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/native/:op",
+          "params": {
+           "op": "grid"
+          },
+          "body": {
+           "grid": 1
+          }
+         }
+        }
+       },
+       {
+        "type": "button",
+        "icon": "square",
+        "variant": "ghost",
+        "small": true,
+        "tooltip": "layout.one",
+        "visible": {
+         "$ne": [
+          "$data.view.grid",
+          1
+         ]
+        },
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/native/:op",
+          "params": {
+           "op": "grid"
+          },
+          "body": {
+           "grid": 1
+          }
+         }
+        }
+       },
+       {
+        "type": "button",
+        "icon": "columns-2",
+        "variant": "primary",
+        "small": true,
+        "tooltip": "layout.two",
+        "visible": {
+         "$eq": [
+          "$data.view.grid",
+          2
+         ]
+        },
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/native/:op",
+          "params": {
+           "op": "grid"
+          },
+          "body": {
+           "grid": 2
+          }
+         }
+        }
+       },
+       {
+        "type": "button",
+        "icon": "columns-2",
+        "variant": "ghost",
+        "small": true,
+        "tooltip": "layout.two",
+        "visible": {
+         "$ne": [
+          "$data.view.grid",
+          2
+         ]
+        },
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/native/:op",
+          "params": {
+           "op": "grid"
+          },
+          "body": {
+           "grid": 2
+          }
+         }
+        }
+       },
+       {
+        "type": "button",
+        "icon": "columns-3",
+        "variant": "primary",
+        "small": true,
+        "tooltip": "layout.three",
+        "visible": {
+         "$eq": [
+          "$data.view.grid",
+          3
+         ]
+        },
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/native/:op",
+          "params": {
+           "op": "grid"
+          },
+          "body": {
+           "grid": 3
+          }
+         }
+        }
+       },
+       {
+        "type": "button",
+        "icon": "columns-3",
+        "variant": "ghost",
+        "small": true,
+        "tooltip": "layout.three",
+        "visible": {
+         "$ne": [
+          "$data.view.grid",
+          3
+         ]
+        },
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/native/:op",
+          "params": {
+           "op": "grid"
+          },
+          "body": {
+           "grid": 3
+          }
+         }
+        }
+       },
+       {
+        "type": "button",
+        "icon": "layout-grid",
+        "variant": "primary",
+        "small": true,
+        "tooltip": "layout.four",
+        "visible": {
+         "$eq": [
+          "$data.view.grid",
+          4
+         ]
+        },
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/native/:op",
+          "params": {
+           "op": "grid"
+          },
+          "body": {
+           "grid": 4
+          }
+         }
+        }
+       },
+       {
+        "type": "button",
+        "icon": "layout-grid",
+        "variant": "ghost",
+        "small": true,
+        "tooltip": "layout.four",
+        "visible": {
+         "$ne": [
+          "$data.view.grid",
+          4
+         ]
+        },
+        "action": {
+         "call": {
+          "method": "POST",
+          "path": "/native/:op",
+          "params": {
+           "op": "grid"
+          },
+          "body": {
+           "grid": 4
+          }
+         }
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "empty",
+    "icon": "columns-3",
+    "text": {
+     "$if": [
+      "$data.view.sources",
+      "empty",
+      "sidebar.noSources"
+     ]
+    },
+    "visible": {
+     "$and": [
+      "$data.view",
+      {
+       "$eq": [
+        "$data.view.count",
+        0
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "type": "each",
+    "items": "$data.view.rows",
+    "as": "r",
+    "scroll": true,
+    "gap": "medium",
+    "children": [
+     {
+      "type": "each",
+      "items": "$r.panes",
+      "as": "p",
+      "direction": "row",
+      "gap": "medium",
+      "children": [
+       {
+        "type": "card",
+        "stretch": true,
+        "children": [
+         {
+          "type": "row",
+          "gap": "small",
+          "children": [
+           {
+            "type": "badge",
+            "text": "$p.src",
+            "tone": "accent"
+           },
+           {
+            "type": "value",
+            "value": "$p.project",
+            "style": "strong"
+           },
+           {
+            "type": "value",
+            "value": "$p.label",
+            "stretch": true
+           },
+           {
+            "type": "dot",
+            "tone": "$p.tone"
+           },
+           {
+            "type": "value",
+            "value": "$p.uptime",
+            "style": "muted",
+            "visible": "$p.running"
+           },
+           {
+            "type": "text",
+            "text": {
+             "key": "exited",
+             "params": {
+              "code": "$p.exit"
+             }
+            },
+            "style": "muted",
+            "visible": {
+             "$and": [
+              "$p.exists",
+              {
+               "$not": "$p.running"
+              }
+             ]
+            }
+           },
+           {
+            "type": "text",
+            "text": "notRunning",
+            "style": "muted",
+            "visible": {
+             "$not": "$p.exists"
+            }
+           },
+           {
+            "type": "value",
+            "value": "$p.ports",
+            "style": "accent",
+            "visible": "$p.ports"
+           },
+           {
+            "type": "button",
+            "icon": "rotate-ccw",
+            "variant": "ghost",
+            "small": true,
+            "tooltip": "action.restart",
+            "visible": "$p.running",
+            "action": {
+             "call": {
+              "method": "POST",
+              "path": "/native/:op",
+              "params": {
+               "op": "restart"
+              },
+              "body": {
+               "key": "$p.key"
+              }
+             }
+            }
+           },
+           {
+            "type": "button",
+            "icon": "square",
+            "variant": "ghost",
+            "small": true,
+            "tooltip": "action.stop",
+            "visible": "$p.running",
+            "action": {
+             "call": {
+              "method": "POST",
+              "path": "/native/:op",
+              "params": {
+               "op": "stop"
+              },
+              "body": {
+               "key": "$p.key"
+              }
+             }
+            }
+           },
+           {
+            "type": "button",
+            "icon": "play",
+            "variant": "ghost",
+            "small": true,
+            "tooltip": "action.run",
+            "visible": "$p.canRun",
+            "action": {
+             "call": {
+              "method": "POST",
+              "path": "/native/:op",
+              "params": {
+               "op": "run"
+              },
+              "body": {
+               "key": "$p.key"
+              }
+             }
+            }
+           },
+           {
+            "type": "button",
+            "icon": "eraser",
+            "variant": "ghost",
+            "small": true,
+            "tooltip": "action.clear",
+            "action": {
+             "call": {
+              "method": "POST",
+              "path": "/native/:op",
+              "params": {
+               "op": "clear"
+              },
+              "body": {
+               "key": "$p.key"
+              }
+             }
+            }
+           },
+           {
+            "type": "button",
+            "icon": "maximize-2",
+            "variant": "ghost",
+            "small": true,
+            "tooltip": "action.maximize",
+            "visible": {
+             "$not": "$p.max"
+            },
+            "action": {
+             "call": {
+              "method": "POST",
+              "path": "/native/:op",
+              "params": {
+               "op": "max"
+              },
+              "body": {
+               "key": "$p.key"
+              }
+             }
+            }
+           },
+           {
+            "type": "button",
+            "icon": "minimize-2",
+            "variant": "ghost",
+            "small": true,
+            "tooltip": "action.restore",
+            "visible": "$p.max",
+            "action": {
+             "call": {
+              "method": "POST",
+              "path": "/native/:op",
+              "params": {
+               "op": "max"
+              },
+              "body": {
+               "key": "$p.key"
+              }
+             }
+            }
+           },
+           {
+            "type": "button",
+            "icon": "x",
+            "variant": "ghost",
+            "small": true,
+            "tooltip": "action.close",
+            "action": {
+             "call": {
+              "method": "POST",
+              "path": "/native/:op",
+              "params": {
+               "op": "toggle"
+              },
+              "body": {
+               "key": "$p.key"
+              }
+             }
+            }
+           }
+          ]
+         },
+         {
+          "type": "log",
+          "value": "$p.text",
+          "follow": true,
+          "height": 320
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "dialogs": {
+  "saveAs": {
+   "title": "layouts.saveAsTitle",
+   "body": {
+    "type": "column",
+    "children": [
+     {
+      "type": "input",
+      "bind": "newName",
+      "label": "layouts.name",
+      "placeholder": "layouts.namePlaceholder",
+      "enter": {
+       "call": {
+        "method": "POST",
+        "path": "/native/:op",
+        "params": {
+         "op": "saveLayoutAs"
+        },
+        "body": {
+         "name": "$state.newName"
+        }
+       }
+      }
+     },
+     {
+      "type": "text",
+      "text": {
+       "key": "layouts.saveAsHint",
+       "params": {
+        "count": "$data.view.count"
+       }
+      },
+      "style": "muted",
+      "wrap": true
+     }
+    ]
+   },
+   "buttons": [
+    {
+     "label": "core.action.cancel",
+     "variant": "ghost",
+     "action": {
+      "close": true
+     }
+    },
+    {
+     "label": "core.action.save",
+     "variant": "primary",
+     "action": {
+      "call": {
+       "method": "POST",
+       "path": "/native/:op",
+       "params": {
+        "op": "saveLayoutAs"
+       },
+       "body": {
+        "name": "$state.newName"
+       }
+      }
+     }
+    }
+   ]
+  }
+ }
+}

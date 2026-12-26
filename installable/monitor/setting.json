@@ -35,6 +35,16 @@
       ]
     }
   ],
+  "dependencies": [
+    {
+      "code": "npm",
+      "required": false
+    },
+    {
+      "code": "script",
+      "required": false
+    }
+  ],
   "backend": {
     "executable": "kelbo-monitor",
     "module": "kelbo2.js",
@@ -53,13 +63,20 @@
         "method": "DELETE",
         "path": "/layouts/:id",
         "handler": "remove"
+      },
+      {
+        "method": "GET",
+        "path": "/native/view",
+        "handler": "view"
+      },
+      {
+        "method": "POST",
+        "path": "/native/:op",
+        "handler": "op"
       }
     ]
   },
   "frontend": {
-    "html": "view.html",
-    "sidebar": "sidebar.html",
-    "js": "view.js",
-    "css": "style.css"
+    "ui": "ui.json"
   }
 }

@@ -55,6 +55,17 @@ fn err(status: u16, name: &str, params: Value) -> Error {
 // ---- interpreti ----
 
 /// comando → disponibile (cache: non cambia mentre Kelbo gira)
+/// righe dell'output nel testo di un processo
+const LOG_TEXT_LINES: usize = 400;
+/// le rotte che il servizio `call` può usare
+const CALLABLE: [&str; 5] = [
+    "listProcesses",
+    "processLogText",
+    "run",
+    "restartProcess",
+    "stopProcess",
+];
+
 static COMMANDS: LazyLock<Mutex<HashMap<String, bool>>> = LazyLock::new(Default::default);
 
 fn has(cmd: &str) -> bool {
@@ -1464,6 +1475,7 @@ impl Extension for Script {
             "restartProcess",
             "dismissProcess",
             "processStream",
+            "processLogText",
         ]
     }
 
@@ -1490,10 +1502,16 @@ impl Extension for Script {
     }
 
     fn services(&self) -> &'static [Service] {
-        &[Service {
-            name: "processes",
-            is_async: false,
-        }]
+        &[
+            Service {
+                name: "processes",
+                is_async: false,
+            },
+            Service {
+                name: "call",
+                is_async: false,
+            },
+        ]
     }
 
     fn has_project_links(&self) -> bool {
@@ -1522,8 +1540,33 @@ impl Extension for Script {
     }
 
     /// per l'estensione ports o altre: processi in esecuzione (pid = process group)
-    fn service(&self, name: &str, _args: &[Value]) -> Result<Value> {
+    fn service(&self, name: &str, args: &[Value]) -> Result<Value> {
         match name {
+            // per Monitor: le rotte dei processi, con i loro controlli ([gestore, parametri, corpo])
+            "call" => {
+                let handler = js::string_or_empty(args.first());
+                if !CALLABLE.contains(&handler.as_str()) {
+                    return Err(Error::internal(format!(
+                        "gestore non chiamabile: {handler}"
+                    )));
+                }
+                let params = args
+                    .get(1)
+                    .and_then(Value::as_object)
+                    .map(|m| {
+                        m.iter()
+                            .map(|(k, v)| (k.clone(), js::string(Some(v))))
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                let req = Request {
+                    params,
+                    query: HashMap::new(),
+                    body: args.get(2).cloned().unwrap_or(json!({})),
+                    headers: HashMap::new(),
+                };
+                self.route(&handler, &req)
+            }
             "processes" => Ok(Value::Array(
                 self.0
                     .lock()
@@ -1641,6 +1684,16 @@ impl Extension for Script {
             "listProcesses" => Ok(Value::Array(
                 me.lock().processes.iter().map(public_process).collect(),
             )),
+            // le ultime righe dell'output come testo (interfaccia nativa, Monitor)
+            "processLogText" => {
+                let mut st = me.lock();
+                let pd = st
+                    .get(req.param("id"))
+                    .ok_or_else(|| err(404, "process_not_found", json!({})))?;
+                let from = pd.logs.len().saturating_sub(LOG_TEXT_LINES);
+                let text: String = pd.logs[from..].iter().map(|l| l.text.as_str()).collect();
+                Ok(json!({ "text": text, "running": pd.running, "exitCode": pd.exit_code }))
+            }
             "stopProcess" => {
                 me.stop(req.param("id"))?;
                 Ok(json!({ "ok": true }))

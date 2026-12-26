@@ -114,6 +114,10 @@ test('avvio: argomenti senza shell, cartella del progetto, output e codice di us
   let out = await outputOf(r.json.id);
   assert.match(out, /ciao uno\|due tre\|\$HOME;rm/);
   assert.ok(out.includes(fs.realpathSync(dir)) || out.includes(dir));
+  // l'output come testo (Monitor, interfaccia nativa)
+  const lt = await api('GET', `/processes/${r.json.id}/log-text`);
+  assert.match(lt.json.text, /ciao uno/);
+  assert.equal(lt.json.running, false);
 
   r = await api('POST', '/projects/app/run', { script: 'scripts/typed.ts' });
   pd = await finished(r.json.id);

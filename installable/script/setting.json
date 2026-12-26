@@ -139,6 +139,11 @@
         "path": "/processes/:id/stream",
         "handler": "processStream",
         "stream": true
+      },
+      {
+        "method": "GET",
+        "path": "/processes/:id/log-text",
+        "handler": "processLogText"
       }
     ]
   },
