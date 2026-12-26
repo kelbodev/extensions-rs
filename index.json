@@ -224,7 +224,6 @@
       "kelbo": ">=3",
       "kelbo3": ">=3.0.0-alpha.5",
       "kinds": [
-        "component",
         "provider"
       ],
       "repo": "https://github.com/kelbodev/extensions-rs.git",

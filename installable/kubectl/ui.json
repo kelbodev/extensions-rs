@@ -1,0 +1,346 @@
+{
+  "version": 1,
+  "state": {
+    "context": "", "namespace": "", "tab": "pods", "filter": "",
+    "logPod": "", "logContainer": "", "logTail": "200", "logPrev": false, "logOn": false,
+    "dKind": "", "dName": "",
+    "opKind": "", "opName": "", "confirm": "", "replicas": "1"
+  },
+  "data": {
+    "contexts": { "get": "/contexts", "reloadOn": ["show", "refresh"] },
+    "view": {
+      "get": "/native/view",
+      "query": { "context": "$state.context", "namespace": "$state.namespace", "tab": "$state.tab", "lang": "$lang" },
+      "when": "$state.context",
+      "reloadOn": ["show", "refresh", "every:5"]
+    },
+    "log": {
+      "get": "/contexts/:context/namespaces/:namespace/pods/:name/log-text",
+      "params": { "context": "$state.context", "namespace": "$data.view.namespace", "name": "$state.logPod" },
+      "query": { "container": "$state.logContainer", "tail": "$state.logTail", "previous": "$state.logPrev" },
+      "when": "$state.logOn",
+      "reloadOn": ["every:3"]
+    },
+    "describe": {
+      "get": "/contexts/:context/namespaces/:namespace/describe/:kind/:name",
+      "params": { "context": "$state.context", "namespace": "$data.view.namespace", "kind": "$state.dKind", "name": "$state.dName" },
+      "when": "$state.dName"
+    }
+  },
+  "sidebar": {
+    "type": "column",
+    "gap": "none",
+    "children": [
+      {
+        "type": "section-head",
+        "title": "sidebar.title",
+        "actions": { "type": "button", "icon": "refresh-cw", "variant": "ghost", "small": true, "tooltip": "core.action.refresh", "action": { "reload": "contexts" } }
+      },
+      {
+        "type": "each",
+        "items": "$data.contexts.contexts",
+        "as": "c",
+        "scroll": true,
+        "gap": "none",
+        "empty": { "type": "column", "padding": "medium", "children": [{ "type": "text", "text": "sidebar.none", "style": "muted", "wrap": true }] },
+        "children": [
+          {
+            "type": "row",
+            "gap": "none",
+            "children": [
+              {
+                "type": "item",
+                "title": "$c.name",
+                "icon": "ship-wheel",
+                "badge": { "$if": ["$c.current", "sidebar.current", ""] },
+                "tooltip": "$c.name",
+                "stretch": true,
+                "active": { "$eq": ["$c.name", "$state.context"] },
+                "action": { "set": { "context": "$c.name", "namespace": "", "filter": "" } }
+              },
+              {
+                "type": "button", "icon": "lock", "variant": "plain", "small": true, "tooltip": "protected.unset", "visible": "$c.protected",
+                "action": { "call": { "method": "PUT", "path": "/contexts/:context/protected", "params": { "context": "$c.name" }, "body": { "protected": false } } }
+              },
+              {
+                "type": "button", "icon": "lock-open", "variant": "plain", "small": true, "tooltip": "protected.set", "visible": { "$not": "$c.protected" },
+                "action": { "call": { "method": "PUT", "path": "/contexts/:context/protected", "params": { "context": "$c.name" }, "body": { "protected": true } } }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "root": {
+    "type": "column",
+    "children": [
+      { "type": "empty", "icon": "ship-wheel", "text": "empty", "visible": { "$not": "$state.context" } },
+      {
+        "type": "column",
+        "visible": "$state.context",
+        "stretch": true,
+        "children": [
+          {
+            "type": "toolbar",
+            "children": [
+              { "type": "heading", "text": "$state.context" },
+              { "type": "badge", "text": "protected.badge", "tone": "warning", "visible": "$data.view.protected" },
+              { "type": "spacer" },
+              { "type": "select", "label": "namespace", "bind": "namespace", "options": "$data.view.namespaces", "width": 260 },
+              { "type": "button", "icon": "refresh-cw", "variant": "ghost", "small": true, "tooltip": "core.action.refresh", "action": { "reload": "view" } }
+            ]
+          },
+          {
+            "type": "text",
+            "text": { "error": "$data.view.error" },
+            "style": "danger",
+            "wrap": true,
+            "visible": "$data.view.error"
+          },
+          {
+            "type": "tabs",
+            "bind": "tab",
+            "stretch": true,
+            "tabs": [
+              {
+                "id": "pods",
+                "label": "tab.pods",
+                "child": {
+                  "type": "column",
+                  "stretch": true,
+                  "children": [
+                    { "type": "input", "bind": "filter", "placeholder": "filter" },
+                    {
+                      "type": "table",
+                      "rows": "$data.view.pods",
+                      "as": "p",
+                      "search": { "query": "$state.filter", "fields": ["name", "status", "node", "labelsText"] },
+                      "empty": { "$if": [{ "$empty": "$state.filter" }, "noPods", "noMatch"] },
+                      "stretch": true,
+                      "columns": [
+                        {
+                          "header": "col.name",
+                          "cell": {
+                            "type": "column",
+                            "gap": "none",
+                            "tooltip": "$p.labels",
+                            "children": [
+                              { "type": "value", "value": "$p.name", "style": "strong" },
+                              { "type": "value", "value": "$p.deployment", "style": "muted", "visible": "$p.deployment" }
+                            ]
+                          }
+                        },
+                        { "header": "col.status", "cell": { "type": "badge", "text": "$p.status", "tone": "$p.tone" } },
+                        { "header": "col.ready", "width": 80, "cell": { "type": "value", "value": "$p.ready" } },
+                        { "header": "col.restarts", "width": 80, "cell": { "type": "value", "value": "$p.restarts" } },
+                        { "header": "col.age", "width": 70, "cell": { "type": "value", "value": "$p.age" } },
+                        { "header": "col.node", "cell": { "type": "value", "value": "$p.node", "style": "muted" } },
+                        {
+                          "width": 150,
+                          "cell": {
+                            "type": "row",
+                            "gap": "small",
+                            "children": [
+                              {
+                                "type": "button", "icon": "scroll-text", "variant": "ghost", "small": true, "tooltip": "action.logs",
+                                "action": { "open": "logs", "set": { "logPod": "$p.name", "logContainer": "", "logPrev": false, "logOn": true } }
+                              },
+                              {
+                                "type": "button", "icon": "file-text", "variant": "ghost", "small": true, "tooltip": "action.describe",
+                                "action": { "open": "describe", "set": { "dKind": "pod", "dName": "$p.name" } }
+                              },
+                              {
+                                "type": "button", "icon": "cable", "variant": "ghost", "small": true, "tooltip": "action.portForward",
+                                "action": {
+                                  "section": "tunnels",
+                                  "open": "server",
+                                  "set": {
+                                    "sEdit": "", "sKey": "$p.forward.key", "sLabel": "$p.forward.label", "sType": "TCP", "sTransport": "kubernetes",
+                                    "sPort": "$p.forward.port", "sRemote": "", "sAlias": "", "sGroup": "", "sParams": "$p.forward.params"
+                                  }
+                                }
+                              },
+                              {
+                                "type": "button", "icon": "trash-2", "variant": "ghost", "small": true, "tooltip": "action.delete",
+                                "action": { "open": "delete", "set": { "opName": "$p.name", "confirm": "" } }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "workloads",
+                "label": "tab.workloads",
+                "child": {
+                  "type": "column",
+                  "stretch": true,
+                  "children": [
+                    { "type": "input", "bind": "filter", "placeholder": "filter" },
+                    {
+                      "type": "table",
+                      "rows": "$data.view.workloads",
+                      "as": "w",
+                      "search": { "query": "$state.filter", "fields": ["name"] },
+                      "empty": { "$if": [{ "$empty": "$state.filter" }, "noWorkloads", "noMatch"] },
+                      "stretch": true,
+                      "columns": [
+                        { "header": "col.kind", "width": 120, "cell": { "type": "value", "value": "$w.kindText", "style": "muted" } },
+                        { "header": "col.name", "cell": { "type": "value", "value": "$w.name", "style": "strong" } },
+                        { "header": "col.ready", "width": 90, "cell": { "type": "badge", "text": "$w.readyText", "tone": "$w.tone" } },
+                        { "header": "col.updated", "width": 100, "cell": { "type": "value", "value": "$w.updated" } },
+                        { "header": "col.age", "width": 70, "cell": { "type": "value", "value": "$w.age" } },
+                        {
+                          "width": 120,
+                          "cell": {
+                            "type": "row",
+                            "gap": "small",
+                            "children": [
+                              {
+                                "type": "button", "icon": "file-text", "variant": "ghost", "small": true, "tooltip": "action.describe",
+                                "action": { "open": "describe", "set": { "dKind": "$w.kind", "dName": "$w.name" } }
+                              },
+                              {
+                                "type": "button", "icon": "rotate-ccw", "variant": "ghost", "small": true, "tooltip": "action.restart",
+                                "action": { "open": "restart", "set": { "opKind": "$w.kind", "opName": "$w.name", "confirm": "" } }
+                              },
+                              {
+                                "type": "button", "icon": "layers", "variant": "ghost", "small": true, "tooltip": "action.scale",
+                                "action": { "open": "scale", "set": { "opKind": "$w.kind", "opName": "$w.name", "replicas": "$w.replicas", "confirm": "" } }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "dialogs": {
+    "logs": {
+      "title": "logs.dialog",
+      "size": "large",
+      "body": {
+        "type": "column",
+        "height": 480,
+        "children": [
+          {
+            "type": "row",
+            "children": [
+              { "type": "value", "value": "$state.logPod", "style": "strong", "stretch": true },
+              { "type": "select", "label": "logs.container", "bind": "logContainer", "options": "$data.log.containers", "visible": { "$gt": ["$data.log.containers.length", 1] }, "width": 220 },
+              { "type": "input", "label": "logs.tail", "bind": "logTail", "kind": "number", "width": 110 },
+              { "type": "checkbox", "bind": "logPrev", "label": "logs.previous" }
+            ]
+          },
+          { "type": "text", "text": { "error": "$data.log.error" }, "style": "danger", "wrap": true, "visible": "$data.log.error" },
+          { "type": "log", "value": "$data.log.text", "empty": "logs.empty", "follow": true, "stretch": true }
+        ]
+      },
+      "buttons": [
+        { "label": "core.action.close", "variant": "ghost", "action": { "do": [{ "set": { "logOn": false } }, { "close": true }] } }
+      ]
+    },
+    "describe": {
+      "title": "action.describe",
+      "size": "large",
+      "body": {
+        "type": "column",
+        "height": 480,
+        "children": [
+          { "type": "value", "value": "$state.dName", "style": "strong" },
+          { "type": "log", "value": "$data.describe.text", "empty": "loading", "stretch": true }
+        ]
+      },
+      "buttons": [
+        { "label": "core.action.close", "variant": "ghost", "action": { "do": [{ "set": { "dName": "" } }, { "close": true }] } }
+      ]
+    },
+    "delete": {
+      "title": "confirm.deleteTitle",
+      "body": {
+        "type": "column",
+        "children": [
+          { "type": "text", "text": { "key": "confirm.deleteText", "params": { "pod": "$state.opName", "namespace": "$data.view.namespace", "context": "$state.context" } }, "wrap": true },
+          { "type": "input", "bind": "confirm", "label": { "key": "protected.typeName", "params": { "context": "$state.context" } }, "visible": "$data.view.protected" }
+        ]
+      },
+      "buttons": [
+        { "label": "core.action.cancel", "variant": "ghost", "action": { "close": true } },
+        {
+          "label": "action.delete",
+          "variant": "danger",
+          "action": {
+            "call": {
+              "method": "POST",
+              "path": "/contexts/:context/namespaces/:namespace/pods/:name/delete",
+              "params": { "context": "$state.context", "namespace": "$data.view.namespace", "name": "$state.opName" },
+              "body": { "confirm": "$state.confirm" }
+            }
+          }
+        }
+      ]
+    },
+    "restart": {
+      "title": "confirm.restartTitle",
+      "body": {
+        "type": "column",
+        "children": [
+          { "type": "text", "text": { "key": "confirm.restartText", "params": { "name": "$state.opName", "namespace": "$data.view.namespace", "context": "$state.context" } }, "wrap": true },
+          { "type": "input", "bind": "confirm", "label": { "key": "protected.typeName", "params": { "context": "$state.context" } }, "visible": "$data.view.protected" }
+        ]
+      },
+      "buttons": [
+        { "label": "core.action.cancel", "variant": "ghost", "action": { "close": true } },
+        {
+          "label": "action.restart",
+          "variant": "primary",
+          "action": {
+            "call": {
+              "method": "POST",
+              "path": "/contexts/:context/namespaces/:namespace/workloads/:kind/:name/restart",
+              "params": { "context": "$state.context", "namespace": "$data.view.namespace", "kind": "$state.opKind", "name": "$state.opName" },
+              "body": { "confirm": "$state.confirm" }
+            }
+          }
+        }
+      ]
+    },
+    "scale": {
+      "title": "confirm.scaleTitle",
+      "body": {
+        "type": "column",
+        "children": [
+          { "type": "text", "text": { "key": "confirm.scaleText", "params": { "name": "$state.opName", "namespace": "$data.view.namespace", "context": "$state.context" } }, "wrap": true },
+          { "type": "input", "bind": "replicas", "label": "confirm.replicas", "kind": "number" },
+          { "type": "input", "bind": "confirm", "label": { "key": "protected.typeName", "params": { "context": "$state.context" } }, "visible": "$data.view.protected" }
+        ]
+      },
+      "buttons": [
+        { "label": "core.action.cancel", "variant": "ghost", "action": { "close": true } },
+        {
+          "label": "action.scale",
+          "variant": "primary",
+          "action": {
+            "call": {
+              "method": "POST",
+              "path": "/contexts/:context/namespaces/:namespace/workloads/:kind/:name/scale",
+              "params": { "context": "$state.context", "namespace": "$data.view.namespace", "kind": "$state.opKind", "name": "$state.opName" },
+              "body": { "replicas": "$state.replicas", "confirm": "$state.confirm" }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

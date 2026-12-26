@@ -8,8 +8,6 @@
   "tab.pods": "Pods",
   "tab.workloads": "Workloads",
   "filter": "Filter (name, status, node or label=value)",
-  "live.label": "Live",
-  "live.title": "Pod status updated live (kubectl get pods -w)",
   "loading": "Reading from the cluster…",
   "noPods": "No pod in this namespace.",
   "noWorkloads": "No deployment or statefulset in this namespace.",
@@ -32,13 +30,9 @@
   "action.delete": "Delete",
   "action.restart": "Rollout restart",
   "action.scale": "Scale",
-  "logs.title": "Logs of {pod}",
   "logs.container": "Container",
   "logs.tail": "Last lines",
-  "logs.follow": "Follow (-f)",
   "logs.previous": "Previous run",
-  "logs.open": "Open the logs",
-  "logs.ended": "logs ended",
   "confirm.deleteTitle": "Delete the pod?",
   "confirm.deleteText": "The pod {pod} of {namespace} ({context}) will be deleted; if it belongs to a deployment another one will be created.",
   "confirm.restartTitle": "Rollout restart?",
@@ -62,5 +56,7 @@
   "errors.selector_invalid": "Invalid label selector",
   "errors.replicas_invalid": "Invalid number of replicas (0 to 1000)",
   "errors.confirm_context": "The context {context} is protected: type its name to confirm",
-  "errors.settings_invalid": "Invalid Kubernetes settings"
+  "errors.settings_invalid": "Invalid Kubernetes settings",
+  "logs.dialog": "Pod logs",
+  "logs.empty": "No lines in the logs."
 }

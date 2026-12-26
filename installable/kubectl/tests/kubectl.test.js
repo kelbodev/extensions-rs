@@ -147,3 +147,29 @@ test('strumenti MCP: context, namespace, pod senza ambiente, log con limite', as
   r = await mcp.callTool({ name: 'kubectl_logs', arguments: { context: 'kind-dev', namespace: 'shop', pod: 'worker-0', lines: 5000 } });
   assert.equal(r.structuredContent.lines, 1000);
 });
+
+test('sezione nativa: vista con namespace scelto, pod pronti da mostrare, log come testo, risposte ui', async () => {
+  // namespace che non c'è: default
+  let v = (await api('GET', '/native/view?context=kind-dev&namespace=nope')).json;
+  assert.equal(v.namespace, 'default');
+  assert.deepEqual(v.namespaces.map(n => n.value), ['default', 'kube-system', 'shop']);
+  v = (await api('GET', '/native/view?context=kind-dev&namespace=shop')).json;
+  const [podApi, worker] = v.pods;
+  assert.deepEqual([podApi.name, podApi.tone, podApi.deployment], ['api-7d4b9c-abcde', 'success', 'api']);
+  assert.equal(worker.tone, 'danger');
+  // port-forward: il deployment del pod, con una porta locale non privilegiata
+  assert.equal(podApi.forward.params.kind, 'deployment');
+  assert.equal(podApi.forward.params.resource, 'api');
+  assert.match(podApi.forward.key, /^k8s_shop_api$/);
+  v = (await api('GET', '/native/view?context=kind-dev&namespace=shop&tab=workloads')).json;
+  assert.deepEqual(v.workloads.map(w => [w.kindText, w.readyText, w.tone]), [['Deployment', '2/3', 'warning'], ['StatefulSet', '0/1', 'warning']]);
+  // un errore di kubectl è nella vista, per il testo nella sezione
+  v = (await api('GET', '/native/view?context=nope')).json;
+  assert.equal(v.error.code, 'kubectl.context_unknown');
+  const log = (await api('GET', `${B}/pods/api-7d4b9c-abcde/log-text?container=proxy&tail=2&previous=true`)).json;
+  assert.equal(log.text, 'riga 1 (precedente)\nriga 2 (precedente)');
+  assert.ok(log.containers.length >= 1);
+  const r = await api('POST', `${B}/workloads/deployment/api/scale`, { replicas: 2 });
+  assert.equal(r.json.ui.toast.text.key, 'toast.scaled');
+  assert.deepEqual([r.json.ui.reload, r.json.ui.close], [['view'], true]);
+});

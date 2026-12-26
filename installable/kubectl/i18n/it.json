@@ -8,8 +8,6 @@
   "tab.pods": "Pod",
   "tab.workloads": "Workload",
   "filter": "Filtra (nome, stato, nodo o etichetta=valore)",
-  "live.label": "In diretta",
-  "live.title": "Stato dei pod aggiornato in diretta (kubectl get pods -w)",
   "loading": "Lettura dal cluster…",
   "noPods": "Nessun pod in questo namespace.",
   "noWorkloads": "Nessun deployment o statefulset in questo namespace.",
@@ -32,13 +30,9 @@
   "action.delete": "Elimina",
   "action.restart": "Rollout restart",
   "action.scale": "Scale",
-  "logs.title": "Log di {pod}",
   "logs.container": "Container",
   "logs.tail": "Ultime righe",
-  "logs.follow": "Segui (-f)",
   "logs.previous": "Esecuzione precedente",
-  "logs.open": "Apri i log",
-  "logs.ended": "log terminati",
   "confirm.deleteTitle": "Eliminare il pod?",
   "confirm.deleteText": "Il pod {pod} di {namespace} ({context}) sarà eliminato; se appartiene a un deployment ne verrà creato un altro.",
   "confirm.restartTitle": "Rollout restart?",
@@ -62,5 +56,7 @@
   "errors.selector_invalid": "Selettore di etichette non valido",
   "errors.replicas_invalid": "Numero di repliche non valido (da 0 a 1000)",
   "errors.confirm_context": "Il context {context} è protetto: scrivi il suo nome per confermare",
-  "errors.settings_invalid": "Impostazioni di Kubernetes non valide"
+  "errors.settings_invalid": "Impostazioni di Kubernetes non valide",
+  "logs.dialog": "Log del pod",
+  "logs.empty": "Nessuna riga nei log."
 }

@@ -4,6 +4,14 @@ All notable changes to the `kubectl` extension. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Changed
+- The section is native (`ui.json`, drawn by Kelbo 3's native shell): the web page (`view.html`, `sidebar.html`, `view.js`, `style.css`) is gone. Pods are reloaded every five seconds instead of the live watch (`GET …/pods/watch` stays for other clients); logs open in a window with the last lines, reloaded, instead of the output drawer; the chosen namespace is not remembered between sessions. Port-forward opens the Tunnel section's server dialog filled in, as before. Needs a Kelbo 3 with the native shell's `section` action carrying `set` and `open`, and `$if` texts.
+
+### Added
+- `GET /native/view?context=&namespace=&tab=`: the namespace to show (the one asked if it exists, else `default` or the first), the namespaces, whether the context is protected and the pods or workloads with what the section shows (status tone, age, labels, the tunnel to create for a port-forward); a kubectl error is in the answer (`error`).
+- `GET /contexts/:context/namespaces/:namespace/pods/:name/log-text?container=&tail=&previous=`: the last lines of a pod's logs as text, with its containers.
+- The answers of delete, rollout restart, scale and protection say what the interface shows next, in `ui`.
+
 ## [2.0.0] - 2026-12-25
 
 ### Changed

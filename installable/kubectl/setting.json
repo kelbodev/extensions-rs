@@ -111,14 +111,21 @@
         "method": "POST",
         "path": "/contexts/:context/namespaces/:namespace/workloads/:kind/:name/scale",
         "handler": "scale"
+      },
+      {
+        "method": "GET",
+        "path": "/native/view",
+        "handler": "view"
+      },
+      {
+        "method": "GET",
+        "path": "/contexts/:context/namespaces/:namespace/pods/:name/log-text",
+        "handler": "logText"
       }
     ]
   },
   "frontend": {
-    "html": "view.html",
-    "sidebar": "sidebar.html",
-    "js": "view.js",
-    "css": "style.css"
+    "ui": "ui.json"
   },
   "mcp": {
     "tools": [

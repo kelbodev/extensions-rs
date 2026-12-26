@@ -7,6 +7,7 @@
 #![allow(clippy::result_large_err)]
 
 mod kube;
+mod native;
 
 use kelbo_ext::process::Proc;
 use kelbo_ext::{
@@ -788,6 +789,8 @@ impl Extension for Kubectl {
     fn handlers(&self) -> &'static [&'static str] {
         &[
             "contexts",
+            "view",
+            "logText",
             "setProtected",
             "namespaces",
             "pods",
@@ -836,7 +839,11 @@ impl Extension for Kubectl {
         }]
     }
     fn route(&self, handler: &str, req: &Request) -> Result<Value> {
-        self.0.route(handler, req)
+        if let Some(r) = self.0.native_route(handler, req) {
+            return r;
+        }
+        let out = self.0.route(handler, req)?;
+        Ok(native::with_ui(handler, req, out))
     }
     fn stream(&self, handler: &str, req: &Request, sse: Arc<dyn Sse>) -> Result<()> {
         self.0.stream(handler, req, sse)
