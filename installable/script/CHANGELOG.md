@@ -4,6 +4,8 @@ All notable changes to the `script` extension. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-26
+
 ### Added
 - `GET /processes/:id/log-text`: the last lines of a process's output as text, with its state.
 - `call` service: the process routes (`listProcesses`, `processLogText`, `run`, `restartProcess`, `stopProcess`) for Monitor, with the same checks.

@@ -1,6 +1,6 @@
 [package]
 name = "kelbo-script"
-version = "2.0.0"
+version = "3.0.0"
 description = "Script for Kelbo 3: scripts of the project folders run as tracked processes"
 edition.workspace = true
 license.workspace = true
