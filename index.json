@@ -442,7 +442,7 @@
         "en": "Integrated terminal: real shells (zsh, bash, fish, PowerShell) in the folder of a project, several sessions in tabs that stay open when the page is reloaded, theme colours"
       },
       "icon": "square-terminal",
-      "version": "2.0.0",
+      "version": "3.0.0",
       "kelbo": ">=3",
       "kelbo3": ">=3.0.0-alpha.8",
       "kinds": [
