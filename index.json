@@ -32,7 +32,7 @@
         "en": "Calculator in a floating window that does not block the page, opened on the fly from the right bar, the header of the outputs and the database toolbar; numbers in the outputs, the HTTP responses and the cells go to the calculator with a click. Expressions with parentheses, powers, functions, hex and binary, history"
       },
       "icon": "calculator",
-      "version": "1.1.0",
+      "version": "2.0.0",
       "kelbo": ">=3",
       "kelbo3": ">=3.0.0-alpha.8",
       "kinds": [
