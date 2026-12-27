@@ -1159,15 +1159,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "kelbo-calculator"
-version = "2.0.0"
-dependencies = [
- "kelbo-ext",
- "kelbo-ext-process",
- "serde_json",
-]
-
-[[package]]
 name = "kelbo-color-picker"
 version = "3.0.1"
 dependencies = [
@@ -1487,14 +1478,8 @@ dependencies = [
 name = "kelbo-toolbox"
 version = "3.0.0"
 dependencies = [
- "base64 0.22.1",
- "chrono",
- "getrandom 0.3.4",
  "kelbo-ext",
  "kelbo-ext-process",
- "md-5",
- "ring",
- "serde",
  "serde_json",
 ]
 

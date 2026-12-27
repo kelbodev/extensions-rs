@@ -3,7 +3,7 @@
   "code": "pm2",
   "version": "3.0.0",
   "kelbo": ">=3",
-  "kelbo3": ">=3.0.0-alpha.8",
+  "kelbo3": ">=3.0.0-alpha.5",
   "devdock": ">=3",
   "description": {
     "it": "Processi PM2: lista, start/stop/restart/delete e log in streaming",
@@ -38,21 +38,14 @@
         "path": "/logs",
         "handler": "logs",
         "stream": true
-      },
-      {
-        "method": "GET",
-        "path": "/view",
-        "handler": "view"
-      },
-      {
-        "method": "GET",
-        "path": "/logs-text",
-        "handler": "logText"
       }
     ]
   },
   "frontend": {
-    "ui": "ui.json"
+    "html": "view.html",
+    "sidebar": "sidebar.html",
+    "js": "view.js",
+    "css": "style.css"
   },
   "mcp": {
     "tools": [

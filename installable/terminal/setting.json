@@ -6,7 +6,7 @@
   "code": "terminal",
   "version": "3.0.0",
   "kelbo": ">=3",
-  "kelbo3": ">=3.0.0-alpha.8",
+  "kelbo3": ">=3.0.0-alpha.5",
   "devdock": ">=3",
   "description": {
     "it": "Terminale integrato: shell vere (zsh, bash, fish, PowerShell) nella cartella di un progetto, più sessioni in tab che restano aperte ricaricando la pagina, colori del tema",
@@ -95,22 +95,14 @@
         "path": "/vendor/:file",
         "handler": "vendor",
         "download": true
-      },
-      {
-        "method": "GET",
-        "path": "/native/sidebar",
-        "handler": "nativeSidebar"
       }
     ]
   },
   "frontend": {
-    "ui": "ui.json",
-    "web": [
-      "view.js",
-      "view.html",
-      "view.css",
-      "addon.js"
-    ]
+    "html": "view.html",
+    "sidebar": "sidebar.html",
+    "js": "view.js",
+    "css": "style.css"
   },
   "addon": [
     {

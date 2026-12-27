@@ -5,9 +5,7 @@
 use kelbo_ext::validate::KEY_RE;
 use kelbo_ext::{Ctx, Error, Extension, Request, Result, Section, Value, js, json};
 use serde_json::Map;
-use std::sync::{Arc, Mutex};
-
-mod native;
+use std::sync::Arc;
 
 /// 1, 2, 3 colonne; 4 = due colonne e due righe
 const GRIDS: [f64; 4] = [1.0, 2.0, 3.0, 4.0];
@@ -125,7 +123,6 @@ fn clean(l: &Value, name: &str) -> Value {
 
 struct Monitor {
     ctx: Arc<dyn Ctx>,
-    ws: Mutex<native::Workspace>,
 }
 
 impl Monitor {
@@ -199,7 +196,7 @@ impl Monitor {
 
 impl Extension for Monitor {
     fn handlers(&self) -> &'static [&'static str] {
-        &["list", "save", "remove", "view", "op"]
+        &["list", "save", "remove"]
     }
     fn sections(&self) -> Vec<Section> {
         vec![Section {
@@ -243,9 +240,6 @@ impl Extension for Monitor {
         }]
     }
     fn route(&self, handler: &str, req: &Request) -> Result<Value> {
-        if let Some(r) = self.native_route(handler, req) {
-            return r;
-        }
         match handler {
             "list" => {
                 // `ctx.config.get(…) || []`
@@ -261,12 +255,7 @@ impl Extension for Monitor {
 }
 
 fn main() {
-    kelbo_ext_process::run(|ctx| {
-        Box::new(Monitor {
-            ctx,
-            ws: native::new_workspace(),
-        })
-    })
+    kelbo_ext_process::run(|ctx| Box::new(Monitor { ctx }))
 }
 
 #[cfg(test)]

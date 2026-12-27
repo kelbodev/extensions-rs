@@ -3,7 +3,6 @@
 //! nomi delle variabili CSS e SCSS che li definiscono. Stesse risposte della versione JavaScript
 //! (1.1.0), chiavi JSON nello stesso ordine. La matematica del pannello resta in `view.js`.
 #![allow(clippy::result_large_err)]
-mod native;
 use kelbo_ext::validate::KEY_RE;
 use kelbo_ext::{Ctx, Error, Extension, Map, Request, Result, Section, Value, js, json};
 use regex::Regex;
@@ -499,11 +498,6 @@ impl Extension for ColorPicker {
             "updatePalette",
             "deletePalette",
             "projectColors",
-            "nativeView",
-            "nativePalettes",
-            "nativeScan",
-            "nativeWidget",
-            "nativeOp",
         ]
     }
     fn tools(&self) -> &'static [&'static str] {
@@ -609,9 +603,6 @@ impl Extension for ColorPicker {
     }
 
     fn route(&self, handler: &str, req: &Request) -> Result<Value> {
-        if let Some(r) = self.native_route(handler, req) {
-            return r;
-        }
         let id = req.param("id");
         match handler {
             "listPalettes" => Ok(json!({ "palettes": self.all() })),

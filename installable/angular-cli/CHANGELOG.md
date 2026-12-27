@@ -4,6 +4,10 @@ All notable changes to the `angular-cli` extension. The format follows [Keep a C
 
 ## [Unreleased]
 
+### Changed
+
+- Back to the web interface of 2.0.0: the native interface of the later versions is withdrawn, it did not keep all the features.
+
 ## [3.0.0] - 2026-12-26
 
 ### Changed

@@ -250,11 +250,7 @@ impl Ports {
                     "own".into(),
                     json!(cfg!(windows) || p.user.as_deref() == Some(self.me.as_str())),
                 );
-                let owner = self.owner_of(p, &known);
-                // si ferma solo un processo dell'utente, e mai Kelbo stesso
-                let can_stop = m["own"] == true && owner["type"] != "kelbo";
-                m.insert("owner".into(), owner);
-                m.insert("canStop".into(), json!(can_stop));
+                m.insert("owner".into(), self.owner_of(p, &known));
                 m
             })
             .collect()
@@ -272,37 +268,6 @@ impl Ports {
             }
         }
         false
-    }
-
-    /// Cosa mostra l'interfaccia dopo Ferma: la porta liberata, oppure (ancora occupata) la
-    /// domanda per forzare la chiusura, e dopo una chiusura forzata l'avviso
-    fn after_stop(port: f64, pid: f64, via: &str, force: bool, freed: bool) -> Value {
-        let p = kelbo_ext::js::number_to_string(port);
-        if freed {
-            let mut toast = json!({
-                "text": { "key": format!("stopped.{via}"), "params": { "port": p } },
-                "kind": "success",
-            });
-            if force {
-                toast["detail"] = json!("forced");
-            }
-            return json!({ "toast": toast, "reload": ["list"] });
-        }
-        if force {
-            return json!({
-                "toast": { "text": { "key": "stillListeningForced", "params": { "port": p } }, "kind": "error" },
-                "reload": ["list"],
-            });
-        }
-        json!({
-            "reload": ["list"],
-            "confirm": {
-                "title": { "key": "stillListening", "params": { "port": p } },
-                "ok": "forceStop",
-                "variant": "danger",
-            },
-            "then": { "method": "POST", "path": "/stop", "body": { "port": port, "pid": pid, "force": true } },
-        })
     }
 
     fn stop(&self, req: &Request) -> Result<Value> {
@@ -376,11 +341,7 @@ impl Ports {
         if !ok {
             return Err(Error::new(500, "stop_failed", json!({ "via": via })));
         }
-        let freed = Self::freed(port, pid);
-        Ok(json!({
-            "ok": true, "via": via, "force": force, "freed": freed,
-            "ui": Self::after_stop(port, pid, &via, force, freed),
-        }))
+        Ok(json!({ "ok": true, "via": via, "force": force, "freed": Self::freed(port, pid) }))
     }
 }
 
@@ -435,7 +396,7 @@ fn kill(pid: u32, force: bool) -> std::result::Result<(), (bool, String)> {
 
 impl Extension for Ports {
     fn handlers(&self) -> &'static [&'static str] {
-        &["list", "stop", "projectPorts"]
+        &["list", "stop"]
     }
     fn tools(&self) -> &'static [&'static str] {
         &["list"]
@@ -443,24 +404,6 @@ impl Extension for Ports {
     fn route(&self, handler: &str, req: &Request) -> Result<Value> {
         match handler {
             "list" => Ok(json!({ "ports": self.ports(), "platform": platform() })),
-            // il widget di un progetto: le porte dei suoi processi npm, la più bassa prima
-            "projectPorts" => {
-                let id = req.param("id");
-                let mut list: Vec<Value> = self
-                    .ports()
-                    .into_iter()
-                    .map(Value::Object)
-                    .filter(|p| p["owner"]["type"] == "npm" && p["owner"]["projectId"] == id)
-                    .map(|mut p| {
-                        let label = kelbo_ext::js::string_or_empty(p["owner"].get("label"));
-                        let short = label.rsplit(" — ").next().unwrap_or("").to_string();
-                        p["ownerShort"] = json!(short);
-                        p
-                    })
-                    .collect();
-                list.sort_by_key(|p| p["port"].as_u64().unwrap_or(0));
-                Ok(json!({ "ports": list }))
-            }
             "stop" => self.stop(req),
             _ => Err(Error::internal(format!("gestore sconosciuto: {handler}"))),
         }

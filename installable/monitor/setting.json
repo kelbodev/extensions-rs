@@ -6,7 +6,7 @@
   "code": "monitor",
   "version": "3.0.0",
   "kelbo": ">=3",
-  "kelbo3": ">=3.0.0-alpha.8",
+  "kelbo3": ">=3.0.0-alpha.5",
   "devdock": ">=3",
   "description": {
     "it": "Output di più script npm e dell'estensione Script affiancati (1, 2, 3 colonne o 2×2), con riavvio, arresto e nuovo avvio; layout salvati con i loro script",
@@ -35,16 +35,6 @@
       ]
     }
   ],
-  "dependencies": [
-    {
-      "code": "npm",
-      "required": false
-    },
-    {
-      "code": "script",
-      "required": false
-    }
-  ],
   "backend": {
     "executable": "kelbo-monitor",
     "module": "kelbo2.js",
@@ -63,20 +53,13 @@
         "method": "DELETE",
         "path": "/layouts/:id",
         "handler": "remove"
-      },
-      {
-        "method": "GET",
-        "path": "/native/view",
-        "handler": "view"
-      },
-      {
-        "method": "POST",
-        "path": "/native/:op",
-        "handler": "op"
       }
     ]
   },
   "frontend": {
-    "ui": "ui.json"
+    "html": "view.html",
+    "sidebar": "sidebar.html",
+    "js": "view.js",
+    "css": "style.css"
   }
 }
