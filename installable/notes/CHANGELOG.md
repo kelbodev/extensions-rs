@@ -4,6 +4,8 @@ All notable changes to the `notes` extension. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+## [3.0.1] - 2026-12-27
+
 ### Fixed
 - The up and down arrows of the list items stay in their columns: the one that cannot be used (first or last item) is disabled instead of hidden.
 

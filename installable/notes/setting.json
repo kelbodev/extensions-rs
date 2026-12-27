@@ -4,7 +4,7 @@
     "en": "Notes"
   },
   "code": "notes",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "kelbo": ">=3",
   "kelbo3": ">=3.0.0-alpha.8",
   "devdock": ">=3",
