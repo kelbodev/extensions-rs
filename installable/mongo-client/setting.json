@@ -4,7 +4,7 @@
     "en": "MongoDB"
   },
   "code": "mongo-client",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "kelbo": ">=3",
   "kelbo3": ">=3.0.0-alpha.5",
   "devdock": ">=3",
