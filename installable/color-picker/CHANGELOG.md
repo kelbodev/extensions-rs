@@ -4,6 +4,8 @@ All notable changes to the `color-picker` extension. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [3.0.1] - 2026-12-27
+
 ### Added
 - Eyedropper button next to the color field: picks a color from anywhere on the screen (core action `eyedropper`, Kelbo 3.0.0-alpha.9) and shows it as the selected color, the main color does not change; "Use as main" takes it. Requires `kelbo3 >=3.0.0-alpha.9`.
 

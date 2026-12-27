@@ -4,7 +4,7 @@
     "en": "Color picker"
   },
   "code": "color-picker",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "kelbo": ">=3",
   "kelbo3": ">=3.0.0-alpha.9",
   "devdock": ">=3",
