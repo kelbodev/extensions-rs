@@ -4,6 +4,8 @@ All notable changes to the `docker` extension. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-27
+
 ### Changed
 
 - Back to the web interface of 1.0.0: the native interface of the later versions is withdrawn, it did not keep all the features.
