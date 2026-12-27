@@ -1476,7 +1476,7 @@ dependencies = [
 
 [[package]]
 name = "kelbo-toolbox"
-version = "3.0.0"
+version = "3.1.0"
 dependencies = [
  "kelbo-ext",
  "kelbo-ext-process",
