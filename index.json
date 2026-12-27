@@ -54,7 +54,7 @@
       "icon": "pipette",
       "version": "3.0.0",
       "kelbo": ">=3",
-      "kelbo3": ">=3.0.0-alpha.8",
+      "kelbo3": ">=3.0.0-alpha.9",
       "kinds": [
         "component"
       ],

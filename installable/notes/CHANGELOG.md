@@ -4,10 +4,10 @@ All notable changes to the `notes` extension. The format follows [Keep a Changel
 
 ## [Unreleased]
 
-## [3.0.0] - 2026-12-26
-
 ### Fixed
 - The up and down arrows of the list items stay in their columns: the one that cannot be used (first or last item) is disabled instead of hidden.
+
+## [3.0.0] - 2026-12-26
 
 ### Changed
 - Native section and widget of Kelbo 3 (`ui.json`, `widget.json`) in place of the web page and widget (`view.html`, `view.js`, `sidebar.html`, `style.css`, `widget.js` removed). Sidebar: the General board, the projects with their open items, the boards of removed projects; locked vault: a button that asks for the master password (core `vault` action). Board: lists and notes as cards in the order of the canvas (top to bottom, then left to right), lists with progress, open items (check, move up or down, edit), completed ones (reopen, delete, clear), add items from a dialog that stays open; notes with their color, edited in a dialog (title, text, color; a note changed elsewhere is refused as before). Widget: open items to check, a field to add one (to the list chosen, or the first), the last notes changed, opening the board. Routes `GET /native/boards`, `GET /native/board`, `GET /native/widget`, `POST /native/:op`. Needs Kelbo 3.0.0-alpha.8.
