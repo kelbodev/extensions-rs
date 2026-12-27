@@ -4,6 +4,8 @@ All notable changes to the `calculator` extension. The format follows [Keep a Ch
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-27
+
 ### Changed
 
 - Back to the web interface of 1.1.0: the native interface of the later versions is withdrawn, it did not keep all the features.
