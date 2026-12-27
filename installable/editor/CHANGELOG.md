@@ -4,6 +4,8 @@ All notable changes to the `editor` extension. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [4.1.0] - 2026-12-27
+
 ### Changed
 
 - Back to the web interface of 3.0.0: the native interface of the later versions is withdrawn, it did not keep all the features.
