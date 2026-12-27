@@ -4,6 +4,8 @@ All notable changes to the `ports` extension. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-27
+
 ### Changed
 
 - Back to the web interface of 2.0.0: the native interface of the later versions is withdrawn, it did not keep all the features.
