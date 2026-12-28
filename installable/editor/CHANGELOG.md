@@ -4,6 +4,8 @@ All notable changes to the `editor` extension. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [4.2.0] - 2026-12-28
+
 ### Added
 
 - A panel on the right of the code for the add-ons that ask for it (`dockPane({ side: 'right' })`), resized by dragging its left edge; the agents of the terminal go there.
