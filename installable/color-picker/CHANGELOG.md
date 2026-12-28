@@ -4,6 +4,8 @@ All notable changes to the `color-picker` extension. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-28
+
 ### Changed
 
 - A click on a shade, a harmony or a palette color selects it without changing the main color, so the shades and harmonies stay those of the starting color: the selected color is shown above the tabs with its formats to copy and "Use as main color" to adopt it (as in the native version 3.0.0, withdrawn).
