@@ -76,5 +76,8 @@
   "errors.palettes_invalid": "Invalid color palettes",
   "use.text": "Pick the color for {target}",
   "use.apply": "Use",
-  "use.cancel": "Cancel"
+  "use.cancel": "Cancel",
+  "pick.title": "Selected color: the main color does not change",
+  "pick.use": "Use as main color",
+  "pick.close": "Close"
 }

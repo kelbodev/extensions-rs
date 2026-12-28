@@ -254,6 +254,9 @@ export default {
     let background = '#ffffff';
     let palettes = [];
     let projects = [], scanProject = null, scan = null, scanning = false;
+    // colore scelto da sfumature, armonie e palette: si mostra sopra le schede senza cambiare il
+    // principale (così sfumature e armonie restano quelle del colore di partenza)
+    let selected = null;
 
     const rgb = () => ({ ...hsvToRgb(hsv), a: alpha });
     const hex = () => toHex(rgb());
@@ -310,7 +313,22 @@ export default {
         <div class="cp-format"><span class="cp-format-name">CSS</span><code>--color: ${esc(f.hex)};</code>
           <button class="btn btn-ghost btn-sm" onclick="Ext['color-picker'].copy(${js(`--color: ${f.hex};`)})" title="${esc(t('copy'))}">${ctx.ui.icon('copy')}</button></div>`);
       store.set(CURRENT_KEY, hex());
+      renderSelected();
       renderTab();
+    }
+    function renderSelected() {
+      const box = $('selected');
+      const c = selected && parse(selected);
+      box.hidden = !c;
+      if (!c) { box.innerHTML = ''; return; }
+      const f = formats(c);
+      ctx.ui.patch(box, `<div class="cp-selected-head">
+          <span class="cp-chip cp-checker cp-selected-chip"><span style="background:${esc(toRgbString(c))}"></span></span>
+          <span class="cp-selected-title">${esc(t('pick.title'))}</span>
+          <button class="btn btn-primary btn-sm" onclick="Ext['color-picker'].useSelected()">${ctx.ui.icon('check')} ${esc(t('pick.use'))}</button>
+          <button class="btn btn-ghost btn-sm" onclick="Ext['color-picker'].select(null)" title="${esc(t('pick.close'))}" aria-label="${esc(t('pick.close'))}">${ctx.ui.icon('x')}</button></div>
+        <div class="cp-selected-formats">${FORMATS.map(k => `<span class="cp-format"><span class="cp-format-name">${k.toUpperCase()}</span><code>${esc(f[k])}</code>
+          <button class="btn btn-ghost btn-sm" onclick="Ext['color-picker'].copy(${js(f[k])})" title="${esc(t('copy'))}">${ctx.ui.icon('copy')}</button></span>`).join('')}</div>`);
     }
     function renderRecent() {
       ctx.ui.patch($('recent'), recent.length ? recent.map(h => swatchButton(h, `Ext['color-picker'].pick(${js(h)})`, h)).join('')
@@ -370,12 +388,12 @@ export default {
           <button class="btn btn-ghost btn-sm" onclick="Ext['color-picker'].copy(${js(`:root {\n${css}\n}`)})">${ctx.ui.icon('copy')} ${esc(t('shades.copyCss'))}</button>
           <button class="btn btn-ghost btn-sm" onclick="Ext['color-picker'].savePalette('shades')">${ctx.ui.icon('swatch-book')} ${esc(t('shades.save'))}</button></div>
         <div class="cp-shades">${list.map(s => `
-          <button class="cp-shade ${s.base ? 'cp-base' : ''}" style="background:${esc(s.hex)};color:${esc(readableOn(parse(s.hex)))}" onclick="Ext['color-picker'].pick(${js(s.hex)})" title="${esc(t('shades.pick'))}">
+          <button class="cp-shade ${s.base ? 'cp-base' : ''}${selected === s.hex ? ' cp-on' : ''}" style="background:${esc(s.hex)};color:${esc(readableOn(parse(s.hex)))}" onclick="Ext['color-picker'].select(${js(s.hex)})" title="${esc(s.hex)}">
             <span class="cp-shade-step">${s.step}</span><span class="cp-shade-hex">${esc(s.hex)}</span></button>`).join('')}</div>
         <div class="cp-section-title">${esc(t('harmonies.title'))}</div>
         <div class="cp-harmonies">${Object.entries(groups).map(([k, colors]) => `
           <div class="cp-harmony"><span class="cp-harmony-name">${esc(t(`harmonies.${k}`))}</span>
-            <div class="cp-harmony-row">${colors.map(h => `<button class="cp-harmony-color" style="background:${esc(h)};color:${esc(readableOn(parse(h)))}" onclick="Ext['color-picker'].pick(${js(h)})">${esc(h)}</button>`).join('')}</div></div>`).join('')}</div>`;
+            <div class="cp-harmony-row">${colors.map(h => `<button class="cp-harmony-color${selected === h ? ' cp-on' : ''}" style="background:${esc(h)};color:${esc(readableOn(parse(h)))}" onclick="Ext['color-picker'].select(${js(h)})">${esc(h)}</button>`).join('')}</div></div>`).join('')}</div>`;
     }
 
     function contrastHtml() {
@@ -413,7 +431,7 @@ export default {
               <button class="btn btn-ghost btn-sm" onclick="Ext['color-picker'].editPalette(${js(p.id)})" title="${esc(t('palettes.edit'))}">${ctx.ui.icon('pencil')}</button>
               <button class="btn btn-ghost btn-sm" onclick="Ext['color-picker'].deletePalette(${js(p.id)})" title="${esc(t('palettes.delete'))}">${ctx.ui.icon('trash-2')}</button></span></div>
           <div class="cp-palette-colors">${p.colors.length ? p.colors.map((c, i) => `<span class="cp-palette-color">
-              ${swatchButton(c.value, `Ext['color-picker'].pick(${js(c.value)})`, `${c.name ? `${c.name} · ` : ''}${c.value}`)}
+              ${swatchButton(c.value, `Ext['color-picker'].select(${js(c.value)})`, `${c.name ? `${c.name} · ` : ''}${c.value}`)}
               <button class="cp-remove" onclick="Ext['color-picker'].removeColor(${js(p.id)}, ${i})" title="${esc(t('palettes.removeColor'))}">${ctx.ui.icon('x')}</button></span>`).join('')
             : `<span class="cp-muted">${esc(t('palettes.empty'))}</span>`}</div></div>`;
       return `<div class="cp-section-title">${esc(t('palettes.title'))}
@@ -490,7 +508,9 @@ export default {
 
     const actions = {
       copy,
-      pick: h => { setColor(h, { remember: true }); },
+      pick: h => { selected = null; setColor(h, { remember: true }); },
+      select: h => { selected = h && parse(h) ? h : null; renderSelected(); renderTab(); },
+      useSelected: () => { const h = selected; selected = null; if (h) setColor(h, { remember: true }); },
       swap() {
         const bg = parse(background);
         if (!bg) return;
