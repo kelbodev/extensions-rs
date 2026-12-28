@@ -280,6 +280,7 @@
   "dock.clear": "Clear",
   "dock.close": "Close",
   "dock.resize": "Drag to change the height",
+  "dock.resizeSide": "Drag to change the width",
   "http.binary": "Binary response ({size}): open it in the HTTP section to save it",
   "http.createSection": "Create the section",
   "http.goHandler": "Go to {name}",

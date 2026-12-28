@@ -4,6 +4,14 @@ All notable changes to the `editor` extension. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Added
+
+- A panel on the right of the code for the add-ons that ask for it (`dockPane({ side: 'right' })`), resized by dragging its left edge; the agents of the terminal go there.
+
+### Changed
+
+- The panel under the code shows at most two panes side by side (script output, HTTP response, terminal…): with more open, tabs choose which ones are seen.
+
 ## [4.1.0] - 2026-12-27
 
 ### Changed

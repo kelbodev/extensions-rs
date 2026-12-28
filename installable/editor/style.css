@@ -191,7 +191,20 @@
 .ed .cm-minimap-overlay-container:hover .cm-minimap-overlay,.ed .cm-minimap-overlay-container.cm-minimap-overlay-active .cm-minimap-overlay{opacity:.16}
 .ed .ed-st{display:contents}
 /* pannello in basso: output di uno script e risposta HTTP, affiancati */
-.ed .ed-dock{position:relative;flex:0 0 auto;height:var(--dock-h,260px);min-height:100px;display:flex;border-top:1px solid var(--border);background:var(--terminal-bg,var(--bg))}
+.ed .ed-row{flex:1;min-height:0;display:flex}
+.ed .ed-col{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+.ed .ed-dock{position:relative;flex:0 0 auto;height:var(--dock-h,260px);min-height:100px;display:flex;flex-direction:column;border-top:1px solid var(--border);background:var(--terminal-bg,var(--bg))}
+.ed .ed-dock-panes{flex:1;min-height:0;display:flex}
+.ed .ed-dock-tabs{display:flex;gap:2px;padding:2px 6px 0;border-bottom:1px solid var(--border);background:var(--surface);overflow-x:auto}
+.ed .ed-dock-tabs[hidden]{display:none}
+.ed .ed-dock-tab{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);font:12px var(--font);cursor:pointer;white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis}
+.ed .ed-dock-tab.on{color:var(--text);border-bottom-color:var(--accent)}
+.ed .ed-dock-tab svg{width:13px;height:13px;flex:none}
+.ed .ed-pane.ed-pane-off{display:none}
+.ed .ed-side{position:relative;flex:0 0 auto;width:var(--side-w,420px);min-width:240px;max-width:75%;display:flex;flex-direction:column;border-left:1px solid var(--border);background:var(--terminal-bg,var(--bg))}
+.ed .ed-side[hidden]{display:none}
+.ed .ed-side-grip{position:absolute;top:0;bottom:0;left:-3px;width:6px;cursor:ew-resize;z-index:4}
+.ed .ed-side .ed-pane + .ed-pane:not([hidden]){border-left:0;border-top:1px solid var(--border)}
 .ed .ed-dock[hidden]{display:none}
 .ed .ed-dock-grip{position:absolute;left:0;right:0;top:-3px;height:6px;cursor:ns-resize;z-index:4}
 .ed .ed-pane{flex:1 1 0;min-width:0;display:flex;flex-direction:column}

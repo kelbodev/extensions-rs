@@ -280,6 +280,7 @@
   "dock.clear": "Pulisci",
   "dock.close": "Chiudi",
   "dock.resize": "Trascina per cambiare l'altezza",
+  "dock.resizeSide": "Trascina per cambiare la larghezza",
   "http.binary": "Risposta binaria ({size}): aprila nel modulo HTTP per salvarla",
   "http.createSection": "Crea la sezione",
   "http.goHandler": "Vai a {name}",

@@ -1,9 +1,13 @@
 <div class="ed">
   <div class="ed-tabs" data-role="tabs"></div>
   <nav class="ed-crumbs" data-role="crumbs" hidden data-i18n-aria-label="crumbs.label"></nav>
+  <div class="ed-row">
+  <div class="ed-col">
   <div class="ed-body" data-role="body"></div>
   <div class="ed-dock" data-role="dock" hidden>
     <div class="ed-dock-grip" data-role="dock-grip" data-i18n-title="dock.resize"></div>
+    <div class="ed-dock-tabs" data-role="dock-tabs" role="tablist" hidden></div>
+    <div class="ed-dock-panes" data-role="dock-panes">
     <section class="ed-pane" data-pane="out" hidden>
       <div class="ed-pane-head">
         <span class="ed-pane-title" data-role="pane-title"></span>
@@ -21,6 +25,12 @@
       </div>
       <div class="ed-pane-body" data-role="pane-body"></div>
     </section>
+    </div>
+  </div>
+  </div>
+  <aside class="ed-side" data-role="side" hidden>
+    <div class="ed-side-grip" data-role="side-grip" data-i18n-title="dock.resizeSide"></div>
+  </aside>
   </div>
   <div class="ed-status" data-role="status"></div>
 </div>

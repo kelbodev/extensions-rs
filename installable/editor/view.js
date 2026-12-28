@@ -1690,13 +1690,56 @@ export default {
     // ---------- Pannello in basso: output di uno script (npm) e risposta HTTP, affiancati ----------
     // Stessa API del cassetto dell'output del core (open, append, actions, clear, close), ma dentro
     // l'editor e con due riquadri. Altezza trascinando il bordo in alto, ricordata nel browser.
-    const DOCK_STORE = 'kelbo.editor.dockHeight';
+    const DOCK_STORE = 'kelbo.editor.dockHeight', SIDE_STORE = 'kelbo.editor.sideWidth';
     const dockEl = $(ctx.root, 'dock');
     {
       const h = Number((() => { try { return localStorage.getItem(DOCK_STORE); } catch { return null; } })());
       if (h >= 100) dockEl.style.setProperty('--dock-h', `${h}px`);
     }
-    function syncDock() { dockEl.hidden = [...dockEl.querySelectorAll('.ed-pane')].every(p => p.hidden); }
+    // Sotto il codice al massimo due riquadri affiancati: con più riquadri aperti compaiono le
+    // schede e si sceglie quali vedere (restano visibili gli ultimi due mostrati). A destra il
+    // pannello laterale (gli add-on con side: 'right', come gli agenti), i riquadri uno sopra l'altro.
+    const panesEl = $(ctx.root, 'dock-panes'), tabsEl = $(ctx.root, 'dock-tabs'), sideEl = $(ctx.root, 'side');
+    let dockOrder = [];
+    function syncDock(front) {
+      const open = [...panesEl.querySelectorAll(':scope > .ed-pane')].filter(p => !p.hidden);
+      dockOrder = dockOrder.filter(p => open.includes(p));
+      for (const p of open) if (!dockOrder.includes(p)) dockOrder.push(p);
+      if (front && open.includes(front)) dockOrder = [...dockOrder.filter(p => p !== front), front];
+      const visible = dockOrder.slice(-2);
+      for (const p of open) p.classList.toggle('ed-pane-off', !visible.includes(p));
+      dockEl.hidden = !open.length;
+      tabsEl.hidden = open.length <= 2;
+      tabsEl.replaceChildren(...(open.length > 2 ? open.map(p => {
+        const b = document.createElement('button'), on = visible.includes(p);
+        const title = p.querySelector('[data-role="pane-title"]')?.textContent || '';
+        b.type = 'button';
+        b.className = `ed-dock-tab${on ? ' on' : ''}`;
+        b.setAttribute('role', 'tab');
+        b.setAttribute('aria-selected', String(on));
+        b.title = title;
+        b.innerHTML = `${p.querySelector('.ed-pane-icon')?.innerHTML || ''}<span>${esc(title)}</span>`;
+        b.addEventListener('click', () => syncDock(p));
+        return b;
+      }) : []));
+      sideEl.hidden = [...sideEl.querySelectorAll(':scope > .ed-pane')].every(p => p.hidden);
+    }
+    {
+      const w = Number((() => { try { return localStorage.getItem(SIDE_STORE); } catch { return null; } })());
+      if (w >= 240) sideEl.style.setProperty('--side-w', `${w}px`);
+    }
+    // bordo a sinistra del pannello laterale: trascinandolo cambia la larghezza
+    $(ctx.root, 'side-grip').addEventListener('pointerdown', e => {
+      e.preventDefault();
+      const startX = e.clientX, startW = sideEl.offsetWidth;
+      const max = Math.max(260, ctx.root.querySelector('.ed').offsetWidth - 300);
+      const move = ev => sideEl.style.setProperty('--side-w', `${Math.min(max, Math.max(240, startW + startX - ev.clientX))}px`);
+      const up = () => {
+        window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
+        try { localStorage.setItem(SIDE_STORE, String(sideEl.offsetWidth)); } catch { /* solo per questa pagina */ }
+      };
+      window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+    });
     function makePane(name, { onClose } = {}) {
       const el = dockEl.querySelector(`[data-pane="${name}"]`);
       const body = el.querySelector('[data-role="pane-body"]');
@@ -1712,9 +1755,9 @@ export default {
           ansi = { out: ctx.ui.ansiState(), err: ctx.ui.ansiState() };
           pane.actions([]);
           el.hidden = false;
-          syncDock();
+          syncDock(el);
         },
-        title(text) { el.querySelector('[data-role="pane-title"]').textContent = text; },
+        title(text) { el.querySelector('[data-role="pane-title"]').textContent = text; if (!tabsEl.hidden) syncDock(); },
         actions(list = []) {
           el.querySelector('[data-role="pane-actions"]').replaceChildren(...list.map(a => {
             const b = document.createElement('button');
@@ -2208,9 +2251,10 @@ export default {
       }
       return out;
     }
-    // riquadro nel pannello in basso: { id, title, icon } → { body, title(text), actions(list), show(), close(), open, onClose(fn), onResize(fn) }
+    // riquadro nel pannello in basso, o a destra con side: 'right':
+    // { id, title, icon, side } → { body, title(text), actions(list), show(), close(), open, visible, onClose(fn), onResize(fn) }
     const addonPanes = new Map();
-    function addonPane({ id, title = '', icon: ic = null } = {}) {
+    function addonPane({ id, title = '', icon: ic = null, side = null } = {}) {
       if (typeof id !== 'string' || !/^[a-z0-9-]{1,40}$/.test(id)) throw new Error('editor: dockPane needs an id');
       if (addonPanes.has(id)) return addonPanes.get(id);
       const el = document.createElement('section');
@@ -2221,15 +2265,16 @@ export default {
           <span class="ed-pane-actions" data-role="pane-actions"></span>
           <button type="button" class="btn btn-ghost btn-sm" data-pane-act="close" title="${esc(t('dock.close'))}" aria-label="${esc(t('dock.close'))}">${icon('x')}</button></div>
         <div class="ed-pane-body ed-pane-raw" data-role="pane-body"></div>`;
-      dockEl.appendChild(el);
+      (side === 'right' ? sideEl : panesEl).appendChild(el);
       const closers = [], resizers = [];
       const body = el.querySelector('[data-role="pane-body"]');
-      const ro = new ResizeObserver(() => { if (!el.hidden) for (const fn of resizers) safe(fn); });
+      const ro = new ResizeObserver(() => { if (!el.hidden && body.clientWidth && body.clientHeight) for (const fn of resizers) safe(fn); });
       ro.observe(body);
       const pane = {
         body,
         get open() { return !el.hidden; },
-        title(text) { el.querySelector('[data-role="pane-title"]').textContent = String(text ?? ''); },
+        get visible() { return !el.hidden && !el.classList.contains('ed-pane-off'); },
+        title(text) { el.querySelector('[data-role="pane-title"]').textContent = String(text ?? ''); if (!tabsEl.hidden) syncDock(); },
         actions(list = []) {
           el.querySelector('[data-role="pane-actions"]').replaceChildren(...list.map(a => {
             const b = document.createElement('button');
@@ -2242,7 +2287,7 @@ export default {
             return b;
           }));
         },
-        show() { if (el.hidden) { el.hidden = false; syncDock(); } },
+        show() { el.hidden = false; syncDock(el); },
         close() { if (el.hidden) return; el.hidden = true; syncDock(); for (const fn of closers) safe(fn); editor?.view.focus(); },
         onClose(fn) { if (typeof fn === 'function') closers.push(fn); },
         onResize(fn) { if (typeof fn === 'function') resizers.push(fn); },

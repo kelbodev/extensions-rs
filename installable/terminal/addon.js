@@ -69,12 +69,20 @@ function editorAddon(ctx, editor) {
   const { esc, toast } = ctx.ui;
   let agents = [];
   const sessions = new Map(); // id → { info, term, fit, el, closeStream, queue, sending }
-  let shown = null;           // sessione mostrata nel riquadro
   let xt = null;
-  const pane = editor.dockPane({ id: 'terminal', title: t('ed.pane'), icon: 'terminal' });
-  const area = document.createElement('div');
-  area.className = 'term-ed';
-  pane.body.appendChild(area);
+  // due riquadri: le shell sotto il codice, gli agenti a destra (con un editor che non ha il lato
+  // destro finiscono anche loro sotto); ognuno mostra una sessione alla volta
+  const isAgent = s => !!s?.info.tag?.startsWith('agent:');
+  const mkPane = (id, title, ic, side) => {
+    const pane = editor.dockPane({ id, title, icon: ic, side });
+    const area = document.createElement('div');
+    area.className = 'term-ed';
+    pane.body.appendChild(area);
+    return { pane, area, shown: null, agent: side === 'right' };
+  };
+  const shellP = mkPane('terminal', t('ed.pane'), 'terminal');
+  const agentP = mkPane('agent', t('ed.agent'), 'bot', 'right');
+  const paneOf = s => (isAgent(s) ? agentP : shellP);
 
   const loadAgents = async () => { try { agents = (await ctx.api.get('/agents')).agents || []; } catch { agents = []; } editor.refresh(); };
   loadAgents();
@@ -84,6 +92,7 @@ function editorAddon(ctx, editor) {
   // l'agente a cui mandare i riferimenti: quello mostrato, altrimenti l'ultimo aperto nel progetto
   function currentAgent(project) {
     const pick = s => { const id = s?.info.tag?.startsWith('agent:') ? s.info.tag.slice(6) : null; const a = id && agents.find(x => x.id === id); return a ? { agent: a, session: s } : null; };
+    const shown = agentP.shown;
     if (alive(shown) && shown.info.projectId === project) { const p = pick(shown); if (p) return p; }
     for (const s of ofProject(project).reverse()) { const p = pick(s); if (p) return p; }
     return null;
@@ -95,7 +104,7 @@ function editorAddon(ctx, editor) {
     const el = document.createElement('div');
     el.className = 'term-ed-pane';
     el.hidden = true;
-    area.appendChild(el);
+    paneOf({ info: si }).area.appendChild(el);
     const term = new xt.Terminal({ fontSize: 13, fontFamily: termFont(), theme: termTheme(), cursorBlink: true, scrollback: 5000, macOptionIsMeta: true });
     const fit = new xt.FitAddon();
     term.loadAddon(fit);
@@ -124,11 +133,11 @@ function editorAddon(ctx, editor) {
     });
     s.closeStream = ctx.api.events(`/sessions/${encodeURIComponent(si.id)}/stream`, ev => {
       if (ev.type === 'data') term.write(ev.data);
-      else if (ev.type === 'init') { s.info = ev.data; if (shown === s) header(); }
+      else if (ev.type === 'init') { s.info = ev.data; if (paneOf(s).shown === s) header(paneOf(s)); }
       else if (ev.type === 'exit') {
         s.info.exited = true;
         term.write(`\r\n\x1b[2m[${t('exited', { code: ev.data ?? '?' })}]\x1b[0m\r\n`);
-        if (shown === s) header();
+        if (paneOf(s).shown === s) header(paneOf(s));
         editor.refresh();
       } else if (ev.type === 'closed') gone(s);
     }, () => { s.closeStream = null; });
@@ -137,15 +146,17 @@ function editorAddon(ctx, editor) {
   function gone(s) {
     s.closeStream?.(); s.term.dispose(); s.el.remove();
     sessions.delete(s.info.id);
-    if (shown === s) { shown = null; const next = [...sessions.values()].filter(x => x.info.projectId === s.info.projectId).at(-1); if (next) show(next); else pane.close(); }
+    const P = paneOf(s);
+    if (P.shown === s) { P.shown = null; const next = [...sessions.values()].filter(x => x.info.projectId === s.info.projectId && paneOf(x) === P).at(-1); if (next) show(next); else P.pane.close(); }
     editor.refresh();
   }
   const fitNow = s => { try { s.fit.fit(); } catch { /* riquadro nascosto */ } };
   function show(s, focus = true) {
-    shown = s;
-    for (const x of sessions.values()) x.el.hidden = x !== s;
-    pane.show();
-    header();
+    const P = paneOf(s);
+    P.shown = s;
+    for (const x of sessions.values()) if (paneOf(x) === P) x.el.hidden = x !== s;
+    P.pane.show();
+    header(P);
     requestAnimationFrame(() => { fitNow(s); if (focus) s.term.focus(); });
     editor.refresh();
   }
@@ -158,18 +169,19 @@ function editorAddon(ctx, editor) {
     try { for (const si of (await ctx.api.get('/sessions')).sessions) attach(si); } catch { /* nessuna */ }
   }
   async function create(target, extra = {}) {
+    const area = (extra.tag?.startsWith('agent:') ? agentP : shellP).area;
     const cols = Math.max(20, Math.floor((area.clientWidth || 800) / 8)), rows = Math.max(5, Math.floor((area.clientHeight || 200) / 16));
     const r = await ctx.api.post('/sessions', { projectId: target.project, cols, rows, ...extra });
     return attach(r.session);
   }
 
   // ---- intestazione del riquadro: sessione, nuove, agenti, pannello Terminale ----
-  function header() {
-    const s = shown;
-    pane.title(s ? `${s.info.title}${s.info.exited ? ` · ${t('ed.ended')}` : ''}` : t('ed.pane'));
+  function header(P) {
+    const s = P.shown;
+    P.pane.title(s ? `${s.info.title}${s.info.exited ? ` · ${t('ed.ended')}` : ''}` : t(P.agent ? 'ed.agent' : 'ed.pane'));
     const project = s?.info.projectId ?? editor.target()?.project ?? null;
-    const list = [...sessions.values()].filter(x => x.info.projectId === project);
-    pane.actions([
+    const list = [...sessions.values()].filter(x => x.info.projectId === project && paneOf(x) === P);
+    P.pane.actions([
       ...(list.length > 1 ? [{ icon: 'list', label: String(list.length), title: t('ed.sessions'), action: a => ctx.ui.contextMenu(a.x, a.y, list.map(x => ({ icon: x.info.tag?.startsWith('agent:') ? 'bot' : 'square-terminal', label: `${x.info.title}${x.info.exited ? ` · ${t('ed.ended')}` : ''}`, action: () => show(x) }))) }] : []),
       { icon: 'plus', title: t('ed.newShell'), action: () => newShell() },
       { icon: 'bot', title: t('ed.agents'), action: a => agentMenu(a) },
@@ -177,8 +189,10 @@ function editorAddon(ctx, editor) {
       ...(s ? [{ icon: 'trash-2', title: t('ed.closeSession'), action: () => closeSession(s) }] : []),
     ]);
   }
-  pane.onResize(() => { if (shown && !shown.el.hidden) fitNow(shown); });
-  pane.onClose(() => editor.refresh());
+  for (const P of [shellP, agentP]) {
+    P.pane.onResize(() => { if (P.shown && !P.shown.el.hidden) fitNow(P.shown); });
+    P.pane.onClose(() => editor.refresh());
+  }
   new MutationObserver(() => setTimeout(() => { const th = termTheme(); for (const s of sessions.values()) s.term.options.theme = th; }, 50))
     .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
@@ -194,7 +208,7 @@ function editorAddon(ctx, editor) {
   // Terminale: mostra (o crea) la shell del progetto; di nuovo, chiude il riquadro
   async function toggleShell(target) {
     if (!target?.project) return;
-    if (pane.open && shown?.info.projectId === target.project && !shown.info.tag?.startsWith('agent:')) { pane.close(); return; }
+    if ((shellP.pane.visible ?? shellP.pane.open) && shellP.shown?.info.projectId === target.project) { shellP.pane.close(); return; }
     try {
       await sync();
       const s = ofProject(target.project, x => !x.info.tag?.startsWith('agent:')).at(-1);
@@ -275,7 +289,7 @@ function editorAddon(ctx, editor) {
     id: 'terminal', icon: 'terminal', // square-terminal è già l'output degli script npm
     title: t('ed.terminal'),
     when: target => !!target?.project,
-    active: target => pane.open && shown?.info.projectId === target.project && !shown.info.tag?.startsWith('agent:'),
+    active: target => shellP.pane.open && shellP.shown?.info.projectId === target.project,
     run: target => toggleShell(target),
   });
   editor.addStatusAction({
@@ -283,7 +297,7 @@ function editorAddon(ctx, editor) {
     label: () => (agents.length === 1 ? agents[0].name : t('ed.agent')),
     title: () => (agents.length === 1 ? t('ed.runAgent', { agent: agents[0].name }) : agents.length ? t('ed.agentsTitle') : t('ed.configureTitle')),
     when: target => !!target?.project,
-    active: target => pane.open && shown?.info.projectId === target.project && !!shown.info.tag?.startsWith('agent:'),
+    active: target => agentP.pane.open && agentP.shown?.info.projectId === target.project,
     run: (target, anchor) => {
       if (!agents.length) configure();
       else if (agents.length === 1) runAgent(agents[0], target);
