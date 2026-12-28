@@ -4,6 +4,8 @@ All notable changes to the `terminal` extension. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-28
+
 ### Changed
 
 - In the editor the agents have their own pane on the right of the code (editor 4.2.0 or later; with older versions under the code as before), the shells stay in the pane under the code.
