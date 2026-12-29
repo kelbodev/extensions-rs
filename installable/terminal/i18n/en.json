@@ -61,5 +61,14 @@
   "errors.agent_name": "Invalid agent name",
   "errors.agent_command": "Invalid command for the agent {name} (one line, at most 2000 characters)",
   "errors.agent_mention": "Invalid file reference for the agent {name}",
-  "errors.agents_invalid": "Invalid agent list"
+  "errors.agent_commands": "Invalid quick commands of the agent {name}",
+  "errors.agents_invalid": "Invalid agent list",
+  "ed.cmdMode": "Mode",
+  "ed.cmdStop": "Interrupt",
+  "ed.cmdKey": "Send the {key} key",
+  "ed.cmdText": "Send {text} (Alt+click: write it without sending)",
+  "ed.cmdMore": "More commands",
+  "ed.cmds": "Quick commands",
+  "ed.cmdsPresets": "Defaults",
+  "ed.cmdsHelp": "Quick commands: one per line, \"label = value\" or just the text (for example /compact). A value in square brackets is a key: {keys}. They are shown above the agent's terminal: a click sends, Alt+click writes the text without sending it."
 }

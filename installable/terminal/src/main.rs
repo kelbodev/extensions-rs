@@ -386,9 +386,56 @@ fn check_agent(a: &Value) -> Result<Value> {
     };
     let mention = tpl("mention", "@{path}")?;
     let mention_lines = tpl("mentionLines", "@{path}#{start}-{end}")?;
-    Ok(
-        json!({ "id": id, "name": name, "command": command, "mention": mention, "mentionLines": mention_lines }),
-    )
+    let mut out = json!({ "id": id, "name": name, "command": command, "mention": mention, "mentionLines": mention_lines });
+    if let Some(c) = b.get("commands").filter(|v| !v.is_null()) {
+        out["commands"] = check_commands(c)
+            .ok_or_else(|| Error::new(400, "agent_commands", json!({ "name": name })))?;
+    }
+    Ok(out)
+}
+
+/// Comandi rapidi dell'agente (assenti: quelli predefiniti del suo tipo): al massimo
+/// MAX_COMMANDS, ognuno { label, key } con un tasto dell'elenco o { label, text } con il testo
+/// da scrivere (una riga)
+const MAX_COMMANDS: usize = 30;
+const COMMAND_KEYS: &[&str] = &[
+    "esc",
+    "shift-tab",
+    "tab",
+    "enter",
+    "ctrl-c",
+    "ctrl-d",
+    "ctrl-l",
+    "ctrl-o",
+    "ctrl-r",
+    "ctrl-t",
+    "ctrl-y",
+    "up",
+    "down",
+];
+fn check_commands(v: &Value) -> Option<Value> {
+    let list = v.as_array().filter(|l| l.len() <= MAX_COMMANDS)?;
+    let mut out = Vec::new();
+    for c in list {
+        let o = c.as_object()?;
+        let label = js::trim(o.get("label")?.as_str()?).to_string();
+        if label.is_empty() || js::length(&label) > 40 || has_ctrl(&label) {
+            return None;
+        }
+        match (
+            o.get("key").and_then(Value::as_str),
+            o.get("text").and_then(Value::as_str),
+        ) {
+            (Some(k), None) if COMMAND_KEYS.contains(&k) => {
+                out.push(json!({ "label": label, "key": k }))
+            }
+            (None, Some(t)) if !t.is_empty() && js::length(t) <= 200 && !has_ctrl(t) => {
+                out.push(json!({ "label": label, "text": t }))
+            }
+            _ => return None,
+        }
+    }
+    Some(Value::Array(out))
 }
 
 fn check_agents(list: Option<&Value>) -> Result<Vec<Value>> {

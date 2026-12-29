@@ -145,6 +145,16 @@ test('agenti: salvati in config con le loro regole, esportati; sessione con tito
     assert.equal(r.json.code, `terminal.${code}`, JSON.stringify(bad));
   }
   assert.equal((await api('PUT', '/agents', { agents: [ok, ok] })).json.code, 'terminal.agents_invalid');
+  // comandi rapidi: tasti dell'elenco o testo di una riga; assenti, l'agente segue i predefiniti
+  const commands = [{ label: 'Modo', key: 'shift-tab' }, { label: ' /compact ', text: '/compact' }];
+  r = await api('PUT', '/agents', { agents: [{ ...ok, commands }] });
+  assert.equal(r.status, 200, r.text);
+  assert.deepEqual(r.json.agents[0].commands, [{ label: 'Modo', key: 'shift-tab' }, { label: '/compact', text: '/compact' }]);
+  for (const bad of [[{ label: 'x', key: 'f13' }], [{ label: 'x', text: 'a\rrm' }], [{ label: '', text: 'a' }], [{ label: 'x', key: 'esc', text: 'a' }], 'x']) {
+    assert.equal((await api('PUT', '/agents', { agents: [{ ...ok, commands: bad }] })).json.code, 'terminal.agent_commands', JSON.stringify(bad));
+  }
+  r = await api('PUT', '/agents', { agents: [ok] });
+  assert.equal(r.json.agents[0].commands, undefined);
   assert.equal((await api('GET', '/agents')).json.agents.length, 1);
   // nell'esportazione, con la sua casella
   const ex = await srv.request('GET', '/api/core/config/export?sections=terminalAgents');

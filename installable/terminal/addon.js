@@ -64,6 +64,37 @@ function npmAddon(ctx, npm) {
   });
 }
 
+// ---- comandi rapidi degli agenti: tasti inviati subito, testi scritti e inviati (Alt+clic: solo
+// scritti). Senza una lista propria un agente ha quella del suo tipo, riconosciuto dal comando ----
+const KEY_SEQ = {
+  esc: '\x1b', 'shift-tab': '\x1b[Z', tab: '\t', enter: '\r', 'ctrl-c': '\x03', 'ctrl-d': '\x04', 'ctrl-l': '\x0c',
+  'ctrl-o': '\x0f', 'ctrl-r': '\x12', 'ctrl-t': '\x14', 'ctrl-y': '\x19', up: '\x1b[A', down: '\x1b[B',
+};
+const slash = list => list.map(c => ({ label: c, text: c }));
+const PRESETS = {
+  claude: t => [{ label: t('ed.cmdMode'), key: 'shift-tab' }, { label: t('ed.cmdStop'), key: 'esc' },
+    ...slash(['/clear', '/compact', '/model', '/permissions', '/resume', '/review', '/init', '/cost'])],
+  codex: t => [{ label: t('ed.cmdStop'), key: 'esc' }, ...slash(['/model', '/approvals', '/new', '/compact', '/diff', '/status', '/init'])],
+  gemini: t => [{ label: 'YOLO', key: 'ctrl-y' }, { label: t('ed.cmdStop'), key: 'esc' }, ...slash(['/clear', '/compress', '/chat', '/memory', '/tools', '/stats'])],
+};
+function agentKind(command) {
+  const first = String(command || '').trim().split(/\s+/).find(w => !/^[A-Za-z_][A-Za-z0-9_]*=/.test(w) && w !== 'npx' && w !== 'exec') || '';
+  const base = first.split(/[\\/]/).pop().replace(/\.(cmd|exe|ps1)$/i, '').toLowerCase();
+  return Object.keys(PRESETS).find(k => base === k || base.startsWith(`${k}-`)) || null;
+}
+const presetsOf = (agent, t) => { const k = agentKind(agent?.command); return k ? PRESETS[k](t) : []; };
+const commandsOf = (agent, t) => (Array.isArray(agent?.commands) ? agent.commands : presetsOf(agent, t));
+// una riga per comando: "etichetta = valore" (valore [tasto] o testo), oppure solo il testo
+const commandsToText = list => list.map(c => (c.key ? `${c.label} = [${c.key}]` : c.label === c.text ? c.text : `${c.label} = ${c.text}`)).join('\n');
+function textToCommands(text) {
+  return String(text).split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+    const i = l.indexOf(' = ');
+    const label = i > 0 ? l.slice(0, i).trim() : l, value = i > 0 ? l.slice(i + 3).trim() : l;
+    const key = /^\[([a-z-]+)\]$/.exec(value)?.[1];
+    return key ? { label, key } : { label, text: value };
+  });
+}
+
 function editorAddon(ctx, editor) {
   const { t } = ctx;
   const { esc, toast } = ctx.ui;
@@ -82,9 +113,58 @@ function editorAddon(ctx, editor) {
   };
   const shellP = mkPane('terminal', t('ed.pane'), 'terminal');
   const agentP = mkPane('agent', t('ed.agent'), 'bot', 'right');
+  // barra dei comandi rapidi sopra il terminale dell'agente
+  const bar = document.createElement('div');
+  bar.className = 'term-ed-cmds';
+  bar.hidden = true;
+  agentP.pane.body.prepend(bar);
+  function sendCommand(s, c, pasteOnly = false) {
+    if (!alive(s)) return;
+    if (c.key) s.write(KEY_SEQ[c.key] || '');
+    else {
+      s.write(c.text);
+      // l'Invio a parte: scritto insieme al testo, alcune CLI lo prendono come un incolla (a capo)
+      if (!pasteOnly) setTimeout(() => s.write('\r'), 120);
+    }
+    s.term.focus();
+  }
+  // i comandi che non ci stanno finiscono nel menu ⋯ (che c'è solo se serve)
+  function layoutBar() {
+    if (bar.hidden) return;
+    const btns = [...bar.querySelectorAll('[data-cmd]')], more = bar.querySelector('[data-more]');
+    for (const b of btns) b.hidden = false;
+    more.hidden = true;
+    if (bar.scrollWidth <= bar.clientWidth) return;
+    more.hidden = false;
+    for (let i = btns.length - 1; i >= 0 && bar.scrollWidth > bar.clientWidth; i--) btns[i].hidden = true;
+  }
+  new ResizeObserver(() => layoutBar()).observe(bar);
+  function renderBar() {
+    const s = agentP.shown;
+    const id = s?.info.tag?.startsWith('agent:') ? s.info.tag.slice(6) : null;
+    const agent = id && agents.find(a => a.id === id);
+    const list = agent && alive(s) ? commandsOf(agent, t) : [];
+    bar.hidden = !list.length;
+    agentP.area.classList.toggle('term-ed-with-cmds', !bar.hidden);
+    const btn = (c, i) => `<button type="button" class="btn btn-ghost btn-sm term-ed-cmd" data-cmd="${i}" title="${esc(c.key ? t('ed.cmdKey', { key: c.key }) : t('ed.cmdText', { text: c.text }))}">${esc(c.label)}</button>`;
+    bar.innerHTML = list.map(btn).join('')
+      + `<button type="button" class="btn btn-ghost btn-sm term-ed-more" data-more title="${esc(t('ed.cmdMore'))}" aria-label="${esc(t('ed.cmdMore'))}">${ctx.ui.icon('ellipsis')}</button>`;
+    layoutBar();
+    bar.onclick = e => {
+      const b = e.target.closest('[data-cmd]');
+      if (b) { sendCommand(s, list[Number(b.dataset.cmd)], e.altKey); return; }
+      const more = e.target.closest('[data-more]');
+      if (more) {
+        const r = more.getBoundingClientRect();
+        const hidden = [...bar.querySelectorAll('[data-cmd]')].filter(b => b.hidden).map(b => list[Number(b.dataset.cmd)]);
+        ctx.ui.contextMenu(r.left, r.bottom + 2, hidden.map(c => ({ label: c.label, action: () => sendCommand(s, c) })));
+      }
+    };
+    requestAnimationFrame(() => { if (alive(s) && !s.el.hidden) fitNow(s); });
+  }
   const paneOf = s => (isAgent(s) ? agentP : shellP);
 
-  const loadAgents = async () => { try { agents = (await ctx.api.get('/agents')).agents || []; } catch { agents = []; } editor.refresh(); };
+  const loadAgents = async () => { try { agents = (await ctx.api.get('/agents')).agents || []; } catch { agents = []; } editor.refresh(); renderBar(); };
   loadAgents();
   const alive = s => s && !s.info.exited;
   const ofProject = (project, test = () => true) => [...sessions.values()].filter(s => s.info.projectId === project && alive(s) && test(s));
@@ -133,11 +213,11 @@ function editorAddon(ctx, editor) {
     });
     s.closeStream = ctx.api.events(`/sessions/${encodeURIComponent(si.id)}/stream`, ev => {
       if (ev.type === 'data') term.write(ev.data);
-      else if (ev.type === 'init') { s.info = ev.data; if (paneOf(s).shown === s) header(paneOf(s)); }
+      else if (ev.type === 'init') { s.info = ev.data; if (paneOf(s).shown === s) { header(paneOf(s)); if (paneOf(s) === agentP) renderBar(); } }
       else if (ev.type === 'exit') {
         s.info.exited = true;
         term.write(`\r\n\x1b[2m[${t('exited', { code: ev.data ?? '?' })}]\x1b[0m\r\n`);
-        if (paneOf(s).shown === s) header(paneOf(s));
+        if (paneOf(s).shown === s) { header(paneOf(s)); if (paneOf(s) === agentP) renderBar(); }
         editor.refresh();
       } else if (ev.type === 'closed') gone(s);
     }, () => { s.closeStream = null; });
@@ -157,6 +237,7 @@ function editorAddon(ctx, editor) {
     for (const x of sessions.values()) if (paneOf(x) === P) x.el.hidden = x !== s;
     P.pane.show();
     header(P);
+    if (P === agentP) renderBar();
     requestAnimationFrame(() => { fitNow(s); if (focus) s.term.focus(); });
     editor.refresh();
   }
@@ -253,6 +334,10 @@ function editorAddon(ctx, editor) {
         <label>${esc(t('ed.mention'))} <input class="form-input form-input-sm term-mono" data-f="mention" value="${esc(a.mention ?? '@{path}')}" maxlength="200" spellcheck="false"></label>
         <label>${esc(t('ed.mentionLines'))} <input class="form-input form-input-sm term-mono" data-f="mentionLines" value="${esc(a.mentionLines ?? '@{path}#{start}-{end}')}" maxlength="200" spellcheck="false"></label>
       </div>
+      <label class="term-agent-cmds">${esc(t('ed.cmds'))}
+        <textarea class="form-input form-input-sm term-mono" data-f="commands" rows="4" spellcheck="false">${esc(commandsToText(commandsOf(a, t)))}</textarea>
+        <button type="button" class="btn btn-ghost btn-sm" data-presets>${ctx.ui.icon('rotate-ccw')} ${esc(t('ed.cmdsPresets'))}</button>
+      </label>
     </div>`;
   function configure() {
     ctx.ui.openModal(t('ed.configureTitle'), `<div class="term-agents">
@@ -260,6 +345,7 @@ function editorAddon(ctx, editor) {
         <div data-agents>${agents.map(row).join('')}</div>
         <button type="button" class="btn btn-ghost btn-sm" data-add>${ctx.ui.icon('plus')} ${esc(t('ed.add'))}</button>
         <p class="term-agents-help">${esc(t('ed.mentionHelp'))}</p>
+        <p class="term-agents-help">${esc(t('ed.cmdsHelp', { keys: Object.keys(KEY_SEQ).join(', ') }))}</p>
       </div>`,
     `<button class="btn btn-ghost" onclick="UI.closeModal()">${esc(t('ed.cancel'))}</button><button class="btn btn-primary" data-save-agents>${ctx.ui.icon('save')} ${esc(t('ed.save'))}</button>`);
     const box = document.querySelector('.term-agents');
@@ -269,14 +355,23 @@ function editorAddon(ctx, editor) {
       if (e.target.closest('[data-add]')) { list.insertAdjacentHTML('beforeend', row({ id: newId() })); list.lastElementChild.querySelector('[data-f="name"]').focus(); }
       const del = e.target.closest('[data-del]');
       if (del) del.closest('.term-agent').remove();
+      const pre = e.target.closest('[data-presets]');
+      if (pre) {
+        const el = pre.closest('.term-agent');
+        el.querySelector('[data-f="commands"]').value = commandsToText(presetsOf({ command: el.querySelector('[data-f="command"]').value }, t));
+      }
     });
     document.querySelector('[data-save-agents]').addEventListener('click', async () => {
       const next = [...list.querySelectorAll('.term-agent')].map(el => {
         const v = f => el.querySelector(`[data-f="${f}"]`).value;
-        return { id: el.dataset.id, name: v('name').trim(), command: v('command').trim(), mention: v('mention'), mentionLines: v('mentionLines') };
+        const command = v('command').trim(), commands = textToCommands(v('commands'));
+        // uguali a quelli del suo tipo: nessuna lista propria (seguono i predefiniti)
+        const same = JSON.stringify(commands) === JSON.stringify(presetsOf({ command }, t));
+        return { id: el.dataset.id, name: v('name').trim(), command, mention: v('mention'), mentionLines: v('mentionLines'), ...(same ? {} : { commands }) };
       }).filter(a => a.name || a.command);
       try {
         agents = (await ctx.api.put('/agents', { agents: next })).agents;
+        renderBar();
         ctx.ui.closeModal();
         toast(t('ed.saved'), 'success');
         editor.refresh();

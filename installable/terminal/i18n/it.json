@@ -61,5 +61,14 @@
   "errors.agent_name": "Nome dell'agente non valido",
   "errors.agent_command": "Comando dell'agente {name} non valido (una riga, al massimo 2000 caratteri)",
   "errors.agent_mention": "Riferimento al file dell'agente {name} non valido",
-  "errors.agents_invalid": "Elenco degli agenti non valido"
+  "errors.agent_commands": "Comandi rapidi dell'agente {name} non validi",
+  "errors.agents_invalid": "Elenco degli agenti non valido",
+  "ed.cmdMode": "Modalità",
+  "ed.cmdStop": "Interrompi",
+  "ed.cmdKey": "Invia il tasto {key}",
+  "ed.cmdText": "Invia {text} (Alt+clic: lo scrive senza inviarlo)",
+  "ed.cmdMore": "Altri comandi",
+  "ed.cmds": "Comandi rapidi",
+  "ed.cmdsPresets": "Predefiniti",
+  "ed.cmdsHelp": "Comandi rapidi: uno per riga, \"etichetta = valore\" oppure solo il testo (per esempio /compact). Un valore tra parentesi quadre è un tasto: {keys}. Si vedono sopra il terminale dell'agente: il clic invia, Alt+clic scrive il testo senza inviarlo."
 }
