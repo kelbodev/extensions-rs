@@ -26,6 +26,8 @@ struct State {
     sections: Vec<Section>,
     /// stream e download aperti: id → il client se n'è andato
     streams: Mutex<HashMap<u64, Arc<AtomicBool>>>,
+    /// il core accetta le righe SSE come notifiche (senza aspettare la risposta)
+    sse_notify: bool,
 }
 
 /// Avvia l'estensione: si collega a Kelbo (variabili `KELBO_EXT_*`), crea l'istanza con `create`
@@ -92,6 +94,7 @@ where
         ext,
         sections,
         streams: Mutex::new(HashMap::new()),
+        sse_notify: hello["sseNotify"] == true,
     });
     // fine: Kelbo ha chiuso la connessione (dopo `ext.shutdown`, o se n'è andato)
     let _ = done_rx.recv();
@@ -195,6 +198,7 @@ fn request(rpc: &Arc<Rpc>, st: &State, method: &str, p: &Value) -> Result<Value>
                     rpc: rpc.clone(),
                     sid,
                     closed,
+                    notify: st.sse_notify,
                 });
                 ext.stream(s(p, "handler"), &req(), sse)
             } else {
@@ -403,12 +407,20 @@ struct RemoteSse {
     rpc: Arc<Rpc>,
     sid: u64,
     closed: Arc<AtomicBool>,
+    notify: bool,
 }
 
 impl RemoteSse {
     fn send_line(&self, params: Value) -> bool {
         if self.closed() {
             return false;
+        }
+        // Con un core che le accetta, le righe partono come notifiche: chi scrive (per esempio il
+        // terminale, a ogni pezzo di output e per ogni pagina collegata) non aspetta il giro fino
+        // al core. Che il client se ne sia andato lo dice il core con "stream.closed".
+        if self.notify {
+            self.rpc.notify("sse.send", params);
+            return !self.rpc.is_closed();
         }
         let ok = self
             .rpc
