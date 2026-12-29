@@ -4,6 +4,8 @@ All notable changes to the `terminal` extension. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+## [3.3.0] - 2026-12-29
+
 ### Added
 
 - Quick commands for the agents, above the agent's terminal in the editor: keys sent at once (mode switch, interrupt) and commands written and sent (Alt+click: written without sending), with defaults for Claude Code, Codex CLI and Gemini CLI recognized from the agent's command. Each agent's list can be changed in the agents' configuration (`commands`, validated: keys from a fixed list, one-line texts).
