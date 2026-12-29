@@ -4,6 +4,8 @@ All notable changes to the `kubectl` extension. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+## [3.1.1] - 2026-12-29
+
 ### Fixed
 
 - The lines of the streams (SSE) reach Kelbo without waiting for its answer, with Kelbo 3.0.0-beta.3 or later: the handler that writes them is no longer held by every line (with the terminal, the input and the opening of the streams could wait seconds while an agent redraws the screen). With older versions of Kelbo as before.
