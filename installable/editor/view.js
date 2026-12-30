@@ -1347,7 +1347,10 @@ export default {
       const doc = view.state.doc;
       // la parte visibile, con un po' di margine sopra e sotto
       const from = doc.lineAt(Math.max(0, view.viewport.from)).number, to = doc.lineAt(Math.min(doc.length, view.viewport.to)).number;
-      const range = { start: { line: Math.max(0, from - 1 - 40), character: 0 }, end: { line: Math.min(doc.lines, to + 40), character: 0 } };
+      // LSP conta le righe da 0: l'ultima è doc.lines - 1, e la fine sta alla fine della riga (una
+      // riga oltre l'ultima manda in errore il server di TypeScript: "Debug Failure. Bad line number")
+      const last = Math.min(doc.lines, to + 40);
+      const range = { start: { line: Math.max(0, from - 1 - 40), character: 0 }, end: { line: last - 1, character: doc.line(last).length } };
       const results = await Promise.all(list.map(srv => lspRequest(tab, srv, 'textDocument/inlayHint', { range })));
       if (seq !== hintSeq || editor?.view !== view) return;
       if (view.state.doc !== doc) { scheduleHints(300); return; } // testo cambiato nel frattempo: di nuovo

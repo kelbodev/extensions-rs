@@ -4,6 +4,10 @@ All notable changes to the `editor` extension. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Fixed
+
+- Inlay hints: the range asked to the language server ended one line past the last one when the end of the file was on screen (LSP counts lines from 0), and the TypeScript server, also inside the Angular one, failed with "Debug Failure. Bad line number" and then answered slowly; it now ends at the end of the last line.
+
 ## [4.2.1] - 2026-12-29
 
 ### Fixed
