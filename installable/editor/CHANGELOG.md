@@ -4,6 +4,8 @@ All notable changes to the `editor` extension. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [4.2.3] - 2026-12-30
+
 ### Fixed
 - Language servers: messages to a server go through a queue written by a thread of its own, as Node does. Before, a message was written to the server's stdin directly, and when the server was busy and not reading (Angular on a large file) the write waited, holding the lock every other message needed: the replies to the server's own requests could not be sent, every `lsp/change` and request waited too (10 s and more), and the browser, with its few connections all taken, stopped the whole page.
 

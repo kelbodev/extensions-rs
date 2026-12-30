@@ -1220,7 +1220,7 @@ dependencies = [
 
 [[package]]
 name = "kelbo-editor"
-version = "4.2.2"
+version = "4.2.3"
 dependencies = [
  "kelbo-ext",
  "kelbo-ext-process",
