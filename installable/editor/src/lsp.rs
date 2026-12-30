@@ -10,7 +10,7 @@ use kelbo_ext::{Ctx, Error, Map, Request, Result, Sse, Value, js, json};
 use std::collections::{HashMap, HashSet};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Child, ChildStdin, Command, Stdio};
+use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc;
 use std::sync::{Arc, Condvar, Mutex};
@@ -259,7 +259,9 @@ pub struct Server {
     inner: Mutex<Inner>,
     ready: (Mutex<Option<bool>>, Condvar),
     child: Mutex<Option<Child>>,
-    stdin: Mutex<Option<ChildStdin>>,
+    /// coda verso lo stdin del server: la scrive un thread suo, così chi manda un messaggio non
+    /// aspetta mai il server (come lo stdin di Node); None quando il server è fermo
+    stdin: Mutex<Option<mpsc::Sender<Vec<u8>>>>,
     pending: Mutex<HashMap<u64, mpsc::Sender<Reply>>>,
     next_id: AtomicU64,
 }
@@ -568,7 +570,17 @@ impl Lsp {
             .map_err(|e| json!({ "error": slice(&e.to_string(), 2000) }))?;
         let stdout = child.stdout.take().expect("stdout");
         let stderr = child.stderr.take().expect("stderr");
-        *s.stdin.lock().expect("stdin") = child.stdin.take();
+        if let Some(mut w) = child.stdin.take() {
+            let (tx, rx) = mpsc::channel::<Vec<u8>>();
+            std::thread::spawn(move || {
+                for out in rx {
+                    if w.write_all(&out).and_then(|_| w.flush()).is_err() {
+                        return;
+                    }
+                }
+            });
+            *s.stdin.lock().expect("stdin") = Some(tx);
+        }
         *s.child.lock().expect("processo") = Some(child);
         let me = self.me();
         let s2 = s.clone();
@@ -681,8 +693,8 @@ impl Lsp {
         if s.inner.lock().expect("server").exited {
             return false;
         }
-        let mut stdin = s.stdin.lock().expect("stdin");
-        let Some(w) = stdin.as_mut() else {
+        let stdin = s.stdin.lock().expect("stdin");
+        let Some(w) = stdin.as_ref() else {
             return false;
         };
         let mut m = Map::new();
@@ -691,8 +703,7 @@ impl Lsp {
         let body = serde_json::to_vec(&Value::Object(m)).unwrap_or_default();
         let mut out = format!("Content-Length: {}\r\n\r\n", body.len()).into_bytes();
         out.extend_from_slice(&body);
-        let _ = w.write_all(&out).and_then(|_| w.flush());
-        true
+        w.send(out).is_ok()
     }
     fn notify(&self, s: &Server, method: &str, params: Value) -> bool {
         let mut m = Map::new();

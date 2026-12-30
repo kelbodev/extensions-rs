@@ -222,7 +222,9 @@ struct Session {
     tag: Value,
     created_at: String,
     master: Mutex<Box<dyn MasterPty + Send>>,
-    writer: Mutex<Box<dyn Write + Send>>,
+    /// coda verso il pty: la scrive un thread suo, così l'input non aspetta mai che il programma
+    /// legga (il buffer del pty è piccolo, su macOS circa 1 KB), come node-pty
+    writer: Mutex<Sender<Vec<u8>>>,
     killer: Mutex<Box<dyn ChildKiller + Send + Sync>>,
     state: Mutex<State>,
 }
@@ -251,8 +253,11 @@ impl Session {
         });
     }
     fn write(&self, data: &str) {
-        let mut w = self.writer.lock().expect("pty");
-        let _ = w.write_all(data.as_bytes()).and_then(|_| w.flush());
+        let _ = self
+            .writer
+            .lock()
+            .expect("pty")
+            .send(data.as_bytes().to_vec());
     }
 }
 
@@ -560,7 +565,19 @@ impl Terminal {
         let mut child = pair.slave.spawn_command(cmd).map_err(Error::internal)?;
         drop(pair.slave);
         let mut reader = pair.master.try_clone_reader().map_err(Error::internal)?;
-        let writer = pair.master.take_writer().map_err(Error::internal)?;
+        let mut pty_in = pair.master.take_writer().map_err(Error::internal)?;
+        let (writer, input) = mpsc::channel::<Vec<u8>>();
+        std::thread::spawn(move || {
+            for data in input {
+                if pty_in
+                    .write_all(&data)
+                    .and_then(|_| pty_in.flush())
+                    .is_err()
+                {
+                    return;
+                }
+            }
+        });
         let killer = child.clone_killer();
         let pid = child.process_id().map(Value::from).unwrap_or(Value::Null);
 
