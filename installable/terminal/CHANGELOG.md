@@ -4,6 +4,8 @@ All notable changes to the `terminal` extension. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+## [3.3.2] - 2026-12-30
+
 ### Fixed
 - Input to a terminal goes through a queue written by a thread of its own, as node-pty does: when the program is not reading (a busy agent, a long paste; the pty input buffer of macOS is about 1 KB) the request no longer waits, holding one of the browser's connections.
 
