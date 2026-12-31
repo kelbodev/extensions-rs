@@ -244,10 +244,16 @@
       "kelbo": ">=3",
       "kelbo3": ">=3.0.0-beta.5",
       "kinds": [
-        "component"
+        "component",
+        "addon"
       ],
       "repo": "https://github.com/kelbodev/extensions-rs.git",
-      "path": "installable/jira"
+      "path": "installable/jira",
+      "addon": {
+        "host": "git",
+        "version": ">=1.3",
+        "optional": true
+      }
     },
     {
       "code": "kubectl",

@@ -143,6 +143,15 @@
     "js": "view.js",
     "css": "style.css"
   },
+  "addon": {
+    "host": "git",
+    "version": ">=1.3",
+    "js": "addon.js",
+    "points": [
+      "commit-message"
+    ],
+    "optional": true
+  },
   "mcp": {
     "tools": [
       {
