@@ -1,0 +1,143 @@
+{
+  "name": {
+    "it": "Documenti",
+    "en": "Documents"
+  },
+  "code": "documents",
+  "version": "0.1.0",
+  "transport": {
+    "ws": true
+  },
+  "kelbo": ">=3",
+  "kelbo3": ">=3.0.0-beta.5",
+  "devdock": ">=3",
+  "description": {
+    "it": "Documentale del progetto: cartelle virtuali di collegamenti a file del disco (md, txt, pdf, docx, Excel, PowerPoint, immagini), anteprima, modifica di Markdown e testo, descrizioni e ricerca nel testo",
+    "en": "Project documents: virtual folders of links to files on disk (md, txt, pdf, docx, Excel, PowerPoint, images), preview, editing of Markdown and text, descriptions and full-text search"
+  },
+  "color": "#8b5cf6",
+  "icon": "folder-open",
+  "position": "tab",
+  "order": 58,
+  "backend": {
+    "executable": "kelbo-documents",
+    "module": "kelbo2.js",
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/spaces",
+        "handler": "listSpaces"
+      },
+      {
+        "method": "GET",
+        "path": "/spaces/:space",
+        "handler": "getSpace"
+      },
+      {
+        "method": "POST",
+        "path": "/spaces/:space/folders",
+        "handler": "addFolder"
+      },
+      {
+        "method": "PUT",
+        "path": "/spaces/:space/folders/:folder",
+        "handler": "updateFolder"
+      },
+      {
+        "method": "DELETE",
+        "path": "/spaces/:space/folders/:folder",
+        "handler": "deleteFolder"
+      },
+      {
+        "method": "POST",
+        "path": "/spaces/:space/docs",
+        "handler": "addDocs"
+      },
+      {
+        "method": "GET",
+        "path": "/spaces/:space/docs/:doc",
+        "handler": "getDoc"
+      },
+      {
+        "method": "PUT",
+        "path": "/spaces/:space/docs/:doc",
+        "handler": "updateDoc"
+      },
+      {
+        "method": "DELETE",
+        "path": "/spaces/:space/docs/:doc",
+        "handler": "deleteDoc"
+      },
+      {
+        "method": "POST",
+        "path": "/spaces/:space/docs/:doc/reindex",
+        "handler": "reindexDoc"
+      },
+      {
+        "method": "POST",
+        "path": "/spaces/:space/docs/:doc/relink",
+        "handler": "relinkDoc"
+      },
+      {
+        "method": "GET",
+        "path": "/spaces/:space/docs/:doc/candidates",
+        "handler": "candidates"
+      },
+      {
+        "method": "PUT",
+        "path": "/spaces/:space/docs/:doc/text",
+        "handler": "saveText"
+      },
+      {
+        "method": "POST",
+        "path": "/spaces/:space/docs/:doc/open",
+        "handler": "openDoc"
+      },
+      {
+        "method": "GET",
+        "path": "/spaces/:space/docs/:doc/raw",
+        "handler": "raw",
+        "download": true
+      },
+      {
+        "method": "GET",
+        "path": "/spaces/:space/docs/:doc/asset",
+        "handler": "asset",
+        "download": true
+      },
+      {
+        "method": "GET",
+        "path": "/browse",
+        "handler": "browse"
+      },
+      {
+        "method": "GET",
+        "path": "/browse/count",
+        "handler": "countDir"
+      },
+      {
+        "method": "GET",
+        "path": "/search",
+        "handler": "search"
+      },
+      {
+        "method": "GET",
+        "path": "/vendor/fonts/:file",
+        "handler": "vendorFont",
+        "download": true
+      },
+      {
+        "method": "GET",
+        "path": "/vendor/:file",
+        "handler": "vendor",
+        "download": true
+      }
+    ]
+  },
+  "frontend": {
+    "html": "view.html",
+    "sidebar": "sidebar.html",
+    "js": "view.js",
+    "css": "style.css"
+  }
+}

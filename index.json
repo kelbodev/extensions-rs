@@ -184,6 +184,26 @@
       "path": "installable/docker"
     },
     {
+      "code": "documents",
+      "name": {
+        "it": "Documenti",
+        "en": "Documents"
+      },
+      "description": {
+        "it": "Documentale del progetto: cartelle virtuali di collegamenti a file del disco (md, txt, pdf, docx, Excel, PowerPoint, immagini), anteprima, modifica di Markdown e testo, descrizioni e ricerca nel testo",
+        "en": "Project documents: virtual folders of links to files on disk (md, txt, pdf, docx, Excel, PowerPoint, images), preview, editing of Markdown and text, descriptions and full-text search"
+      },
+      "icon": "folder-open",
+      "version": "0.1.0",
+      "kelbo": ">=3",
+      "kelbo3": ">=3.0.0-beta.5",
+      "kinds": [
+        "component"
+      ],
+      "repo": "https://github.com/kelbodev/extensions-rs.git",
+      "path": "installable/documents"
+    },
+    {
       "code": "editor",
       "name": {
         "it": "Editor",
