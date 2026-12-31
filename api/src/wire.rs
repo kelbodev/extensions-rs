@@ -9,7 +9,7 @@ use std::io::{BufRead, BufReader, Write};
 use std::net::TcpStream;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
 
 /// Versione del protocollo: il core rifiuta un eseguibile che ne parla un'altra
 pub const PROTOCOL: u32 = 1;
@@ -19,7 +19,7 @@ const EXT_ERROR: i64 = -32000;
 
 /// Un messaggio in arrivo che non è una risposta
 pub enum Incoming {
-    /// Va risposto con `Rpc::reply` (gestito su un thread suo)
+    /// Va risposto con `Rpc::reply` (gestito su un thread suo, dopo le notifiche arrivate prima)
     Request {
         id: Value,
         method: String,
@@ -43,7 +43,9 @@ pub struct Rpc {
 impl Rpc {
     /// Avvia la lettura della connessione: le richieste vanno a `handler` ciascuna su un thread
     /// suo (una può richiamare l'altro capo e aspettare), le notifiche in ordine su un thread
-    /// dedicato. `on_close` quando la connessione finisce.
+    /// dedicato. Una richiesta parte quando sono state gestite le notifiche arrivate prima di lei:
+    /// `sse.end` dopo l'ultimo `sse.send` mandato come notifica, che altrimenti poteva perdersi.
+    /// `on_close` quando la connessione finisce.
     pub fn start(
         stream: TcpStream,
         handler: Handler,
@@ -58,15 +60,26 @@ impl Rpc {
             closed: AtomicBool::new(false),
         });
         let (ntx, nrx) = mpsc::channel::<(String, Value)>();
+        // notifiche gestite (u64::MAX quando il thread delle notifiche è finito)
+        let handled = Arc::new((Mutex::new(0u64), Condvar::new()));
         {
             let rpc = rpc.clone();
             let handler = handler.clone();
+            let handled = handled.clone();
             std::thread::Builder::new()
                 .name("kelbo-rpc-notify".into())
                 .spawn(move || {
+                    let bump = |n: Option<u64>| {
+                        let (m, cv) = &*handled;
+                        let mut done = m.lock().expect("rpc");
+                        *done = n.unwrap_or(*done + 1);
+                        cv.notify_all();
+                    };
                     for (method, params) in nrx {
                         handler(&rpc, Incoming::Notification { method, params });
+                        bump(None);
                     }
+                    bump(Some(u64::MAX));
                 })?;
         }
         let me = rpc.clone();
@@ -75,6 +88,7 @@ impl Rpc {
             .spawn(move || {
                 let mut lines = BufReader::new(reader);
                 let mut line = String::new();
+                let mut received = 0u64; // notifiche lette finora
                 loop {
                     line.clear();
                     match lines.read_line(&mut line) {
@@ -89,9 +103,13 @@ impl Rpc {
                         (Some(m), Some(id)) if !id.is_null() => {
                             let (rpc, handler, id) = (me.clone(), handler.clone(), id.clone());
                             let (m, params) = (m.to_string(), msg["params"].clone());
+                            let (handled, before) = (handled.clone(), received);
                             let _ = std::thread::Builder::new()
                                 .name("kelbo-rpc-call".into())
                                 .spawn(move || {
+                                    let (lock, cv) = &*handled;
+                                    let done = lock.lock().expect("rpc");
+                                    drop(cv.wait_while(done, |d| *d < before).expect("rpc"));
                                     handler(
                                         &rpc,
                                         Incoming::Request {
@@ -103,6 +121,7 @@ impl Rpc {
                                 });
                         }
                         (Some(m), _) => {
+                            received += 1;
                             let _ = ntx.send((m.to_string(), msg["params"].clone()));
                         }
                         (None, Some(id)) => {
@@ -469,5 +488,40 @@ mod tests {
         assert_eq!(got, ["n0", "n1", "n2", "n3", "n4"]);
         rb.close();
         assert!(ra.call("somma", json!({ "a": 1 })).is_err());
+    }
+
+    // le notifiche arrivate prima di una richiesta sono gestite prima di lei (l'ultimo
+    // "sse.send" mandato come notifica prima di "sse.end")
+    #[test]
+    fn richiesta_dopo_le_notifiche_precedenti() {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = l.local_addr().unwrap().port();
+        let a = TcpStream::connect(("127.0.0.1", port)).unwrap();
+        let (b, _) = l.accept().unwrap();
+        let seen = Arc::new(Mutex::new(Vec::<String>::new()));
+        let log = seen.clone();
+        let _rb = Rpc::start(
+            b,
+            Arc::new(move |rpc, m| match m {
+                Incoming::Notification { method, .. } => {
+                    std::thread::sleep(std::time::Duration::from_millis(30));
+                    log.lock().unwrap().push(method);
+                }
+                Incoming::Request { id, method, .. } => {
+                    log.lock().unwrap().push(method);
+                    rpc.reply(id, Ok(Value::Null));
+                }
+            }),
+            Box::new(|| {}),
+        )
+        .unwrap();
+        let ra = Rpc::start(a, Arc::new(|_, _| {}), Box::new(|| {})).unwrap();
+        for round in 0..3 {
+            ra.notify("send1", json!({}));
+            ra.notify("send2", json!({}));
+            ra.call_ext("end", json!({})).unwrap();
+            let got = seen.lock().unwrap().clone();
+            assert_eq!(got[round * 3..], ["send1", "send2", "end"], "giro {round}");
+        }
     }
 }
