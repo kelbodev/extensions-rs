@@ -426,20 +426,32 @@ impl Inner {
             no_stderr: false,
             env: &[],
         };
+        // "avviato" prima di lanciarlo: uno script brevissimo può finire (e la sua uscita essere
+        // registrata) prima che spawn_with torni, e dopo non va riportato a "in esecuzione"
+        {
+            let mut st = self.lock();
+            let Some(pd) = st.by_uid(uid) else { return };
+            pd.started_at = json!(kelbo_ext::iso_now());
+            pd.running = true;
+            pd.exit_code = Value::Null;
+            pd.ports_key = String::new();
+        }
         match process::spawn_with(&line.command, &line.args, opts, output, exit) {
             Ok(proc) => {
-                {
+                let ended = {
                     let mut st = self.lock();
                     let Some(pd) = st.by_uid(uid) else { return };
                     pd.pid = Some(json!(proc.pid()));
                     pd.proc = Some(proc.clone());
-                    pd.started_at = json!(kelbo_ext::iso_now());
-                    pd.running = true;
-                    pd.exit_code = Value::Null;
-                    pd.ports_key = String::new();
                     log(pd, format!("{header}{cmd_text} (pid {})\n", proc.pid()));
+                    !pd.running
+                };
+                // già finito: le pagine vedono comunque "partito" e poi "finito"
+                if ended {
+                    self.notify_end();
+                } else {
+                    self.notify();
                 }
-                self.notify();
                 for secs in [3, 10] {
                     let me = self.me.clone();
                     std::thread::spawn(move || {
