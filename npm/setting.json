@@ -1,7 +1,8 @@
 {
   "name": "NPM",
   "code": "npm",
-  "version": "1.3.0",
+  "version": "1.4.0",
+  "transport": { "ws": true },
   "kelbo": "^2.0",
   "description": {
     "it": "Script di package.json dei progetti come processi tracciati, porte in ascolto, dipendenze e aggiornamenti",
