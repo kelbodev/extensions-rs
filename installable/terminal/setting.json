@@ -5,6 +5,7 @@
   },
   "code": "terminal",
   "version": "3.3.2",
+  "transport": { "ws": true },
   "kelbo": ">=3",
   "kelbo3": ">=3.0.0-alpha.5",
   "devdock": ">=3",

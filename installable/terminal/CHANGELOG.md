@@ -4,6 +4,9 @@ All notable changes to the `terminal` extension. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Changed
+- Requests and streams go on the page's WebSocket (`"transport": { "ws": true }`, Kelbo 3.0.0-beta.5): about three times faster than a request each, and they no longer take the browser's connections. With an older Kelbo, or when the WebSocket cannot be opened, they go over HTTP as before.
+
 ## [3.3.2] - 2026-12-30
 
 ### Fixed
