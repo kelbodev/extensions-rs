@@ -194,7 +194,7 @@
         "en": "Project documents: virtual folders of links to files on disk (md, txt, pdf, docx, Excel, PowerPoint, images), preview, editing of Markdown and text, descriptions and full-text search"
       },
       "icon": "folder-open",
-      "version": "0.1.0",
+      "version": "1.0.0",
       "kelbo": ">=3",
       "kelbo3": ">=3.0.0-beta.5",
       "kinds": [

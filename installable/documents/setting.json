@@ -4,7 +4,7 @@
     "en": "Documents"
   },
   "code": "documents",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "transport": {
     "ws": true
   },

@@ -4,6 +4,8 @@ All notable changes to the `documents` extension. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-31
+
 ### Added
 - First version, Kelbo 3 only (an executable in Rust; requests on the page's WebSocket). Not exported: everything is in an SQLite database in the extension's data folder, nothing in `config.json`.
 - A "General" space and one per project, with virtual folders (nested, renamed and moved by dragging) holding links to files on disk, never copies. The same file can be linked in several folders. Files inside a project are linked relative to the project folder.
