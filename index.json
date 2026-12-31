@@ -210,6 +210,26 @@
       }
     },
     {
+      "code": "jira",
+      "name": {
+        "it": "Jira",
+        "en": "Jira"
+      },
+      "description": {
+        "it": "Jira Cloud per i progetti: le issue assegnate a te e quelle libere, inizio lavoro con il branch, transizioni, commenti, tempo lavorato e la issue per gli agenti (MCP)",
+        "en": "Jira Cloud for the projects: the issues assigned to you and the unassigned ones, start work with a branch, transitions, comments, logged time and the issue for the agents (MCP)"
+      },
+      "icon": "kanban",
+      "version": "0.1.0",
+      "kelbo": ">=3",
+      "kelbo3": ">=3.0.0-beta.5",
+      "kinds": [
+        "component"
+      ],
+      "repo": "https://github.com/kelbodev/extensions-rs.git",
+      "path": "installable/jira"
+    },
+    {
       "code": "kubectl",
       "name": {
         "it": "Kubernetes",

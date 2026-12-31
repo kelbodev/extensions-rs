@@ -1,0 +1,19 @@
+[package]
+name = "kelbo-jira"
+version = "0.1.0"
+description = "Jira Cloud for Kelbo 3: the project's issues, start work with a branch, transitions, comments and worklogs"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "kelbo-jira"
+path = "src/main.rs"
+
+[dependencies]
+kelbo-ext.workspace = true
+kelbo-ext-process.workspace = true
+serde_json.workspace = true
+regex = "1"
+ureq = { version = "3", features = ["platform-verifier"] }

@@ -1,0 +1,172 @@
+{
+  "name": {
+    "it": "Jira",
+    "en": "Jira"
+  },
+  "code": "jira",
+  "version": "0.1.0",
+  "transport": {
+    "ws": true
+  },
+  "kelbo": ">=3",
+  "kelbo3": ">=3.0.0-beta.5",
+  "devdock": ">=3",
+  "description": {
+    "it": "Jira Cloud per i progetti: le issue assegnate a te e quelle libere, inizio lavoro con il branch, transizioni, commenti, tempo lavorato e la issue per gli agenti (MCP)",
+    "en": "Jira Cloud for the projects: the issues assigned to you and the unassigned ones, start work with a branch, transitions, comments, logged time and the issue for the agents (MCP)"
+  },
+  "color": "#2684ff",
+  "icon": "kanban",
+  "position": "tab",
+  "order": 55,
+  "config": [
+    "jiraSites",
+    "jiraProjects"
+  ],
+  "export": [
+    {
+      "id": "jira",
+      "label": {
+        "it": "Jira",
+        "en": "Jira"
+      },
+      "description": {
+        "it": "Siti, token cifrati (serve la stessa master password) e impostazioni dei progetti",
+        "en": "Sites, encrypted tokens (the same master password is needed) and project settings"
+      },
+      "sections": [
+        "jiraSites",
+        "jiraProjects",
+        "vault"
+      ]
+    }
+  ],
+  "backend": {
+    "executable": "kelbo-jira",
+    "module": "kelbo2.js",
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/sites",
+        "handler": "listSites"
+      },
+      {
+        "method": "POST",
+        "path": "/sites",
+        "handler": "saveSite"
+      },
+      {
+        "method": "PUT",
+        "path": "/sites/:site",
+        "handler": "saveSite"
+      },
+      {
+        "method": "DELETE",
+        "path": "/sites/:site",
+        "handler": "deleteSite"
+      },
+      {
+        "method": "POST",
+        "path": "/sites/:site/test",
+        "handler": "testSite"
+      },
+      {
+        "method": "GET",
+        "path": "/projects/:project",
+        "handler": "getProject"
+      },
+      {
+        "method": "PUT",
+        "path": "/projects/:project",
+        "handler": "saveProject"
+      },
+      {
+        "method": "DELETE",
+        "path": "/projects/:project",
+        "handler": "deleteProject"
+      },
+      {
+        "method": "GET",
+        "path": "/projects/:project/issues",
+        "handler": "listIssues"
+      },
+      {
+        "method": "GET",
+        "path": "/projects/:project/finished",
+        "handler": "finished"
+      },
+      {
+        "method": "GET",
+        "path": "/projects/:project/issues/:key",
+        "handler": "getIssue"
+      },
+      {
+        "method": "POST",
+        "path": "/projects/:project/issues/:key/assign",
+        "handler": "assign"
+      },
+      {
+        "method": "POST",
+        "path": "/projects/:project/issues/:key/transition",
+        "handler": "transition"
+      },
+      {
+        "method": "POST",
+        "path": "/projects/:project/issues/:key/start",
+        "handler": "startWork"
+      },
+      {
+        "method": "POST",
+        "path": "/projects/:project/issues/:key/finish",
+        "handler": "finish"
+      },
+      {
+        "method": "POST",
+        "path": "/projects/:project/issues/:key/ignore",
+        "handler": "ignore"
+      },
+      {
+        "method": "POST",
+        "path": "/projects/:project/issues/:key/comment",
+        "handler": "comment"
+      },
+      {
+        "method": "POST",
+        "path": "/projects/:project/issues/:key/worklog",
+        "handler": "worklog"
+      }
+    ]
+  },
+  "frontend": {
+    "html": "view.html",
+    "sidebar": "sidebar.html",
+    "js": "view.js",
+    "css": "style.css"
+  },
+  "mcp": {
+    "tools": [
+      {
+        "name": "issue",
+        "handler": "issue",
+        "readOnly": true,
+        "description": "Read a Jira issue of the user's projects: summary, status, type, priority, assignee, reporter, labels, the description (with the acceptance criteria) as text and the last 20 comments. Needs the master password unlocked in Kelbo.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string",
+              "description": "Issue key, e.g. ABC-123"
+            },
+            "project": {
+              "type": "string",
+              "description": "Kelbo project id, when the key alone does not tell the Jira site"
+            }
+          },
+          "required": [
+            "key"
+          ]
+        }
+      }
+    ]
+  }
+}
