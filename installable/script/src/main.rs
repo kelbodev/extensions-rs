@@ -1059,10 +1059,15 @@ impl Inner {
             env: &[],
         };
         // generazione nuova prima di avviare: l'uscita del processo sostituito non conta più
+        // e "avviato" prima di lanciarlo: uno script brevissimo può finire (e la sua uscita essere
+        // registrata) prima che spawn_with torni, e dopo non va riportato a "in esecuzione"
         {
             let mut st = self.lock();
             let Some(pd) = st.by_uid(uid) else { return };
             pd.generation = generation;
+            pd.started_at = json!(kelbo_ext::iso_now());
+            pd.running = true;
+            pd.exit_code = Value::Null;
         }
         let spawned = process::spawn_with(&cmd, &cmd_args, opts, output, exit);
         {
@@ -1072,9 +1077,6 @@ impl Inner {
             pd.pid = spawned.as_ref().ok().map(|p| json!(p.pid()));
             pd.runner = json!(r.label);
             pd.prescript = l.pre.is_some();
-            pd.started_at = json!(kelbo_ext::iso_now());
-            pd.running = true;
-            pd.exit_code = Value::Null;
             let pid = match &pd.pid {
                 Some(p) => p.to_string(),
                 None => "undefined".into(),
