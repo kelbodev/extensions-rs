@@ -220,7 +220,7 @@
         "en": "Jira Cloud for the projects: the issues assigned to you and the unassigned ones, start work with a branch, transitions, comments, logged time and the issue for the agents (MCP)"
       },
       "icon": "kanban",
-      "version": "0.1.0",
+      "version": "1.0.0",
       "kelbo": ">=3",
       "kelbo3": ">=3.0.0-beta.5",
       "kinds": [

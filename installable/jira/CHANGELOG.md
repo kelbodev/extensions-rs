@@ -4,6 +4,8 @@ All notable changes to the `jira` extension. The format follows [Keep a Changelo
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-31
+
 ### Added
 - First version, Kelbo 3 only (an executable in Rust; requests on the page's WebSocket).
 - Jira Cloud sites (`https://<name>.atlassian.net`) with email and API token; the token is encrypted with the master password and never reaches the page. Test of the connection.
