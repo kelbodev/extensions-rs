@@ -4,6 +4,8 @@ All notable changes to the `jira` extension. The format follows [Keep a Changelo
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-31
+
 ### Added
 - The commit message in the built-in Git section starts with the key of the branch's issue (`SHOP-42 `), in the projects linked to Jira and only for keys of their Jira project: an optional add-on of Git (`git` ≥ 1.3, Kelbo 3.0.0-beta.9). The key can be edited or removed before committing.
 

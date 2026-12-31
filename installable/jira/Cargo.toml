@@ -1,6 +1,6 @@
 [package]
 name = "kelbo-jira"
-version = "1.0.0"
+version = "1.1.0"
 description = "Jira Cloud for Kelbo 3: the project's issues, start work with a branch, transitions, comments and worklogs"
 edition.workspace = true
 license.workspace = true
