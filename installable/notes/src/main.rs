@@ -6,7 +6,10 @@
 use kelbo_ext::validate::KEY_RE;
 use kelbo_ext::{Ctx, Error, Extension, Map, Request, Result, Section, Value, js, json};
 use std::collections::HashSet;
+use std::path::PathBuf;
 use std::sync::Arc;
+
+mod images;
 
 /// bacheca non legata a un progetto
 const GENERAL: &str = "@general";
@@ -27,6 +30,7 @@ const MAX_H: i64 = 1600;
 const LIST_W: i64 = 280;
 const NOTE_W: i64 = 240;
 const NOTE_H: i64 = 180;
+const MAX_IMAGES: usize = 20;
 
 fn err(status: u16, name: &str) -> Error {
     Error::new(status, name, json!({}))
@@ -350,6 +354,10 @@ fn parse(data: &Value) -> Result<Data> {
         m.insert("text".into(), json!(str_or_empty(n.get("text"))));
         m.insert("color".into(), json!(color));
         m.insert("updatedAt".into(), json!(str_or_empty(n.get("updatedAt"))));
+        let imgs = images::parse_list(n.get("images"));
+        if !imgs.is_empty() {
+            m.insert("images".into(), Value::Array(imgs));
+        }
         m.extend(place(&n, true));
         notes.push(m);
     }
@@ -401,6 +409,10 @@ impl Notes {
         self.ctx.config_update(m)
     }
 
+    fn images_dir(&self) -> PathBuf {
+        self.ctx.data_dir().join("images")
+    }
+
     fn board_param(&self, req: &Request) -> Result<String> {
         let id = req.params.get("board").cloned().unwrap_or_default();
         if !is_board_id(&id) {
@@ -422,7 +434,7 @@ impl Notes {
         let mut out = Map::new();
         out.insert("board".into(), json!(id));
         out.insert("lists".into(), json!(data.lists));
-        out.insert("notes".into(), json!(data.notes));
+        out.insert("notes".into(), json!(images::public_notes(&data.notes)));
         out.insert("counts".into(), data.counts());
         Value::Object(out)
     }
@@ -462,6 +474,9 @@ impl Extension for Notes {
             "addNote",
             "updateNote",
             "deleteNote",
+            "addImage",
+            "getImage",
+            "deleteImage",
         ]
     }
 
@@ -537,6 +552,8 @@ impl Extension for Notes {
     // Contenuto perso con il reset (non c'è altro modo di leggerlo); al cambio della master
     // password il core ri-cifra le scatole da sé
     fn vault_reset(&self, _cfg: &Map<String, Value>) -> Result<Map<String, Value>> {
+        // anche le immagini: le loro chiavi erano nelle bacheche
+        let _ = std::fs::remove_dir_all(self.images_dir());
         let mut m = Map::new();
         m.insert("notesBoards".into(), json!([]));
         Ok(m)
@@ -707,11 +724,90 @@ impl Extension for Notes {
                 note.insert("updatedAt".into(), json!(kelbo_ext::iso_now()));
                 Ok(())
             }),
-            "deleteNote" => self.change(req, |data, _, req| {
-                let i = note_or_404(data, param(req, "note"))?;
-                data.notes.remove(i);
-                Ok(())
-            }),
+            "deleteNote" => {
+                let mut gone = vec![];
+                let out = self.change(req, |data, _, req| {
+                    let i = note_or_404(data, param(req, "note"))?;
+                    gone = images::ids(&data.notes[i]);
+                    data.notes.remove(i);
+                    Ok(())
+                })?;
+                for id in gone {
+                    images::remove(&self.images_dir(), &id);
+                }
+                Ok(out)
+            }
+            // Immagine incollata o scelta: { data: base64 } (PNG, JPEG, GIF o WebP, riconosciuta dai
+            // primi byte), cifrata in un file della cartella dati con una chiave sua, che sta nella
+            // nota (quindi cifrata con la master password insieme alla bacheca)
+            "addImage" => {
+                let bytes = images::decode(&req.body)?;
+                let kind = images::sniff(&bytes).ok_or_else(|| err(400, "image_type"))?;
+                let dir = self.images_dir();
+                let mut written = None;
+                let out = self.change(req, |data, _, req| {
+                    let i = note_or_404(data, param(req, "note"))?;
+                    if images::ids(&data.notes[i]).len() >= MAX_IMAGES {
+                        return Err(Error::new(
+                            400,
+                            "too_many_images",
+                            json!({ "max": MAX_IMAGES }),
+                        ));
+                    }
+                    let entry = images::store(&dir, kind, &bytes)?;
+                    written = entry.get("id").and_then(Value::as_str).map(String::from);
+                    let note = &mut data.notes[i];
+                    let mut list = match note.remove("images") {
+                        Some(Value::Array(a)) => a,
+                        _ => vec![],
+                    };
+                    list.push(Value::Object(entry));
+                    note.insert("images".into(), Value::Array(list));
+                    note.insert("updatedAt".into(), json!(kelbo_ext::iso_now()));
+                    Ok(())
+                });
+                // nota non salvata: il file scritto non serve più
+                if out.is_err()
+                    && let Some(id) = &written
+                {
+                    images::remove(&dir, id);
+                }
+                out
+            }
+            "getImage" => {
+                let id = self.board_param(req)?;
+                let data = self.read(&id)?;
+                let i = note_or_404(&data, param(req, "note"))?;
+                let entry = images::find(&data.notes[i], param(req, "image"))
+                    .ok_or_else(|| err(404, "image_not_found"))?;
+                images::load(&self.images_dir(), entry)
+            }
+            "deleteImage" => {
+                let mut gone = None;
+                let out = self.change(req, |data, _, req| {
+                    let i = note_or_404(data, param(req, "note"))?;
+                    let image = param(req, "image");
+                    let note = &mut data.notes[i];
+                    let Some(Value::Array(list)) = note.get_mut("images") else {
+                        return Err(err(404, "image_not_found"));
+                    };
+                    let at = list
+                        .iter()
+                        .position(|x| x.get("id").and_then(Value::as_str) == Some(image))
+                        .ok_or_else(|| err(404, "image_not_found"))?;
+                    list.remove(at);
+                    if list.is_empty() {
+                        note.remove("images");
+                    }
+                    note.insert("updatedAt".into(), json!(kelbo_ext::iso_now()));
+                    gone = Some(image.to_string());
+                    Ok(())
+                })?;
+                if let Some(id) = gone {
+                    images::remove(&self.images_dir(), &id);
+                }
+                Ok(out)
+            }
             // Scheda spostata o ridimensionata: { x, y, w, h (solo note) }, tutti facoltativi;
             // va sopra le altre
             "moveCard" => self.change(req, |data, body, req| {

@@ -4,6 +4,12 @@ All notable changes to the `notes` extension. The format follows [Keep a Changel
 
 ## [Unreleased]
 
+### Added
+- Images in notes: pasted (a screenshot from the clipboard), dropped on the note or chosen with the image button; PNG, JPEG, GIF or WebP up to 8 MB, at most 20 per note. Thumbnails under the text; a click opens the image, with Download; × removes it. Each image is a file in the extension's data folder, encrypted with AES-256-GCM and a key of its own kept in the note, so it is encrypted with the master password like the rest of the board: unreadable without the vault, still readable after a password change, deleted with the note or with the vault reset. The export does not carry the image files: on another computer the notes come without them.
+
+### Changed
+- Requests go on the page's WebSocket (`"transport": { "ws": true }`, Kelbo 3.0.0-beta.5); with an older Kelbo they go over HTTP as before.
+
 ## [3.1.0] - 2026-12-27
 
 ### Changed

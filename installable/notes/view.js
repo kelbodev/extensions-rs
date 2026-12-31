@@ -9,6 +9,9 @@ const COLORS = ['yellow', 'green', 'blue', 'pink', 'purple', 'gray'];
 const ACTIVE_KEY = 'kelbo.notes.board';
 const SAVE_DELAY = 700; // ms dopo l'ultimo tasto prima di salvare una nota
 const GRID = 10;        // passo (px) di posizioni e dimensioni trascinate
+const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+const IMAGE_MAX_MB = 8;
+const IMAGE_EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp' };
 const SIZES = { list: { w: 280 }, note: { w: 240, h: 180 }, minW: 180, maxW: 1600, minH: 80, maxH: 1600 };
 
 export default {
@@ -24,6 +27,7 @@ export default {
     let board = null;         // { board, lists, notes, counts }
     const pending = new Map(); // nota → timer del salvataggio
     let dragging = null;       // { list, item } durante il trascinamento
+    const images = new Map();  // "bacheca/nota/immagine" → Promise dell'URL data: già decifrato
 
     const url = (...parts) => `/boards/${parts.map(encodeURIComponent).join('/')}`;
     const boardLabel = id => (id === GENERAL ? t('sidebar.general') : projects.find(p => p.id === id)?.label || id);
@@ -134,6 +138,7 @@ export default {
       el.innerHTML = cards.length ? cards.map(({ kind, c }) => (kind === 'list' ? listHtml(c) : noteHtml(c))).join('')
         : `<p class="nt-empty">${esc(t('board.empty'))}</p>`;
       if (focus) el.querySelector(`[data-add="${CSS.escape(focus)}"]`)?.focus();
+      fillImages(el);
       sizeCanvas();
     }
     const renderLists = renderCards, renderNotes = renderCards;
@@ -173,7 +178,11 @@ export default {
           <div class="nt-note-bar" data-drag title="${esc(t('board.drag'))}"></div>
           <input class="nt-note-title" value="${esc(n.title || '')}" maxlength="200" placeholder="${esc(t('notes.titlePlaceholder'))}" aria-label="${esc(t('notes.title'))}" data-note-title>
           <textarea maxlength="10000" placeholder="${esc(t('notes.placeholder'))}" aria-label="${esc(t('notes.text'))}" data-note-text>${esc(n.text)}</textarea>
+          ${n.images?.length ? `<div class="nt-images">${n.images.map(img => `<span class="nt-img" data-img="${esc(img.id)}">
+            <button class="nt-img-open" data-open-img title="${esc(t('images.open'))}"><img alt="${esc(t('images.alt'))}" data-img-src="${esc(img.id)}"></button>
+            <button class="nt-img-del" data-del-img title="${esc(t('images.delete'))}" aria-label="${esc(t('images.delete'))}"><i data-icon="x"></i></button></span>`).join('')}</div>` : ''}
           <footer>
+            <button class="nt-tool" data-add-img title="${esc(t('images.add'))}" aria-label="${esc(t('images.add'))}"><i data-icon="image-plus"></i></button>
             ${COLORS.map(c => `<button class="nt-dot nt-c-${c} ${c === n.color ? 'active' : ''}" data-color="${c}" title="${esc(t(`colors.${c}`))}" aria-label="${esc(t(`colors.${c}`))}"></button>`).join('')}
             <span class="nt-saved" data-saved>${n.updatedAt ? esc(fmt.relative(n.updatedAt)) : ''}</span>
             <button class="nt-del" data-del-note title="${esc(t('core.action.delete'))}"><i data-icon="x"></i></button>
@@ -290,6 +299,68 @@ export default {
       }
     }
 
+    // ---- immagini delle note ----
+
+    const imageKey = (noteId, id) => `${board.board}/${noteId}/${id}`;
+    function imageUrl(noteId, id) {
+      const key = imageKey(noteId, id);
+      if (!images.has(key)) {
+        const boardId = board.board;
+        // URL data: (la CSP della pagina ammette per le immagini solo 'self' e data:)
+        const p = withVault(() => ctx.api.get(url(boardId, 'notes', noteId, 'images', id))).then(r => `data:${r.type};base64,${r.data}`);
+        p.catch(() => images.delete(key)); // riprovata al prossimo disegno
+        images.set(key, p);
+      }
+      return images.get(key);
+    }
+    const forgetImage = key => images.delete(key);
+
+    // Miniature: l'immagine decifrata arriva dopo il disegno della nota
+    function fillImages(root) {
+      for (const img of root.querySelectorAll('img[data-img-src]')) {
+        const noteId = img.closest('[data-note]').dataset.note;
+        imageUrl(noteId, img.dataset.imgSrc).then(u => { img.src = u; }, e => {
+          img.closest('.nt-img')?.classList.add('broken');
+          img.closest('.nt-img')?.setAttribute('title', e.message);
+        });
+      }
+    }
+
+    const toBase64 = file => new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result).replace(/^data:[^,]*,/, ''));
+      r.onerror = () => reject(r.error);
+      r.readAsDataURL(file);
+    });
+
+    // File incollati, trascinati o scelti: aggiunti uno alla volta alla nota
+    async function addImages(noteId, files) {
+      const list = [...files].filter(f => IMAGE_TYPES.includes(f.type));
+      if (!list.length) { if (files.length) toast(t('images.unsupported'), 'error'); return; }
+      if (pending.has(noteId)) await saveNote(noteId); // prima il testo, poi l'immagine (stessa versione)
+      const saved = ctx.root.querySelector(`[data-note="${CSS.escape(noteId)}"] [data-saved]`);
+      for (const f of list) {
+        if (f.size > IMAGE_MAX_MB * 1024 * 1024) { toast(t('images.tooLarge', { name: f.name || t('images.alt'), max: IMAGE_MAX_MB }), 'error'); continue; }
+        if (saved) saved.textContent = t('images.uploading');
+        const data = await toBase64(f).catch(() => null);
+        if (data === null) { toast(t('images.unreadable'), 'error'); continue; }
+        const r = await call(api => api.post(url(active, 'notes', noteId, 'images'), { data }));
+        if (!r) break;
+        renderNotes();
+      }
+    }
+
+    function openImage(noteId, id) {
+      const n = board.notes.find(x => x.id === noteId);
+      const img = n?.images?.find(x => x.id === id);
+      if (!img) return;
+      imageUrl(noteId, id).then(u => {
+        ctx.ui.openModal(n.title || t('images.title'), `<div class="nt-img-view"><img src="${esc(u)}" alt="${esc(t('images.alt'))}"></div>`,
+          `<a class="btn btn-ghost" href="${esc(u)}" download="${esc(`${id}.${IMAGE_EXT[img.type] || 'img'}`)}">${ctx.ui.icon('download')} ${esc(t('images.download'))}</a>
+           <button class="btn btn-primary" onclick="${EXT}.closeModal()">${esc(t('core.action.close'))}</button>`);
+      }, fail);
+    }
+
     // Salvataggi in attesa eseguiti subito (prima di ridisegnare le note o cambiare bacheca)
     function flushNotes() { for (const id of [...pending.keys()]) saveNote(id); }
 
@@ -317,6 +388,7 @@ export default {
         await loadBoard();
       },
       async unlock() { if (await ctx.vault.ensure()) load(); },
+      closeModal: () => ctx.ui.closeModal(),
       async addList() {
         const r = await call(api => api.post(url(active, 'lists'), { title: t('lists.newTitle'), ...freeSpot(SIZES.list.w, 160) }));
         if (!r) return;
@@ -366,6 +438,21 @@ export default {
       }
       const note = e.target.closest('[data-note]');
       if (!note) return;
+      const imgEl = e.target.closest('[data-img]');
+      if (imgEl && e.target.closest('[data-del-img]')) {
+        if (!confirm(t('images.confirmDelete'))) return;
+        const noteId = note.dataset.note, id = imgEl.dataset.img;
+        (pending.has(noteId) ? saveNote(noteId) : Promise.resolve()).then(() => call(api => api.del(url(active, 'notes', noteId, 'images', id))))
+          .then(r => { if (r) { forgetImage(`${active}/${noteId}/${id}`); renderNotes(); } });
+        return;
+      }
+      if (imgEl && e.target.closest('[data-open-img]')) return openImage(note.dataset.note, imgEl.dataset.img);
+      if (e.target.closest('[data-add-img]')) {
+        picker.dataset.note = note.dataset.note;
+        picker.value = '';
+        picker.click();
+        return;
+      }
       const color = e.target.closest('[data-color]')?.dataset.color;
       if (color) {
         clearTimeout(pending.get(note.dataset.note)); pending.delete(note.dataset.note);
@@ -452,6 +539,40 @@ export default {
       const ids = [...openIds, ...l.items.filter(i => i.done).map(i => i.id)];
       if (ids.join() === l.items.map(i => i.id).join()) return;
       call(api => api.put(url(active, 'lists', list, 'items', 'order'), { ids })).then(r => r && renderLists());
+    });
+
+    // ---- immagini: scelte dal disco, incollate, trascinate sulla nota ----
+
+    const picker = Object.assign(document.createElement('input'), { type: 'file', accept: IMAGE_TYPES.join(','), multiple: true, hidden: true });
+    ctx.root.appendChild(picker);
+    picker.addEventListener('change', () => { if (picker.files.length && picker.dataset.note) addImages(picker.dataset.note, picker.files); });
+
+    ctx.root.addEventListener('paste', e => {
+      const note = e.target.closest?.('[data-note]');
+      const files = [...(e.clipboardData?.files || [])].filter(f => IMAGE_TYPES.includes(f.type));
+      // con del testo negli appunti (copiato da un documento) si incolla il testo
+      if (!note || !files.length || e.clipboardData.types.includes('text/plain')) return;
+      e.preventDefault();
+      addImages(note.dataset.note, files);
+    });
+    const hasFiles = e => [...(e.dataTransfer?.types || [])].includes('Files');
+    ctx.root.addEventListener('dragover', e => {
+      const note = !dragging && hasFiles(e) && e.target.closest?.('[data-note]');
+      if (!note) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+      note.classList.add('nt-drop');
+    });
+    ctx.root.addEventListener('dragleave', e => {
+      const note = e.target.closest?.('[data-note]');
+      if (note && !note.contains(e.relatedTarget)) note.classList.remove('nt-drop');
+    });
+    ctx.root.addEventListener('drop', e => {
+      const note = hasFiles(e) && e.target.closest?.('[data-note]');
+      if (!note) return;
+      e.preventDefault();
+      note.classList.remove('nt-drop');
+      addImages(note.dataset.note, e.dataTransfer.files);
     });
 
     ctx.bus.on('core:projects-changed', load);

@@ -104,6 +104,50 @@ test('note: colore, salvataggio, modifica concorrente rifiutata; bacheca vuota t
   assert.ok(!srv.readConfig().notesBoards.some(b => b.board === '@general'));
 });
 
+const fs = require('fs');
+const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from('contenuto-segreto-png')]);
+const imagesDir = () => path.join(srv.home, 'data', 'notes', 'images');
+let imageNote;
+
+test('immagini delle note: cifrate su disco, chiave mai alla pagina, tipi e dimensioni controllati', async () => {
+  let r = await api('POST', '/boards/shop/notes', { text: 'con immagine' });
+  imageNote = r.json.notes.at(-1).id;
+  const base = `/boards/shop/notes/${imageNote}/images`;
+  assert.equal((await api('POST', base, { data: Buffer.from('<svg onload="alert(1)"/>').toString('base64') })).json.code, 'notes.image_type');
+  assert.equal((await api('POST', base, { data: 'non base64!' })).json.code, 'notes.image_invalid');
+  assert.equal((await api('POST', base, {})).json.code, 'notes.image_required');
+  assert.equal((await api('POST', base, { data: 'A'.repeat(12 * 1024 * 1024) })).json.code, 'notes.image_too_large');
+  assert.equal((await api('POST', '/boards/shop/notes/nope/images', { data: PNG.toString('base64') })).status, 404);
+  r = await api('POST', base, { data: PNG.toString('base64') });
+  assert.equal(r.status, 200);
+  const img = r.json.notes.find(n => n.id === imageNote).images[0];
+  assert.deepEqual(Object.keys(img), ['id', 'type']);
+  assert.equal(img.type, 'image/png');
+  // file cifrato: niente contenuto in chiaro, e nemmeno nel config
+  const file = fs.readFileSync(path.join(imagesDir(), `${img.id}.img`));
+  assert.equal(file.includes(Buffer.from('contenuto-segreto-png')), false);
+  assert.doesNotMatch(JSON.stringify(srv.readConfig()), /contenuto-segreto/);
+  r = await api('GET', `${base}/${img.id}`);
+  assert.deepEqual([r.json.type, Buffer.from(r.json.data, 'base64').equals(PNG)], ['image/png', true]);
+  assert.equal((await api('GET', `${base}/${'0'.repeat(32)}`)).json.code, 'notes.image_not_found');
+  assert.equal((await api('GET', `${base}/..%2F..%2Fconfig`)).status, 404);
+  // testo salvato dopo: l'immagine resta
+  const n = (await api('GET', '/boards/shop')).json.notes.find(x => x.id === imageNote);
+  r = await api('PUT', `/boards/shop/notes/${imageNote}`, { text: 'testo nuovo', updatedAt: n.updatedAt });
+  assert.equal(r.json.notes.find(x => x.id === imageNote).images.length, 1);
+  // tolta: anche il file
+  const second = (await api('POST', base, { data: PNG.toString('base64') })).json.notes.find(x => x.id === imageNote).images[1];
+  r = await api('DELETE', `${base}/${second.id}`);
+  assert.equal(r.json.notes.find(x => x.id === imageNote).images.length, 1);
+  assert.equal(fs.existsSync(path.join(imagesDir(), `${second.id}.img`)), false);
+  // nota tolta: i suoi file anche
+  const other = (await api('POST', '/boards/shop/notes', { text: 'temporanea' })).json.notes.at(-1).id;
+  const tmpImg = (await api('POST', `/boards/shop/notes/${other}/images`, { data: PNG.toString('base64') })).json.notes.find(x => x.id === other).images[0];
+  await api('DELETE', `/boards/shop/notes/${other}`);
+  assert.equal(fs.existsSync(path.join(imagesDir(), `${tmpImg.id}.img`)), false);
+  assert.deepEqual(fs.readdirSync(imagesDir()), [`${img.id}.img`]);
+});
+
 test('cambio della master password: contenuto ri-cifrato e ancora leggibile; reset: perso', async () => {
   const before = srv.readConfig().notesBoards[0].box.data;
   let r = await api('POST', '/vault/change', { oldPassword: 'master-password-notes', newPassword: 'nuova-master-password' });
@@ -111,10 +155,14 @@ test('cambio della master password: contenuto ri-cifrato e ancora leggibile; res
   assert.notEqual(srv.readConfig().notesBoards[0].box.data, before);
   r = await api('GET', '/boards/shop');
   assert.equal(r.json.lists[0].title, 'Rilascio 2.0');
+  // le immagini restano leggibili: la loro chiave è nella bacheca ri-cifrata
+  const img = r.json.notes.find(n => n.id === imageNote).images[0];
+  assert.equal((await api('GET', `/boards/shop/notes/${imageNote}/images/${img.id}`)).status, 200);
 
   await api('POST', '/vault/lock', {});
   assert.equal((await api('GET', '/boards/shop')).status, 423);
   assert.equal((await api('POST', '/vault/reset', { confirm: 'RESET' })).status, 200);
   assert.deepEqual(srv.readConfig().notesBoards, []);
+  assert.equal(fs.existsSync(imagesDir()), false);
 });
 // le bacheche della 1.x (senza posizioni) sono nei test Rust di src/main.rs
