@@ -4,6 +4,8 @@ All notable changes to the `script` extension. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [3.2.1] - 2026-12-31
+
 ### Fixed
 - A script that ended before its start was recorded (a very short one, on a busy machine) stayed "running" for ever, with no exit code, and its output stream never ended: its exit was overwritten by the start.
 
