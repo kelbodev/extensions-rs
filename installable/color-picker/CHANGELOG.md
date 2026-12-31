@@ -4,6 +4,9 @@ All notable changes to the `color-picker` extension. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Changed
+- Requests go on the page's WebSocket (`"transport": { "ws": true }`, Kelbo 3.0.0-beta.5): faster than a request each, and they no longer take the browser's connections. With an older Kelbo, or when the WebSocket cannot be opened, they go over HTTP as before.
+
 ## [3.2.0] - 2026-12-28
 
 ### Changed
