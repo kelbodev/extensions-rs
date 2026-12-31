@@ -1,8 +1,10 @@
 {
   "name": "Git",
   "code": "git",
-  "version": "1.2.0",
-  "transport": { "ws": true },
+  "version": "1.3.0",
+  "transport": {
+    "ws": true
+  },
   "kelbo": "^2.0",
   "description": {
     "it": "Status, commit, grafo dei commit e operazioni remote per i repository dei progetti",
@@ -203,6 +205,15 @@
       "sections": [
         "gitPushPresets"
       ]
+    }
+  ],
+  "addonPoints": [
+    {
+      "id": "commit-message",
+      "description": {
+        "it": "L'inizio proposto del messaggio di commit (es. la chiave della issue del branch)",
+        "en": "The proposed start of the commit message (e.g. the key of the branch's issue)"
+      }
     }
   ]
 }

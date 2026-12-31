@@ -311,6 +311,34 @@ export default {
       try { status = await ctx.api.get(repoUrl('/status')); } catch { status = null; }
       renderHeader();
       renderFiles();
+      suggestPrefix();
+    }
+
+    // Add-on (punto "commit-message"): l'inizio proposto del messaggio di commit per il branch,
+    // es. la chiave della issue Jira. Messo solo nel campo vuoto (o con la proposta di prima),
+    // chiesto una volta per progetto e branch.
+    const prefixers = [];
+    const prefixCache = new Map();
+    let autoPrefix = '';
+    async function suggestPrefix() {
+      const el = $('message');
+      if (!el || !activeRepo || !status?.branch || !prefixers.length) return;
+      const project = activeRepo, branch = status.branch, key = `${project}\n${branch}`;
+      if (!prefixCache.has(key)) {
+        prefixCache.set(key, (async () => {
+          for (const fn of prefixers) {
+            try { const p = String((await fn({ project, branch })) || ''); if (p) return p; } catch { /* l'add-on non blocca il commit */ }
+          }
+          return '';
+        })());
+      }
+      const prefix = await prefixCache.get(key);
+      if (activeRepo !== project || status?.branch !== branch) return;
+      const cur = el.value;
+      if (cur === autoPrefix || !cur) el.value = prefix;
+      else if (autoPrefix && cur.startsWith(autoPrefix)) el.value = prefix + cur.slice(autoPrefix.length);
+      else return;
+      autoPrefix = prefix;
     }
 
     function renderHeader() {
@@ -557,6 +585,7 @@ export default {
         else { output.append(`\n$ git push ${remote()} ${branch || ''}\n`, 'sys'); await run({ action: 'push', remote: remote(), branch }); }
       }
       msgEl.value = '';
+      autoPrefix = '';
       selected.clear();
     }
 
@@ -1061,6 +1090,10 @@ export default {
     ctx.bus.on('core:projects-changed', loadRepos);
 
     ctx.expose(actions);
+    await ctx.addons?.activate({
+      version: ctx.meta?.version,
+      addCommitPrefix(fn) { if (typeof fn === 'function') prefixers.push(fn); },
+    });
     await loadRepos();
     renderRepo();
 
@@ -1071,7 +1104,7 @@ export default {
       shown = true; syncRepoWatch();
     };
     this.hide = () => { shown = false; syncRepoWatch(); closeBranchPop(); };
-    this.refresh = async () => { await loadRepos(); renderRepo(); if (activeRepo) await reload(); };
+    this.refresh = async () => { prefixCache.clear(); await loadRepos(); renderRepo(); if (activeRepo) await reload(); };
     // aperta da un widget, dalla dashboard o da un'altra estensione: { project } sceglie il
     // repository del progetto; { project, file } apre anche il diff del file (percorso nel progetto)
     this.focus = async params => {
