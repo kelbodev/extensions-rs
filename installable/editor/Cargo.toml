@@ -1,6 +1,6 @@
 [package]
 name = "kelbo-editor"
-version = "4.2.3"
+version = "4.3.0"
 description = "Code editor for Kelbo 3: project files, git, search and replace, Prettier, ESLint and language servers"
 edition.workspace = true
 license.workspace = true
