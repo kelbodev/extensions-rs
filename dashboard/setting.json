@@ -4,7 +4,8 @@
     "en": "Dashboard"
   },
   "code": "dashboard",
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "transport": { "ws": true },
   "kelbo": "^2.17",
   "description": {
     "it": "Dashboard di progetto: i widget delle estensioni (script npm, Git, database, .env, richieste HTTP, tunnel…) insieme, scelti, ordinati e dimensionati per ogni progetto",

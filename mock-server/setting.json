@@ -4,7 +4,8 @@
     "en": "Mock"
   },
   "code": "mock-server",
-  "version": "1.1.0",
+  "version": "1.2.0",
+  "transport": { "ws": true },
   "kelbo": "^2.0",
   "description": {
     "it": "Mock server locali: risposte predefinite per rotta, CORS, registro delle chiamate in arrivo con il payload",

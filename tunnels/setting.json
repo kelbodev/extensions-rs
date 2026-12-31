@@ -4,7 +4,8 @@
     "en": "Tunnels"
   },
   "code": "tunnels",
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "transport": { "ws": true },
   "kelbo": "^2.0",
   "description": {
     "it": "Port forwarding per gruppi di server: SSH (ssh -L / autossh) e i trasporti delle estensioni (es. kubectl port-forward), con riconnessione automatica",

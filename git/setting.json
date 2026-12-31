@@ -1,7 +1,8 @@
 {
   "name": "Git",
   "code": "git",
-  "version": "1.1.1",
+  "version": "1.2.0",
+  "transport": { "ws": true },
   "kelbo": "^2.0",
   "description": {
     "it": "Status, commit, grafo dei commit e operazioni remote per i repository dei progetti",
