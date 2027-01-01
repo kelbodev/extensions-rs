@@ -123,5 +123,13 @@
   "errors.open_failed": "Opening with the system app failed",
   "errors.open_failed_wsl": "Opening from WSL failed: {path}",
   "errors.not_markdown": "Not a Markdown file",
-  "errors.not_found": "Not found"
+  "errors.not_found": "Not found",
+  "folders.newTitle": "New folder",
+  "folders.create": "Create",
+  "folders.renameTitle": "Rename the folder",
+  "folders.renameOk": "Rename",
+  "folders.deleteTitle": "Delete the folder",
+  "folders.deleteOk": "Delete",
+  "edit.discardTitle": "Unsaved changes",
+  "edit.discard": "Discard the changes"
 }

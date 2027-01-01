@@ -358,6 +358,39 @@ export default {
       }
     }
 
+    // ---- dialog di Kelbo al posto di prompt() e confirm() del browser: { title, message?, value?
+    // (con un campo di testo), ok, danger? }; torna il testo (o true) oppure null se annullato ----
+    function ask({ title, message = '', value = null, ok, danger = false }) {
+      return new Promise(resolve => {
+        let done = false;
+        const onModal = e => { if (!e.detail?.open) finish(null); };
+        const finish = v => { if (done) return; done = true; document.removeEventListener('ui:modal', onModal); resolve(v); };
+        const input = value !== null;
+        ctx.ui.openModal(title,
+          `${message ? `<p class="dc-ask-msg">${esc(message)}</p>` : ''}${input ? `<input class="form-input" data-ask="value" value="${esc(value)}" spellcheck="false" aria-label="${esc(title)}">` : ''}`,
+          `<button class="btn btn-ghost" data-ask="cancel">${esc(t('core.action.cancel'))}</button><button class="btn ${danger ? 'btn-danger' : 'btn-primary'}" data-ask="ok">${esc(ok)}</button>`);
+        const root = document.getElementById('modal');
+        const okBtn = root?.querySelector('[data-ask="ok"]');
+        if (!okBtn) { finish(null); return; } // un dialog del core è davanti
+        const field = root.querySelector('[data-ask="value"]');
+        const confirmIt = () => {
+          const v = input ? field.value.trim() : true;
+          if (input && !v) { field.focus(); return; }
+          finish(v); ctx.ui.closeModal();
+        };
+        root.querySelector('[data-ask="cancel"]').addEventListener('click', () => ctx.ui.closeModal());
+        okBtn.addEventListener('click', confirmIt);
+        root.addEventListener('keydown', e => {
+          if (done) return;
+          if (e.key === 'Escape') { e.preventDefault(); ctx.ui.closeModal(); }
+          else if (e.key === 'Enter' && e.target === field) { e.preventDefault(); confirmIt(); }
+        });
+        if (field) { field.focus(); field.select(); } else okBtn.focus();
+        setTimeout(() => document.addEventListener('ui:modal', onModal));
+      });
+    }
+    const discard = () => ask({ title: t('edit.discardTitle'), message: t('edit.confirmDiscard'), ok: t('edit.discard'), danger: true });
+
     // ---- navigatore dei file (dialog) ----
 
     async function browse(path, opts = {}) {
@@ -448,7 +481,8 @@ export default {
         try { c = await ctx.api.get(`/browse/count?${new URLSearchParams({ path, hidden: br?.hidden ? '1' : '' })}`); } catch (e) { fail(e); return; }
         if (c.over) { toast(t('browser.tooMany', { max: fmt.number(c.max) }), 'error'); return; }
         if (!c.count) { toast(t('browser.dirEmpty'), 'info'); return; }
-        if (!confirm(t('browser.confirmDir', { count: c.count, name }))) return;
+        // il dialog prende il posto del navigatore, che torna se si annulla
+        if (!await ask({ title: t('browser.addDir'), message: t('browser.confirmDir', { count: c.count, name }), ok: t('browser.addDir') })) { if (br) renderBrowser(); return; }
         const r = await call(api => api.post(sp('docs'), { folder: targetFolder(), dir: path, hidden: !!br?.hidden }));
         if (!r) return;
         actions.closeModal();
@@ -470,8 +504,8 @@ export default {
         openDoc(id);
       },
       async newFolder(parent) {
-        const name = prompt(t('folders.namePrompt'));
-        if (!name?.trim()) return;
+        const name = await ask({ title: t(parent == null ? 'folders.newTitle' : 'folders.addSub'), message: t('folders.namePrompt'), value: '', ok: t('folders.create') });
+        if (!name) return;
         const p = parent ?? (selected?.kind === 'folder' ? selected.id : null);
         const r = await call(api => api.post(sp('folders'), { name, parent: p }));
         if (r && p) openFolders.add(p);
@@ -479,13 +513,13 @@ export default {
       },
       async renameFolder(id) {
         const f = folderOf(id);
-        const name = prompt(t('folders.namePrompt'), f?.name || '');
-        if (!name?.trim() || name === f?.name) return;
+        const name = await ask({ title: t('folders.renameTitle'), message: t('folders.namePrompt'), value: f?.name || '', ok: t('folders.renameOk') });
+        if (!name || name === f?.name) return;
         if (await call(api => api.put(sp('folders', id), { name }))) { renderLeft(); renderPreview(); }
       },
       async deleteFolder(id) {
         const f = folderOf(id);
-        if (!confirm(t('folders.confirmDelete', { name: f?.name || '' }))) return;
+        if (!await ask({ title: t('folders.deleteTitle'), message: t('folders.confirmDelete', { name: f?.name || '' }), ok: t('folders.deleteOk'), danger: true })) return;
         if (await call(api => api.del(sp('folders', id)))) { selected = null; preview = null; renderLeft(); renderPreview(); }
       },
       folderMenu(e, id) {
@@ -513,7 +547,7 @@ export default {
       },
       async removeDoc(id) {
         const d = docOf(id);
-        if (!confirm(t('docs.confirmRemove', { name: d?.name || '' }))) return;
+        if (!await ask({ title: t('docs.remove'), message: t('docs.confirmRemove', { name: d?.name || '' }), ok: t('docs.remove'), danger: true })) return;
         if (await call(api => api.del(sp('docs', id)))) {
           if (preview?.id === id) { preview = null; selected = null; }
           renderLeft(); renderPreview();
@@ -540,9 +574,9 @@ export default {
         openDoc(id, part);
       },
       edit() { editing = { text: preview.content.text }; renderPreview(); },
-      cancelEdit() {
+      async cancelEdit() {
         const ta = $(ctx.root, 'editor');
-        if (ta && ta.value !== editing.text && !confirm(t('edit.confirmDiscard'))) return;
+        if (ta && ta.value !== editing.text && !await discard()) return;
         editing = null; renderPreview();
       },
       async save() {
@@ -578,8 +612,9 @@ export default {
       }
       const d = e.target.closest('[data-doc]');
       if (d) {
-        if (editing && $(ctx.root, 'editor')?.value !== editing.text && !confirm(t('edit.confirmDiscard'))) return;
-        openDoc(Number(d.dataset.doc));
+        const open = () => openDoc(Number(d.dataset.doc));
+        if (editing && $(ctx.root, 'editor')?.value !== editing.text) discard().then(yes => yes && open());
+        else open();
       }
     });
     ctx.root.addEventListener('contextmenu', e => {

@@ -547,7 +547,8 @@ impl Documents {
 
     fn search(&self, req: &Request) -> Result<Value> {
         let q = req.query("q").unwrap_or("");
-        let Some(fts) = db::fts_query(q) else {
+        let words = db::fts_words(q);
+        let Some(fts) = db::fts_any(&words) else {
             return Ok(json!({ "results": [] }));
         };
         let space = req
@@ -564,6 +565,18 @@ impl Documents {
                 (Some(s), Some(f)) => Some(Self::descendants(c, s, f)?),
                 _ => None,
             };
+            // per ogni parola: i contenuti e i documenti (nome, percorso, descrizione) che la hanno;
+            // un documento deve averle tutte, in una parte qualunque o nel nome
+            let mut per_word: Vec<(HashSet<String>, HashSet<i64>)> = vec![];
+            for w in &words {
+                let mut st = c.prepare_cached(
+                    "SELECT DISTINCT p.hash FROM parts_fts JOIN parts p ON p.id = parts_fts.rowid WHERE parts_fts MATCH ?1",
+                )?;
+                let hashes = st.query_map([w], |r| r.get::<_, String>(0))?.collect::<rusqlite::Result<_>>()?;
+                let mut st = c.prepare_cached("SELECT rowid FROM docs_fts WHERE docs_fts MATCH ?1")?;
+                let ids = st.query_map([w], |r| r.get::<_, i64>(0))?.collect::<rusqlite::Result<_>>()?;
+                per_word.push((hashes, ids));
+            }
             // parti che contengono le parole: per contenuto, le tre migliori
             let mut st = c.prepare(
                 "SELECT p.hash, p.label, snippet(parts_fts, 0, char(1), char(2), '…', 16), bm25(parts_fts)
@@ -596,21 +609,25 @@ impl Documents {
                 {
                     continue;
                 }
-                let content = d.hash.as_ref().and_then(|h| by_hash.get(h));
-                let named = by_name.get(&d.id);
-                if content.is_none() && named.is_none() {
+                if !per_word.iter().all(|(hs, ids)| {
+                    ids.contains(&d.id) || d.hash.as_ref().is_some_and(|h| hs.contains(h))
+                }) {
                     continue;
                 }
+                let content = d.hash.as_ref().and_then(|h| by_hash.get(h));
+                let named = by_name.get(&d.id);
+                // nel nome: tutte le parole lì, non una sola
+                let all_named = per_word.iter().all(|(_, ids)| ids.contains(&d.id));
                 let mut v = doc_json(c, &d)?;
                 v["space"] = json!(d.space);
-                v["nameMatch"] = json!(named.is_some());
+                v["nameMatch"] = json!(all_named);
                 let mut hits = vec![];
                 if let Some(snip) = named.filter(|s| s.contains('\u{1}')) {
                     hits.push(json!({ "label": "description", "snippet": snip }));
                 }
                 hits.extend(content.map(|x| x.1.clone()).unwrap_or_default());
                 v["hits"] = json!(hits);
-                let named = named.is_some();
+                let named = all_named;
                 out.push((if named { 0 } else { 1 }, content.map(|x| x.0).unwrap_or(0.0), v));
             }
             out.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)));

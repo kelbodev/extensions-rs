@@ -196,33 +196,19 @@ pub fn store_content(
     tx.commit()
 }
 
-/// Query FTS5 dal testo digitato: ogni parola fra virgolette (niente sintassi di FTS5 da
-/// fuori), l'ultima anche come prefisso; tutte richieste
-pub fn fts_query(q: &str) -> Option<String> {
-    let words: Vec<String> = q
-        .split(|ch: char| !ch.is_alphanumeric())
+/// Parole del testo digitato, ognuna come query FTS5 fra virgolette e come prefisso (niente
+/// sintassi di FTS5 da fuori): un documento le deve avere tutte, anche in parti diverse
+pub fn fts_words(q: &str) -> Vec<String> {
+    q.split(|ch: char| !ch.is_alphanumeric())
         .filter(|w| !w.is_empty())
         .take(20)
-        .map(|w| w.to_string())
-        .collect();
-    if words.is_empty() {
-        return None;
-    }
-    let n = words.len();
-    Some(
-        words
-            .iter()
-            .enumerate()
-            .map(|(i, w)| {
-                if i + 1 == n {
-                    format!("\"{w}\"*")
-                } else {
-                    format!("\"{w}\"")
-                }
-            })
-            .collect::<Vec<_>>()
-            .join(" "),
-    )
+        .map(|w| format!("\"{w}\"*"))
+        .collect()
+}
+
+/// Una qualunque delle parole: per gli estratti e l'ordine
+pub fn fts_any(words: &[String]) -> Option<String> {
+    (!words.is_empty()).then(|| words.join(" OR "))
 }
 
 #[cfg(test)]
@@ -246,8 +232,9 @@ mod tests {
             }],
         )
         .unwrap();
-        let q = fts_query("perche fattur").unwrap();
-        assert_eq!(q, "\"perche\" \"fattur\"*");
+        let w = fts_words("fattur perche");
+        assert_eq!(w, ["\"fattur\"*", "\"perche\"*"]);
+        let q = fts_any(&w).unwrap();
         let hit: String = c
             .query_row(
                 "SELECT snippet(parts_fts, 0, '[', ']', '…', 8) FROM parts_fts WHERE parts_fts MATCH ?1",
@@ -258,10 +245,10 @@ mod tests {
         assert_eq!(hit, "Il [perché] della [fattura] elettronica");
         // la sintassi di FTS5 scritta dall'utente non passa
         assert_eq!(
-            fts_query("a OR b NEAR(\"x\")").unwrap(),
-            "\"a\" \"OR\" \"b\" \"NEAR\" \"x\"*"
+            fts_any(&fts_words("a OR b NEAR(\"x\")")).unwrap(),
+            "\"a\"* OR \"OR\"* OR \"b\"* OR \"NEAR\"* OR \"x\"*"
         );
-        assert!(fts_query(" -- ").is_none());
+        assert!(fts_any(&fts_words(" -- ")).is_none());
         let n: i64 = c
             .query_row(
                 "SELECT count(*) FROM docs_fts WHERE docs_fts MATCH '\"specif\"*'",

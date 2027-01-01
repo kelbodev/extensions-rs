@@ -121,6 +121,15 @@ test('ricerca: accenti, prefissi, parti, descrizioni, filtri; la sintassi FTS no
   assert.equal(r.json.results.length, 0);
   r = await api('GET', '/search?q=calendario');
   assert.equal(r.json.results[0].hits[0].label, 'slide:2');
+  // tutte le parole nel documento, in qualunque ordine, anche in pagine diverse, tutte come
+  // prefissi; anche una nel nome del file e le altre nel contenuto
+  r = await api('GET', '/search?q=migraz%20riun&space=shop');
+  assert.deepEqual([...new Set(r.json.results.map(x => x.name))], ['Verbale.pdf']);
+  assert.deepEqual(new Set(r.json.results[0].hits.map(h => h.label)), new Set(['page:1', 'page:2']));
+  r = await api('GET', '/search?q=verbale%20cloud&space=shop');
+  assert.deepEqual([...new Set(r.json.results.map(x => [x.name, x.nameMatch].join()))], ['Verbale.pdf,false']);
+  r = await api('GET', '/search?q=migrazione%20inesistente');
+  assert.equal(r.json.results.length, 0);
   // per nome
   r = await api('GET', '/search?q=schema');
   assert.deepEqual(r.json.results.map(x => [x.name, x.nameMatch]), [['Schema rete.png', true]]);

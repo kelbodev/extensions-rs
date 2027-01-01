@@ -123,5 +123,13 @@
   "errors.open_failed": "Apertura con l'app di sistema non riuscita",
   "errors.open_failed_wsl": "Apertura da WSL non riuscita: {path}",
   "errors.not_markdown": "Non è un file Markdown",
-  "errors.not_found": "Non trovato"
+  "errors.not_found": "Non trovato",
+  "folders.newTitle": "Nuova cartella",
+  "folders.create": "Crea",
+  "folders.renameTitle": "Rinomina la cartella",
+  "folders.renameOk": "Rinomina",
+  "folders.deleteTitle": "Elimina la cartella",
+  "folders.deleteOk": "Elimina",
+  "edit.discardTitle": "Modifiche non salvate",
+  "edit.discard": "Lascia le modifiche"
 }
