@@ -4,6 +4,8 @@ All notable changes to the `agents` extension. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [1.4.0] - 2027-01-01
+
 ### Changed
 - The header button opens the configuration in Kelbo's dialog instead of a page (`frontend.panel: false`); the open sessions stay in the side panel and in the sections' panes.
 - In the configuration the type is on a line of its own, so the command field is wider, and the dialog is wide. Choosing a type fills the name and the command when they are empty (for example Codex, `codex`).
