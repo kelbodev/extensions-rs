@@ -1753,7 +1753,7 @@ dependencies = [
 
 [[package]]
 name = "kelbo-terminal"
-version = "4.0.1"
+version = "4.1.0"
 dependencies = [
  "kelbo-ext",
  "kelbo-ext-process",
