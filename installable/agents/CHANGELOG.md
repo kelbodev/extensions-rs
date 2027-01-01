@@ -4,6 +4,14 @@ All notable changes to the `agents` extension. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Changed
+- The header button opens the configuration in Kelbo's dialog instead of a page (`frontend.panel: false`); the open sessions stay in the side panel and in the sections' panes.
+- In the configuration the type is on a line of its own, so the command field is wider, and the dialog is wide. Choosing a type fills the name and the command when they are empty (for example Codex, `codex`).
+
+### Added
+- A list of the open agents in the side panel (the one of the Database and of the other sections): every agent session opened outside the editor, ended ones too until closed, to show again. The editor keeps its own list in its pane.
+- In the Database section, an "Ask the agent" button in the header of the connection shown, with the database of the tab (db-client 1.5.0, point `connection-actions`); the right-click menus of databases and tables keep it too.
+
 ## [1.3.1] - 2027-01-01
 
 ### Fixed

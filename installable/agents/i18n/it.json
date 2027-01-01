@@ -73,8 +73,7 @@
   "db.noProjects": "Serve un progetto di Kelbo: l'agente parte nella sua cartella",
   "db.prompt": "Lavori su un database attraverso gli strumenti MCP di Kelbo per il database (connessioni, database, tabelle, struttura, query). La connessione, il database e l'eventuale tabella sono nel contesto qui sotto: usali senza chiederli.\nGli strumenti sono in sola lettura: accettano solo istruzioni di lettura (SELECT, SHOW, EXPLAIN…) e restituiscono al massimo 1000 righe (100 se non chiedi altro). Per cambiare dati o struttura scrivi le istruzioni SQL e lascia che sia l'utente a eseguirle.\nSe uno strumento risponde che il vault di Kelbo è bloccato, chiedi all'utente di sbloccarlo da Kelbo.",
   "terminalOld": "Il terminale installato è di una versione senza le sessioni per gli agenti: aggiorna l'estensione Terminale alla 4.0.0 o successiva (il suo vecchio pulsante Agente salva gli agenti nel terminale, non qui).",
-  "openSessions": "Sessioni aperte",
+  "db.askTitle": "Chiedi all'agente di questa connessione e del database della tab",
   "noSessions": "Nessun agente aperto",
-  "show": "Mostra",
-  "running": "in corso"
+  "allSessions": "Agenti aperti"
 }

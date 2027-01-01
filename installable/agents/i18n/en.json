@@ -73,8 +73,7 @@
   "db.noProjects": "A Kelbo project is needed: the agent starts in its folder",
   "db.prompt": "You work on a database through Kelbo's MCP tools for the database (connections, databases, tables, structure, queries). The connection, the database and the table, if any, are in the context below: use them without asking.\nThe tools only read: they accept only reading statements (SELECT, SHOW, EXPLAIN…) and return at most 1000 rows (100 unless you ask for more). To change data or structure, write the SQL statements and let the user run them.\nIf a tool answers that Kelbo's vault is locked, ask the user to unlock it in Kelbo.",
   "terminalOld": "The installed terminal is a version without sessions for agents: update the Terminal extension to 4.0.0 or later (its old Agent button saves agents in the terminal, not here).",
-  "openSessions": "Open sessions",
+  "db.askTitle": "Ask the agent about this connection and the tab's database",
   "noSessions": "No agent open",
-  "show": "Show",
-  "running": "running"
+  "allSessions": "Open agents"
 }

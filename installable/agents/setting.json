@@ -91,7 +91,8 @@
       "js": "addon.js",
       "points": [
         "database-menu",
-        "table-menu"
+        "table-menu",
+        "connection-actions"
       ],
       "optional": true,
       "css": "addon.css"
@@ -100,6 +101,6 @@
   "position": "header",
   "frontend": {
     "js": "view.js",
-    "css": "addon.css"
+    "panel": false
   }
 }

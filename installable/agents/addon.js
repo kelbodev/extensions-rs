@@ -186,17 +186,19 @@ async function startIn(view, { api, tapi, agent, project, section = null, prompt
 }
 
 // ---- configurazione degli agenti ----
+// comando di ogni tipo, quando il campo è vuoto
+const DEFAULT_COMMAND = { claude: 'claude', codex: 'codex', gemini: 'gemini', copilot: 'copilot' };
 const newId = () => Math.random().toString(36).slice(2, 10).padEnd(8, '0');
-// nel dialog di Kelbo (da qualunque punto) o nella pagina dell'estensione (mount: dove disegnare,
-// close: dopo il salvataggio o l'annullamento). Sempre sull'elenco del server, mai su quello in
-// memoria: salvare sostituisce tutti gli agenti
+// nel dialog di Kelbo (da qualunque punto, anche dal pulsante nell'header) o dove dice mount (show:
+// dove disegnare, close: dopo il salvataggio o l'annullamento). Sempre sull'elenco del server, mai
+// su quello in memoria: salvare sostituisce tutti gli agenti
 export async function configure(ui, api, onSaved = () => {}, mount = null) {
   const t = T();
   const { esc } = ui;
   let agents;
   try { agents = await loadAgents(api, true); } catch (e) { ui.toast(e.message, 'error'); return; }
   const place = mount || {
-    show: (title, body, footer) => { ui.openModal(title, body, footer); return document.getElementById('modal'); },
+    show: (title, body, footer) => { ui.openModal(title, body, footer); const m = document.getElementById('modal'); m?.classList.add('modal-wide'); return m; },
     close: () => ui.closeModal(),
   };
   const opt = (p, cur) => `<option value="${p}"${p === cur ? ' selected' : ''}>${esc(t(`profile.${p}`))}</option>`;
@@ -204,9 +206,11 @@ export async function configure(ui, api, onSaved = () => {}, mount = null) {
       <div class="agents-agent-main">
         <input class="form-input form-input-sm" data-f="name" value="${esc(a.name || '')}" placeholder="${esc(t('agentName'))}" aria-label="${esc(t('agentName'))}" maxlength="40">
         <input class="form-input form-input-sm agents-mono" data-f="command" value="${esc(a.command || '')}" placeholder="${esc(t('agentCommand'))}" aria-label="${esc(t('agentCommand'))}" maxlength="2000" spellcheck="false">
-        <select class="form-input form-input-sm" data-f="profile" aria-label="${esc(t('agentProfile'))}" title="${esc(t('agentProfile'))}" ${a.profile ? 'data-picked' : ''}>${PROFILES.map(p => opt(p, a.profile || guessProfile(a.command))).join('')}</select>
         <button type="button" class="btn btn-ghost btn-sm" data-del title="${esc(t('remove'))}" aria-label="${esc(t('remove'))}">${ui.icon('trash-2')}</button>
       </div>
+      <label class="agents-agent-profile">${esc(t('agentProfile'))}
+        <select class="form-input form-input-sm" data-f="profile" ${a.profile ? 'data-picked' : ''}>${PROFILES.map(p => opt(p, a.profile || guessProfile(a.command))).join('')}</select>
+      </label>
       <label class="agents-check"><input type="checkbox" data-f="mcp"${a.mcp === false ? '' : ' checked'}> ${esc(t('mcp'))}</label>
       <div class="agents-agent-refs">
         <label>${esc(t('mention'))} <input class="form-input form-input-sm agents-mono" data-f="mention" value="${esc(a.mention ?? '@{path}')}" maxlength="200" spellcheck="false"></label>
@@ -257,7 +261,17 @@ export async function configure(ui, api, onSaved = () => {}, mount = null) {
     const sel = el.querySelector('[data-f="profile"]');
     if (!sel.hasAttribute('data-picked')) { sel.value = guessProfile(e.target.value); follow(el); }
   });
-  box.addEventListener('change', e => { if (e.target.dataset.f === 'profile') { e.target.setAttribute('data-picked', ''); follow(e.target.closest('.agents-agent')); } });
+  // il tipo scelto compila nome e comando, se sono vuoti
+  box.addEventListener('change', e => {
+    if (e.target.dataset.f !== 'profile') return;
+    const el = e.target.closest('.agents-agent');
+    e.target.setAttribute('data-picked', '');
+    const p = e.target.value;
+    const name = el.querySelector('[data-f="name"]'), command = el.querySelector('[data-f="command"]');
+    if (!name.value.trim() && p !== 'other') name.value = t(`profile.${p}`);
+    if (!command.value.trim() && DEFAULT_COMMAND[p]) command.value = DEFAULT_COMMAND[p];
+    follow(el);
+  });
   root.querySelector('[data-save-agents]').addEventListener('click', async () => {
     const next = [...list.querySelectorAll('.agents-agent')].map(el => {
       const v = f => el.querySelector(`[data-f="${f}"]`).value;
@@ -333,6 +347,7 @@ function header(d) {
   const acts = [
     ...(c?.section ? [{ icon: 'file-text', title: t('instructions'), run: () => editInstructions(d.ui, d.api, c) }] : []),
     ...(c ? [{ icon: 'plus', title: t('newSession', { agent: c.agent.name }), run: () => startIn(d.view, { ...c, api: d.api, tapi: d.tapi, ui: d.ui, fresh: true }).catch(e => d.ui.toast(e.message, 'error')) }] : []),
+    { icon: 'list', title: t('allSessions'), run: e => sessionsMenu(d, e.currentTarget) },
     { icon: 'settings', title: t('configure'), run: () => configure(d.ui, d.api) },
     ...(s ? [{ icon: 'trash-2', title: t('closeSession'), run: () => d.view.close(s).then(() => { if (!d.view.shown) d.el.hidden = true; }) }] : []),
   ];
@@ -346,13 +361,16 @@ function header(d) {
   }));
 }
 
-/** Mostra nel pannello laterale una sessione di un agente già aperta (pagina dell'estensione) */
-export async function showSession(ctx, info) {
-  const d = getDrawer(ctx);
-  d.call = null;
-  d.el.hidden = false;
-  try { d.view.show(await d.view.attach(info)); } catch (e) { d.ui.toast(e.message, 'error'); }
-  header(d);
+// sessioni degli agenti aperte da tutte le sezioni tranne l'editor (che ha le sue nel riquadro),
+// anche terminate finché non si chiudono: una scelta si mostra nel pannello
+async function sessionsMenu(d, anchor) {
+  const t = T();
+  let list = [];
+  try { list = ((await d.tapi.get('/sessions')).sessions || []).filter(x => x.tag?.startsWith('agents:') && !x.tag.endsWith(':editor')); } catch (e) { d.ui.toast(e.message, 'error'); return; }
+  const r = anchor.getBoundingClientRect();
+  d.ui.contextMenu(r.left, r.bottom + 2, list.length
+    ? list.map(x => ({ icon: 'sparkles', label: `${x.title}${x.exited ? ` · ${t('ended')}` : ''}`, action: async () => { try { d.view.show(await d.view.attach(x)); } catch (e) { d.ui.toast(e.message, 'error'); } header(d); } }))
+    : [{ label: t('noSessions'), disabled: true }]);
 }
 
 /**
@@ -471,7 +489,7 @@ function editorAddon(ctx, editor) {
 // nel menu di un database e di una tabella, nel progetto della connessione (o in uno scelto) ----
 function dbAddon(ctx, db) {
   const t = ctx.t;
-  async function ask(target) {
+  async function ask(target, anchor = null) {
     const conn = db.connections().find(c => c.id === target.connection);
     let project = conn?.projectId || null;
     if (!project) {
@@ -487,12 +505,14 @@ function dbAddon(ctx, db) {
     const context = { connection: conn?.label || target.connection, engine: target.engine || conn?.engine || '', database: target.database, ...(target.table ? { [target.view ? 'view' : 'table']: target.table } : {}), ...(target.readOnly || conn?.readOnly ? { readOnly: true } : {}) };
     await openAgent(ctx, {
       project, section: 'db-client', sectionLabel: t('db.section'), prompt: t('db.prompt'), context,
-      title: target.table ? `${target.database}.${target.table}` : target.database,
+      title: target.table ? `${target.database}.${target.table}` : target.database || conn?.label || target.connection, anchor,
     });
   }
   const item = { icon: 'sparkles', label: () => t('db.ask'), run: target => { ask(target).catch(e => ctx.ui.toast(e.message, 'error')); } };
   db.addMenuItem('database', item);
   db.addMenuItem('table', item);
+  // pulsante nell'intestazione della connessione (db-client 1.5 e successivi)
+  db.addButton?.({ icon: 'sparkles', label: () => t('db.ask'), title: () => t('db.askTitle'), run: (target, button) => { ask(target, button).catch(e => ctx.ui.toast(e.message, 'error')); } });
 }
 
 export default {

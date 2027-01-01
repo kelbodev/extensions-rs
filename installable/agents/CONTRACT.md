@@ -27,4 +27,4 @@ if (ctx.hasExtension('agents')) {
 
 The HTTP routes behind it (`/api/ext/agents/…`) are for this extension's own page code: `GET`/`PUT /agents`, `GET /prompts?project=`, `PUT /prompts { project, section, prompt }`, `POST /start { agent, project, section?, prompt?, context?, title?, cols?, rows? }` → `{ session, input, mcp }`. The sessions are those of the `terminal` extension (`TERMINAL.md` there), tagged `agents:<agent id>` or `agents:<agent id>:<section>`.
 
-The Database section (`db-client`) does not call `openAgent` itself: `agents` is an add-on of it (points `database-menu` and `table-menu`) and uses `openAgent` with section `db-client`, the project of the connection and the context `connection`, `engine`, `database`, `table` or `view`, `readOnly`.
+The Database section (`db-client`) does not call `openAgent` itself: `agents` is an add-on of it (points `database-menu`, `table-menu` and, from db-client 1.5, `connection-actions`) and uses `openAgent` with section `db-client`, the project of the connection and the context `connection`, `engine`, `database`, `table` or `view`, `readOnly`.

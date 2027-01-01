@@ -16,7 +16,6 @@
       "kelbo": ">=3",
       "kelbo3": ">=3.0.0-beta.10",
       "kinds": [
-        "component",
         "addon"
       ],
       "repo": "https://github.com/kelbodev/extensions-rs.git",
