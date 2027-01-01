@@ -4,6 +4,8 @@ All notable changes to the `agents` extension. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [1.0.0] - 2027-01-01
+
 ### Added
 - First version, Kelbo 3 only (an executable in Rust; needs Kelbo 3.0.0-beta.10 and `terminal` 4.0.0). The agents moved out of the terminal: they are configured here (name, command, type, Kelbo's MCP server on or off, file reference, quick commands) and exported with their own checkbox. Agents configured in the terminal before are not carried over.
 - An agent runs in a terminal of the `terminal` extension (its service `openSession`), in the project's folder, started from the user's login shell with its arguments as they are: the command is split like a shell does (quotes, `NAME=value` at the start for variables) and never parsed again.
