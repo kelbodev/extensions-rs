@@ -65,5 +65,10 @@
   "errors.section_invalid": "Sezione non valida",
   "errors.title_invalid": "Titolo della sessione non valido",
   "errors.project_not_found": "Progetto {project} non trovato",
-  "errors.terminal_missing": "Serve l'estensione Terminale, attiva"
+  "errors.terminal_missing": "Serve l'estensione Terminale, attiva",
+  "db.ask": "Chiedi all'agente",
+  "db.section": "Database",
+  "db.pickProject": "In quale progetto avviare l'agente?",
+  "db.noProjects": "Serve un progetto di Kelbo: l'agente parte nella sua cartella",
+  "db.prompt": "Lavori su un database attraverso gli strumenti MCP di Kelbo per il database (connessioni, database, tabelle, struttura, query). La connessione, il database e l'eventuale tabella sono nel contesto qui sotto: usali senza chiederli.\nGli strumenti sono in sola lettura: accettano solo istruzioni di lettura (SELECT, SHOW, EXPLAIN…) e restituiscono al massimo 1000 righe (100 se non chiedi altro). Per cambiare dati o struttura scrivi le istruzioni SQL e lascia che sia l'utente a eseguirle.\nSe uno strumento risponde che il vault di Kelbo è bloccato, chiedi all'utente di sbloccarlo da Kelbo."
 }

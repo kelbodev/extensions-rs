@@ -73,15 +73,28 @@
       }
     ]
   },
-  "addon": {
-    "host": "editor",
-    "version": ">=2.16",
-    "js": "addon.js",
-    "css": "addon.css",
-    "points": [
-      "dock",
-      "actions"
-    ],
-    "optional": true
-  }
+  "addon": [
+    {
+      "host": "editor",
+      "version": ">=2.16",
+      "js": "addon.js",
+      "css": "addon.css",
+      "points": [
+        "dock",
+        "actions"
+      ],
+      "optional": true
+    },
+    {
+      "host": "db-client",
+      "version": ">=1.1",
+      "js": "addon.js",
+      "points": [
+        "database-menu",
+        "table-menu"
+      ],
+      "optional": true,
+      "css": "addon.css"
+    }
+  ]
 }

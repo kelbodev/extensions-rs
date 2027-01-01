@@ -446,8 +446,37 @@ function editorAddon(ctx, editor) {
   reload().then(sync);
 }
 
+// ---- add-on del Database (db-client, punti database-menu e table-menu): "Chiedi all'agente"
+// nel menu di un database e di una tabella, nel progetto della connessione (o in uno scelto) ----
+function dbAddon(ctx, db) {
+  const t = ctx.t;
+  async function ask(target) {
+    const conn = db.connections().find(c => c.id === target.connection);
+    let project = conn?.projectId || null;
+    if (!project) {
+      let list = [];
+      try { list = (await ctx.projects.load()).projects || []; } catch { /* nessuno */ }
+      if (!list.length) { ctx.ui.toast(t('db.noProjects'), 'error'); return; }
+      project = list.length === 1 ? list[0].id : await new Promise(resolve => ctx.ui.contextMenu(innerWidth / 2 - 120, innerHeight / 3, [
+        { label: t('db.pickProject'), disabled: true },
+        ...list.map(p => ({ icon: 'folder', label: p.label, action: () => resolve(p.id) })),
+      ]));
+      if (!project) return;
+    }
+    const context = { connection: conn?.label || target.connection, engine: target.engine || conn?.engine || '', database: target.database, ...(target.table ? { [target.view ? 'view' : 'table']: target.table } : {}), ...(target.readOnly || conn?.readOnly ? { readOnly: true } : {}) };
+    await openAgent(ctx, {
+      project, section: 'db-client', sectionLabel: t('db.section'), prompt: t('db.prompt'), context,
+      title: target.table ? `${target.database}.${target.table}` : target.database,
+    });
+  }
+  const item = { icon: 'bot', label: () => t('db.ask'), run: target => { ask(target).catch(e => ctx.ui.toast(e.message, 'error')); } };
+  db.addMenuItem('database', item);
+  db.addMenuItem('table', item);
+}
+
 export default {
   activate(ctx, host) {
     if (ctx.host === 'editor') editorAddon(ctx, host);
+    else if (ctx.host === 'db-client') dbAddon(ctx, host);
   },
 };
