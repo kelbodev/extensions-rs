@@ -39,7 +39,7 @@ before(async () => {
   dir = tmpDir('kelbo-agents-');
   // un "agente" finto: stampa i suoi argomenti, uno per riga tra [ ], e due variabili
   fake = path.join(tmpDir('kelbo-agents-bin-'), 'claude');
-  fs.writeFileSync(fake, '#!/bin/sh\nfor a in "$@"; do printf "[%s]\\n" "$a"; done\nprintf "env:%s:%s\\n" "$KELBO_A" "$GEMINI_CLI_SYSTEM_DEFAULTS_PATH"\necho FINE\n');
+  fs.writeFileSync(fake, '#!/bin/sh\nfor a in "$@"; do printf "[%s]\\n" "$a"; done\nprintf "env:%s:%s:%s\\n" "$KELBO_A" "$GEMINI_CLI_SYSTEM_DEFAULTS_PATH" "$COPILOT_CUSTOM_INSTRUCTIONS_DIRS"\necho FINE\n');
   fs.chmodSync(fake, 0o755);
   srv = await startServer({ projects: [{ id: 'demo', label: 'Demo', path: dir }] }, { install: [TERMINAL, EXT] });
 });
@@ -49,7 +49,8 @@ test('attiva, con il terminale', async () => {
   const ext = (await srv.request('GET', '/api/core/extensions')).json.find(e => e.code === 'agents');
   assert.equal(ext.state, 'ok', JSON.stringify(ext));
   const r = (await api('GET', '/agents')).json;
-  assert.deepEqual([r.agents, r.profiles, r.terminal], [[], ['claude', 'codex', 'gemini', 'other'], true]);  // add-on del Database (db-client è incluso) attivo; quello dell'editor no, qui non è installato
+  assert.deepEqual([r.agents, r.profiles, r.terminal], [[], ['claude', 'codex', 'gemini', 'copilot', 'other'], true]);
+  // add-on del Database (db-client è incluso) attivo; quello dell'editor no, qui non è installato
   assert.deepEqual(ext.addons.map(x => [x.host, x.active, x.points]), [['editor', false, ['dock', 'actions']], ['db-client', true, ['database-menu', 'table-menu']]]);
 });
 
@@ -103,7 +104,7 @@ test('avvio: argomenti del tipo, istruzioni del progetto, contesto, MCP di Kelbo
   assert.match(text, /Lavora sul database "shop"\.\nSolo lettura\.\n\nContext from Kelbo[^\n]*\n- project: Demo \(/);
   assert.match(text, /- connection: shop\n- table: orders\]/);
   assert.doesNotMatch(text, /predefinite/);
-  assert.match(text, /env:uno:\n/);
+  assert.match(text, /env:uno::\n/);
   // stessa sessione? la pagina la ritrova dall'etichetta; una nuova ne apre un'altra
   const sessions = (await srv.request('GET', '/api/ext/terminal/sessions')).json.sessions;
   assert.ok(sessions.some(s => s.tag === 'agents:ag01abcd:db-client'));
@@ -114,7 +115,20 @@ test('avvio: argomenti del tipo, istruzioni del progetto, contesto, MCP di Kelbo
   r = await api('POST', '/start', { agent: 'ag01abcd', project: 'demo', prompt: 'ciao' });
   let out = await output(r.json.session.id, 'FINE');
   assert.match(out, /\[-i\]\n\[ciao\n\nContext from Kelbo/);
-  assert.match(out, /env::[^\n]*gemini-defaults\.json/);
+  assert.match(out, /env::[^\n]*gemini-defaults\.json:\n/);
+  await srv.request('POST', `/api/ext/terminal/sessions/${r.json.session.id}/close`, {});
+
+  // tipo copilot: MCP in più da un file, istruzioni in un AGENTS.md di una cartella per le istruzioni
+  await api('PUT', '/agents', { agents: [{ id: 'ag01abcd', name: 'Finto', command: fake, profile: 'copilot' }] });
+  r = await api('POST', '/start', { agent: 'ag01abcd', project: 'demo', prompt: 'ciao copilot' });
+  out = await output(r.json.session.id, 'FINE');
+  const cargs = [...out.matchAll(/^\[([\s\S]*?)\]$/gm)].map(m => m[1]);
+  assert.equal(cargs[0], '--additional-mcp-config');
+  const ccfg = JSON.parse(fs.readFileSync(cargs[1].slice(1), 'utf8'));
+  assert.deepEqual([ccfg.mcpServers.kelbo.type, ccfg.mcpServers.kelbo.tools, ccfg.mcpServers.kelbo.args], ['local', ['*'], ['mcp']]);
+  const idir = /env:::([^\n]+)\n/.exec(out)?.[1];
+  assert.ok(idir, out);
+  assert.match(fs.readFileSync(path.join(idir, 'AGENTS.md'), 'utf8'), /^ciao copilot\n\nContext from Kelbo/);
   await srv.request('POST', `/api/ext/terminal/sessions/${r.json.session.id}/close`, {});
 
   // altro, senza MCP e senza istruzioni: solo il comando; il pre-prompt torna da incollare

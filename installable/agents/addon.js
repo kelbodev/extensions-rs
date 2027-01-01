@@ -17,8 +17,9 @@ const PRESETS = {
     ...slash(['/clear', '/compact', '/model', '/permissions', '/resume', '/review', '/init', '/cost'])],
   codex: t => [{ label: t('cmdStop'), key: 'esc' }, ...slash(['/model', '/approvals', '/new', '/compact', '/diff', '/status', '/init'])],
   gemini: t => [{ label: 'YOLO', key: 'ctrl-y' }, { label: t('cmdStop'), key: 'esc' }, ...slash(['/clear', '/compress', '/chat', '/memory', '/tools', '/stats'])],
+  copilot: t => [{ label: t('cmdMode'), key: 'shift-tab' }, { label: t('cmdStop'), key: 'esc' }, ...slash(['/clear', '/compact', '/model', '/resume', '/diff', '/mcp', '/instructions'])],
 };
-const PROFILES = ['claude', 'codex', 'gemini', 'other'];
+const PROFILES = ['claude', 'codex', 'gemini', 'copilot', 'other'];
 // il tipo dal nome del programma (come il backend, per proporlo mentre si scrive il comando)
 function guessProfile(command) {
   const words = String(command || '').trim().split(/\s+/).filter(w => !/^[A-Za-z_][A-Za-z0-9_]*=/.test(w));

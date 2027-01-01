@@ -19,7 +19,7 @@ const MAX_PROMPTS: usize = 50;
 const MAX_CONTEXT: usize = 20;
 const MAX_CONTEXT_VALUE: usize = 2000;
 const MAX_COMMANDS: usize = 30;
-const PROFILES: &[&str] = &["claude", "codex", "gemini", "other"];
+const PROFILES: &[&str] = &["claude", "codex", "gemini", "copilot", "other"];
 /// Tasti dei comandi rapidi (le sequenze sono nella pagina)
 const COMMAND_KEYS: &[&str] = &[
     "esc",
@@ -130,7 +130,8 @@ fn parse_command(s: &str) -> Option<(Env, Vec<String>)> {
     (!argv.is_empty()).then_some((env, argv))
 }
 
-/// Il tipo dell'agente dal nome del programma (claude, codex, gemini, anche claude-… o .cmd)
+/// Il tipo dell'agente dal nome del programma (claude, codex, gemini, copilot, anche claude-… o
+/// .cmd)
 fn guess_profile(command: &str) -> &'static str {
     let Some((_, argv)) = parse_command(command) else {
         return "other";
@@ -322,14 +323,51 @@ struct Launch {
     input: Option<String>,
 }
 
-/// `bridge`: `{ command, args, env }` del ponte `kelbo mcp` (None: niente MCP); `files`: dove
-/// scrivere la configurazione per Claude Code e Gemini CLI
+/// Hash FNV-1a a 64 bit, per dare un nome stabile alla cartella delle istruzioni di Copilot
+fn fnv64(s: &str) -> u64 {
+    s.bytes().fold(0xcbf2_9ce4_8422_2325, |h, b| {
+        (h ^ u64::from(b)).wrapping_mul(0x0000_0100_0000_01b3)
+    })
+}
+
+/// Cartelle delle istruzioni di Copilot tenute (le più recenti; le altre si tolgono)
+const COPILOT_KEEP: usize = 32;
+
+/// Toglie le cartelle delle istruzioni di Copilot più vecchie, tenendo `keep` (solo quelle col
+/// nome di un hash: 16 cifre esadecimali)
+fn prune_copilot(root: &std::path::Path, keep: usize) {
+    let Ok(rd) = std::fs::read_dir(root) else {
+        return;
+    };
+    let mut dirs: Vec<(std::time::SystemTime, std::path::PathBuf)> = rd
+        .flatten()
+        .filter(|e| {
+            let n = e.file_name().to_string_lossy().into_owned();
+            n.len() == 16 && n.chars().all(|c| c.is_ascii_hexdigit()) && e.path().is_dir()
+        })
+        .map(|e| {
+            let t = e
+                .metadata()
+                .and_then(|m| m.modified())
+                .unwrap_or(std::time::UNIX_EPOCH);
+            (t, e.path())
+        })
+        .collect();
+    dirs.sort_by_key(|a| std::cmp::Reverse(a.0));
+    for (_, d) in dirs.into_iter().skip(keep) {
+        let _ = std::fs::remove_dir_all(d);
+    }
+}
+
+/// `bridge`: `{ command, args, env }` del ponte `kelbo mcp` (None: niente MCP); `dir`: la
+/// cartella dei dati dell'estensione, dove scrivere la configurazione per Claude Code, Gemini CLI
+/// e Copilot
 fn launch(
     profile: &str,
     command: &str,
     instructions: Option<&str>,
     bridge: Option<&Value>,
-    files: &(std::path::PathBuf, std::path::PathBuf),
+    dir: &std::path::Path,
 ) -> Result<Launch> {
     let (env, mut argv) = parse_command(command).ok_or_else(|| err(400, "agent_command"))?;
     let mut l = Launch {
@@ -354,7 +392,10 @@ fn launch(
             if let Some(s) = &server {
                 let mut srv = s.clone();
                 srv["type"] = json!("stdio");
-                let f = write(&files.0, json!({ "mcpServers": { "kelbo": srv } }))?;
+                let f = write(
+                    &dir.join("mcp-claude.json"),
+                    json!({ "mcpServers": { "kelbo": srv } }),
+                )?;
                 argv.extend(["--mcp-config".into(), f]);
             }
             if let Some(i) = instructions {
@@ -403,11 +444,44 @@ fn launch(
         // restano e valgono di più); il pre-prompt come primo messaggio
         "gemini" => {
             if let Some(s) = &server {
-                let f = write(&files.1, json!({ "mcpServers": { "kelbo": s } }))?;
+                let f = write(
+                    &dir.join("gemini-defaults.json"),
+                    json!({ "mcpServers": { "kelbo": s } }),
+                )?;
                 l.env.push(("GEMINI_CLI_SYSTEM_DEFAULTS_PATH".into(), f));
             }
             if let Some(i) = instructions {
                 argv.extend(["-i".into(), i.to_string()]);
+            }
+        }
+        // server MCP in più rispetto a quelli dell'utente (--additional-mcp-config @file);
+        // istruzioni in un AGENTS.md di una cartella in più per le istruzioni
+        // (COPILOT_CUSTOM_INSTRUCTIONS_DIRS, separate da virgole: con una virgola nel percorso,
+        // primo messaggio)
+        "copilot" => {
+            if let Some(s) = &server {
+                let mut srv = s.clone();
+                srv["type"] = json!("local");
+                srv["tools"] = json!(["*"]);
+                let f = write(
+                    &dir.join("mcp-copilot.json"),
+                    json!({ "mcpServers": { "kelbo": srv } }),
+                )?;
+                argv.extend(["--additional-mcp-config".into(), format!("@{f}")]);
+            }
+            if let Some(i) = instructions {
+                let root = dir.join("copilot-instructions");
+                let d = root.join(format!("{:016x}", fnv64(i)));
+                let path = d.to_string_lossy().into_owned();
+                if path.contains(',') {
+                    argv.extend(["-i".into(), i.to_string()]);
+                } else {
+                    std::fs::create_dir_all(&d).map_err(Error::internal)?;
+                    std::fs::write(d.join("AGENTS.md"), i).map_err(Error::internal)?;
+                    prune_copilot(&root, COPILOT_KEEP);
+                    l.env
+                        .push(("COPILOT_CUSTOM_INSTRUCTIONS_DIRS".into(), path));
+                }
             }
         }
         _ => l.input = instructions.map(str::to_string),
@@ -524,16 +598,12 @@ impl Agents {
             self.ctx.mcp_bridge().ok()
         };
         let dir = self.ctx.data_dir();
-        let files = (
-            dir.join("mcp-claude.json"),
-            dir.join("gemini-defaults.json"),
-        );
         let l = launch(
             agent["profile"].as_str().unwrap_or("other"),
             agent["command"].as_str().unwrap_or(""),
             instructions.as_deref(),
             bridge.as_ref().map(|b| &b["bridge"]),
-            &files,
+            &dir,
         )?;
         let title = match b.get("title") {
             Some(Value::String(t))
@@ -708,6 +778,10 @@ mod tests {
         assert_eq!(guess_profile("/usr/local/bin/claude --x"), "claude");
         assert_eq!(guess_profile("codex.cmd"), "codex");
         assert_eq!(guess_profile("gemini"), "gemini");
+        assert_eq!(guess_profile("copilot --banner"), "copilot");
+        assert_eq!(guess_profile("npx @github/copilot"), "copilot");
+        assert_eq!(guess_profile("copilot --banner"), "copilot");
+        assert_eq!(guess_profile("npx @github/copilot"), "copilot");
         assert_eq!(guess_profile("aider"), "other");
     }
 
@@ -733,7 +807,6 @@ mod tests {
     #[test]
     fn argomenti_per_tipo() {
         let dir = std::env::temp_dir().join(format!("kelbo-agents-test-{}", std::process::id()));
-        let files = (dir.join("c.json"), dir.join("g.json"));
         let bridge =
             json!({ "command": "/opt/kelbo", "args": ["mcp"], "env": { "KELBO_PORT": "3600" } });
         let l = launch(
@@ -741,7 +814,7 @@ mod tests {
             "claude --model opus",
             Some("Fai \"x\"\nsu y"),
             Some(&bridge),
-            &files,
+            &dir,
         )
         .unwrap();
         assert_eq!(l.argv[..3], ["claude", "--model", "opus"]);
@@ -749,13 +822,14 @@ mod tests {
             l.argv[3..5],
             [
                 "--mcp-config".to_string(),
-                files.0.to_string_lossy().into_owned()
+                dir.join("mcp-claude.json").to_string_lossy().into_owned()
             ]
         );
         assert_eq!(l.argv[5..], ["--append-system-prompt", "Fai \"x\"\nsu y"]);
-        let cfg: Value = serde_json::from_slice(&std::fs::read(&files.0).unwrap()).unwrap();
+        let cfg: Value =
+            serde_json::from_slice(&std::fs::read(dir.join("mcp-claude.json")).unwrap()).unwrap();
         assert_eq!(cfg["mcpServers"]["kelbo"]["command"], "/opt/kelbo");
-        let l = launch("codex", "codex", Some("a\"b"), Some(&bridge), &files).unwrap();
+        let l = launch("codex", "codex", Some("a\"b"), Some(&bridge), &dir).unwrap();
         assert!(
             l.argv
                 .contains(&"mcp_servers.kelbo.command=\"/opt/kelbo\"".to_string())
@@ -769,10 +843,10 @@ mod tests {
                 .contains(&"mcp_servers.kelbo.env={ KELBO_PORT=\"3600\" }".to_string())
         );
         assert_eq!(l.argv.last().unwrap(), "developer_instructions=\"a\\\"b\"");
-        let l = launch("gemini", "gemini", Some("p"), Some(&bridge), &files).unwrap();
+        let l = launch("gemini", "gemini", Some("p"), Some(&bridge), &dir).unwrap();
         assert_eq!(l.argv, ["gemini", "-i", "p"]);
         assert_eq!(l.env[0].0, "GEMINI_CLI_SYSTEM_DEFAULTS_PATH");
-        let l = launch("other", "X=1 aider --yes", Some("p"), Some(&bridge), &files).unwrap();
+        let l = launch("other", "X=1 aider --yes", Some("p"), Some(&bridge), &dir).unwrap();
         assert_eq!(
             (l.argv, l.env, l.input),
             (
@@ -781,7 +855,41 @@ mod tests {
                 Some("p".into())
             )
         );
-        let l = launch("claude", "claude", None, None, &files).unwrap();
+        let l = launch(
+            "copilot",
+            "copilot --model x",
+            Some("istr"),
+            Some(&bridge),
+            &dir,
+        )
+        .unwrap();
+        let mcp = format!("@{}", dir.join("mcp-copilot.json").to_string_lossy());
+        assert_eq!(
+            l.argv,
+            [
+                "copilot",
+                "--model",
+                "x",
+                "--additional-mcp-config",
+                mcp.as_str()
+            ]
+        );
+        let cfg: Value =
+            serde_json::from_slice(&std::fs::read(dir.join("mcp-copilot.json")).unwrap()).unwrap();
+        assert_eq!(cfg["mcpServers"]["kelbo"]["type"], "local");
+        assert_eq!(cfg["mcpServers"]["kelbo"]["tools"], json!(["*"]));
+        assert_eq!(cfg["mcpServers"]["kelbo"]["command"], "/opt/kelbo");
+        assert_eq!(l.env[0].0, "COPILOT_CUSTOM_INSTRUCTIONS_DIRS");
+        let md = std::path::Path::new(&l.env[0].1).join("AGENTS.md");
+        assert_eq!(std::fs::read_to_string(md).unwrap(), "istr");
+        // le cartelle delle istruzioni oltre le ultime si tolgono
+        for n in 0..5 {
+            launch("copilot", "copilot", Some(&format!("i{n}")), None, &dir).unwrap();
+        }
+        let root = dir.join("copilot-instructions");
+        prune_copilot(&root, 3);
+        assert_eq!(std::fs::read_dir(&root).unwrap().count(), 3);
+        let l = launch("claude", "claude", None, None, &dir).unwrap();
         assert_eq!(l.argv, ["claude"]);
         let _ = std::fs::remove_dir_all(dir);
     }
