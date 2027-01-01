@@ -4,6 +4,8 @@ All notable changes to the `documents` extension. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [1.1.0] - 2027-01-01
+
 ### Changed
 - Search finds a document when it has all the words anywhere: in different pages, sheets or slides, or some in its name, path or description and the others in its text; every word matches as a prefix, in any order (before, the words had to be in the same part, and only the last one was a prefix).
 - Kelbo dialogs instead of the browser's for the name of a new folder, renaming and every confirmation (Enter confirms, Esc cancels).
