@@ -19,6 +19,11 @@ On Linux and macOS the program is started by the user's login shell (`-l -c 'exe
 
 Values are checked and a wrong one is an error `terminal.exec_invalid` (400). `POST /sessions` from the page never takes `argv` or `env`.
 
+
+## Backend: the services `sessions` and `closeSession` (4.1.0 and later)
+
+`sessions()` returns the open sessions, as `GET /sessions` (ended ones too, until they are closed). `closeSession(id)` ends a session; one that is not there any more is not an error. `agents` uses them to know which agents are still open and to reopen them after a restart of Kelbo.
+
 ## Frontend: `attachSession`
 
 ```js

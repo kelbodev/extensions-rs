@@ -4,6 +4,9 @@ All notable changes to the `terminal` extension. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Added
+- Services `sessions` and `closeSession` for other extensions (TERMINAL.md): the open sessions and closing one from the backend. Agents uses them to reopen the agents after a restart of Kelbo.
+
 ## [4.0.1] - 2027-01-01
 
 ### Fixed

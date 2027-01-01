@@ -667,10 +667,20 @@ impl Extension for Terminal {
     }
 
     fn services(&self) -> &'static [Service] {
-        &[Service {
-            name: "openSession",
-            is_async: false,
-        }]
+        &[
+            Service {
+                name: "openSession",
+                is_async: false,
+            },
+            Service {
+                name: "sessions",
+                is_async: false,
+            },
+            Service {
+                name: "closeSession",
+                is_async: false,
+            },
+        ]
     }
 
     /// `openSession({ projectId, title?, tag?, cols?, rows?, argv, env? })`: una sessione che esegue
@@ -688,6 +698,25 @@ impl Extension for Terminal {
                 }
                 let exec = check_exec(b)?;
                 Ok(self.create(b, Some(exec))?.info())
+            }
+            // `sessions()`: le sessioni aperte, come GET /sessions
+            "sessions" => {
+                let list: Vec<Value> = self
+                    .sessions
+                    .lock()
+                    .expect("sessioni")
+                    .iter()
+                    .map(|s| s.info())
+                    .collect();
+                Ok(json!(list))
+            }
+            // `closeSession(id)`: chiude una sessione; una che non c'è più non è un errore
+            "closeSession" => {
+                let id = args.first().and_then(Value::as_str).unwrap_or("");
+                if let Ok(s) = self.session_or_404(id) {
+                    self.close(&s);
+                }
+                Ok(json!({ "ok": true }))
             }
             _ => Err(Error::internal("servizio sconosciuto")),
         }
