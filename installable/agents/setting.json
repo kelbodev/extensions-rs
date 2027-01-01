@@ -1,0 +1,87 @@
+{
+  "name": {
+    "it": "Agenti",
+    "en": "Agents"
+  },
+  "code": "agents",
+  "version": "0.1.0",
+  "transport": {
+    "ws": true
+  },
+  "kelbo": ">=3",
+  "kelbo3": ">=3.0.0-beta.10",
+  "devdock": ">=3",
+  "description": {
+    "it": "Agenti di programmazione (Claude Code, Codex, Gemini CLI o qualsiasi altro) nel terminale, con il server MCP di Kelbo già configurato e le istruzioni della sezione che li apre; nell'editor accanto al codice, con i comandi rapidi e il riferimento al file",
+    "en": "Coding agents (Claude Code, Codex, Gemini CLI or any other) in the terminal, with Kelbo's MCP server already configured and the instructions of the section that opens them; in the editor next to the code, with quick commands and the file reference"
+  },
+  "color": "#8b5cf6",
+  "icon": "bot",
+  "dependencies": [
+    {
+      "code": "terminal",
+      "required": true
+    }
+  ],
+  "config": [
+    "agents"
+  ],
+  "export": [
+    {
+      "id": "agents",
+      "label": {
+        "it": "Agenti",
+        "en": "Agents"
+      },
+      "description": {
+        "it": "Agenti configurati (nome, comando, tipo, comandi rapidi, riferimento ai file) e istruzioni scritte per i progetti",
+        "en": "Configured agents (name, command, type, quick commands, file reference) and the instructions written for the projects"
+      },
+      "sections": [
+        "agents"
+      ]
+    }
+  ],
+  "backend": {
+    "executable": "kelbo-agents",
+    "module": "kelbo2.js",
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/agents",
+        "handler": "agents"
+      },
+      {
+        "method": "PUT",
+        "path": "/agents",
+        "handler": "saveAgents"
+      },
+      {
+        "method": "GET",
+        "path": "/prompts",
+        "handler": "prompts"
+      },
+      {
+        "method": "PUT",
+        "path": "/prompts",
+        "handler": "savePrompt"
+      },
+      {
+        "method": "POST",
+        "path": "/start",
+        "handler": "start"
+      }
+    ]
+  },
+  "addon": {
+    "host": "editor",
+    "version": ">=2.16",
+    "js": "addon.js",
+    "css": "addon.css",
+    "points": [
+      "dock",
+      "actions"
+    ],
+    "optional": true
+  }
+}

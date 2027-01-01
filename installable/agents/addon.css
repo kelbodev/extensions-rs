@@ -1,0 +1,37 @@
+/* agenti: riquadro dell'editor e pannello laterale delle altre sezioni */
+.agents-dock{position:relative}
+.agents-area{position:absolute;inset:0;background:var(--terminal-bg,#0d1117)}
+.agents-area.agents-with-cmds{top:30px}
+.agents-pane{position:absolute;inset:4px 0 0 8px}
+.agents-pane[hidden]{display:none}
+.agents-pane .xterm{height:100%}
+.agents-pane .xterm-viewport{background-color:var(--terminal-bg,#0d1117)!important}
+.agents-cmds{position:absolute;left:0;right:0;top:0;height:30px;display:flex;align-items:center;gap:2px;padding:0 6px;border-bottom:1px solid var(--border);background:var(--surface);overflow:hidden;z-index:1}
+.agents-cmds[hidden],.agents-cmds [hidden]{display:none}
+.agents-cmd{font-family:var(--font,monospace);font-size:11.5px;white-space:nowrap;flex:none}
+.agents-more{flex:none;margin-left:auto}
+.agents-drawer{position:fixed;top:56px;right:0;bottom:0;width:min(720px,48vw);min-width:360px;display:flex;flex-direction:column;background:var(--surface);border-left:1px solid var(--border);box-shadow:-8px 0 24px rgba(0,0,0,.25);z-index:250}
+.agents-drawer[hidden]{display:none}
+.agents-drawer.agents-under{z-index:0;pointer-events:none;opacity:.6}
+.agents-drawer-head{display:flex;align-items:center;gap:6px;height:36px;padding:0 6px 0 10px;border-bottom:1px solid var(--border);flex:none}
+.agents-drawer-icon{display:flex;color:var(--muted)}
+.agents-drawer-title{flex:1;min-width:0;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.agents-drawer-actions{display:flex;gap:2px}
+.agents-drawer-body{position:relative;flex:1;min-height:0}
+/* configurazione e istruzioni */
+.agents-config{display:flex;flex-direction:column;gap:10px}
+.agents-help{margin:0;color:var(--muted);font-size:12.5px;line-height:1.5}
+.agents-agent{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--surface2)}
+.agents-agent-main{display:flex;gap:6px}
+.agents-agent-main [data-f="name"]{width:150px;flex:none}
+.agents-agent-main [data-f="command"]{flex:1;min-width:0}
+.agents-agent-main [data-f="profile"]{width:auto;flex:none}
+.agents-check{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.agents-agent-refs{display:flex;gap:10px;flex-wrap:wrap}
+.agents-agent-refs label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);flex:1;min-width:220px}
+.agents-agent-refs input{flex:1;min-width:0}
+.agents-mono{font-family:var(--font,monospace)}
+.agents-agent-cmds{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.agents-agent-cmds textarea{resize:vertical;min-height:70px}
+.agents-agent-cmds [data-presets]{align-self:flex-start}
+.agents-prompt{width:100%;min-height:220px;resize:vertical;font-family:var(--font,monospace);font-size:12.5px}

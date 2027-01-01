@@ -1,0 +1,12 @@
+# Changelog
+
+All notable changes to the `agents` extension. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/); releases are tagged `agents@<version>`.
+
+## [Unreleased]
+
+### Added
+- First version, Kelbo 3 only (an executable in Rust; needs Kelbo 3.0.0-beta.10 and `terminal` 4.0.0). The agents moved out of the terminal: they are configured here (name, command, type, Kelbo's MCP server on or off, file reference, quick commands) and exported with their own checkbox. Agents configured in the terminal before are not carried over.
+- An agent runs in a terminal of the `terminal` extension (its service `openSession`), in the project's folder, started from the user's login shell with its arguments as they are: the command is split like a shell does (quotes, `NAME=value` at the start for variables) and never parsed again.
+- Types: Claude Code, Codex, Gemini CLI and any other, proposed from the command. The type says how the instructions and Kelbo's MCP server reach the agent: Claude Code `--append-system-prompt` and `--mcp-config`, Codex `-c developer_instructions=…` and `-c mcp_servers.kelbo…`, Gemini CLI `-i` and `GEMINI_CLI_SYSTEM_DEFAULTS_PATH`, the others the instructions pasted as the first message. The MCP configuration is in files of this extension (the stdio bridge `kelbo mcp`, no token), never in the agent's own settings or in the project.
+- Other sections open an agent with their instructions and context (`CONTRACT.md`): a panel on the right of the page with the agent's terminal, its quick commands, and the section's instructions, which can be rewritten for each project.
+- Add-on of the editor (optional): the agent pane on the right of the code, the agent button in the status bar, the file and line reference sent from the code menu, instructions for the editor per project; the quick commands above the terminal (keys sent at once, texts typed and sent, Alt+click types without sending; each type has its own defaults).
