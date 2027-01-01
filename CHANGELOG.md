@@ -3,6 +3,7 @@
 Changes to the built-in extensions of Kelbo 3, with the extension's code. A release of Kelbo 3 bundles the commit recorded in its `EXTENSIONS_SOURCE`.
 
 ## [Unreleased]
+- `kelbo-ext`: `Ctx::mcp_bridge()` says how to configure an MCP client towards Kelbo (`{ url, bridge: { command, args, env } }`, the stdio bridge `kelbo mcp`, which reads the token at each request, so no secret goes into the client's configuration). Needs Kelbo 3.0.0-beta.10; before it the call fails.
 - `kelbo-ext` (`wire`): a request on the channel between Kelbo 3 and an extension running as a process waits until the notifications received before it are handled. The last line of an SSE stream, sent as a notification, could be lost when `sse.end` (a request) got there first on a busy machine: `ng update` of Angular CLI ended without its exit code now and then in the tests.
 
 - `dashboard`, `env`: the sidebar text shown with no projects (or nothing to add) has the margin of the other sidebar texts instead of touching the edge.

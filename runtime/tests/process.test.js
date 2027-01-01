@@ -33,7 +33,7 @@ before(async () => {
           r('POST', '/emit', 'emit'), r('POST', '/crash', 'crash'), r('GET', '/projects', 'projects'),
           r('GET', '/events', 'events', { stream: true }), r('GET', '/file', 'file', { download: true }),
           r('GET', '/provider', 'useProvider'), r('POST', '/provider/start', 'startProvider'),
-          r('POST', '/provider/stop', 'stopProvider'), r('GET', '/provider/seen', 'seen'),
+          r('POST', '/provider/stop', 'stopProvider'), r('GET', '/provider/seen', 'seen'), r('GET', '/mcp', 'mcp'),
         ],
       },
       provides: [{ capability: 'demo-cap', id: 'demo', title: { it: 'Prova', en: 'Demo' }, handler: 'demo' }],
@@ -128,6 +128,16 @@ test('rotte: parametri, errori dal catalogo, risposte del gestore', async () => 
   r = await api('POST', '/confirm', {});
   assert.equal(r.status, 428);
   assert.deepEqual(r.json, { needsConfirmation: true, token: 't' });
+});
+
+test('ponte MCP per configurare un agente: comando, argomenti, nessun token', async () => {
+  const r = await api('GET', '/mcp');
+  assert.equal(r.status, 200, r.text);
+  assert.equal(r.json.url, `http://127.0.0.1:${srv.port}/mcp`);
+  assert.deepEqual(r.json.bridge.args, ['mcp']);
+  assert.ok(require('fs').existsSync(r.json.bridge.command));
+  assert.equal(r.json.bridge.env.KELBO_PORT, String(srv.port));
+  assert.doesNotMatch(JSON.stringify(r.json), /token/i);
 });
 
 test('config: sezione dell\'estensione validata e normalizzata dal processo', async () => {

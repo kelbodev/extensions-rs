@@ -271,6 +271,12 @@ pub trait Ctx: Send + Sync {
     fn dir(&self) -> PathBuf {
         PathBuf::new()
     }
+    /// Come configurare un client MCP verso Kelbo (un agente): `{ url, bridge: { command, args,
+    /// env } }`, il ponte stdio `kelbo mcp`, che rilegge il token a ogni richiesta (nessun segreto
+    /// nella configurazione del client). Kelbo 3.0.0-beta.10
+    fn mcp_bridge(&self) -> Result<Value> {
+        Err(Error::internal("MCP non disponibile"))
+    }
     /// `ctx.vault.state()`: "none" (da creare), "locked" o "unlocked"
     fn vault_state(&self) -> Result<String> {
         Ok("none".into())
