@@ -4,6 +4,8 @@ All notable changes to the `terminal` extension. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+## [4.0.0] - 2027-01-01
+
 ### Removed
 - **Breaking**: the agents are gone from the terminal, moved to the new `agents` extension: the routes `GET`/`PUT /agents`, the config section `terminalAgents` and its export checkbox, the agent pane of the editor with its quick commands, and the file reference sent from the code. Agents configured here are not carried over.
 
