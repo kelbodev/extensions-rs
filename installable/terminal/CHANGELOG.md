@@ -4,6 +4,8 @@ All notable changes to the `terminal` extension. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+## [4.0.1] - 2027-01-01
+
 ### Fixed
 - A second scrollbar next to the terminal's own: the containers around the terminal cut what spills over instead of scrolling.
 
