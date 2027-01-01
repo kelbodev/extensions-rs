@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, builtins-web]
   pull_request:
 
 jobs:
@@ -19,11 +19,15 @@ jobs:
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
 
-  # i test di ogni estensione contro Kelbo 3 (core-rs, ramo main) compilato con le estensioni in
-  # Rust di questo checkout al posto del commit fissato in core-rs
+  # i test delle estensioni contro Kelbo 3 (core-rs, ramo main). Le estensioni incluse che Kelbo 3
+  # distribuisce sono quelle del ramo builtins-web (con la pagina web): sul ramo builtins-web si
+  # provano loro, compilate da questo checkout; su main le installabili, con un Kelbo 3 compilato
+  # con le incluse di builtins-web (le cartelle incluse di main non sono quelle distribuite)
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      ON_BUILTINS: ${{ github.ref_name == 'builtins-web' || github.base_ref == 'builtins-web' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,6 +36,15 @@ jobs:
         with:
           repository: kelbodev/core-rs
           path: core-rs
+      - uses: actions/checkout@v4
+        if: env.ON_BUILTINS != 'true'
+        with:
+          ref: builtins-web
+          path: builtins
+      - name: estensioni incluse
+        run: |
+          if [ "$ON_BUILTINS" = true ]; then dir=extensions-rs; else dir=builtins; fi
+          echo "KELBO3_EXTENSIONS=$GITHUB_WORKSPACE/$dir" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
         with:
@@ -43,13 +56,13 @@ jobs:
         working-directory: core-rs
         run: |
           # ogni crate di questo repository usato da core-rs (kelbo-ext → api, kelbo-ext-<x> → <x>)
-          # dal commit sotto test, non da quello fissato in core-rs
+          # dalle estensioni incluse sotto test, non dal commit fissato in core-rs
           src='patch."https://github.com/kelbodev/extensions-rs"'
           args=()
           for crate in $(grep -o '^kelbo-ext[a-z-]*' Cargo.toml | sort -u); do
             dir=${crate#kelbo-ext}; dir=${dir#-}; dir=${dir:-api}
-            if [ -f "$GITHUB_WORKSPACE/extensions-rs/$dir/Cargo.toml" ]; then
-              args+=(--config "$src.$crate.path=\"$GITHUB_WORKSPACE/extensions-rs/$dir\"")
+            if [ -f "$KELBO3_EXTENSIONS/$dir/Cargo.toml" ]; then
+              args+=(--config "$src.$crate.path=\"$KELBO3_EXTENSIONS/$dir\"")
             fi
           done
           echo "${args[@]}"
@@ -68,5 +81,12 @@ jobs:
         working-directory: extensions-rs
       - run: npm run catalog -- --check
         working-directory: extensions-rs
-      - run: node --test --test-timeout=300000
+      - name: test
         working-directory: extensions-rs
+        run: |
+          if [ "$ON_BUILTINS" = true ]; then
+            # le incluse (le cartelle in installable/ di questo ramo sono copie ferme)
+            node --test --test-timeout=300000 $(find . -path ./node_modules -prune -o -path ./installable -prune -o -path ./target -prune -o -name '*.test.js' -print | sort)
+          else
+            node --test --test-timeout=300000 'installable/**/*.test.js' 'runtime/**/*.test.js' 'tests/*.test.js'
+          fi
