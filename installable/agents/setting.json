@@ -16,7 +16,7 @@
     "en": "Coding agents (Claude Code, Codex, Gemini CLI or any other) in the terminal, with Kelbo's MCP server already configured and the instructions of the section that opens them; in the editor next to the code, with quick commands and the file reference"
   },
   "color": "#8b5cf6",
-  "icon": "bot",
+  "icon": "sparkles",
   "dependencies": [
     {
       "code": "terminal",
@@ -96,5 +96,10 @@
       "optional": true,
       "css": "addon.css"
     }
-  ]
+  ],
+  "position": "header",
+  "frontend": {
+    "js": "view.js",
+    "css": "addon.css"
+  }
 }

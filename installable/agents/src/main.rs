@@ -520,6 +520,19 @@ impl Agents {
         self.ctx.config_update(m)
     }
 
+    /// Il terminale ha il servizio openSession (4.0.0 e successivi)? Lo si chiede con argomenti
+    /// vuoti, che il 4.x rifiuta prima di aprire qualcosa (400); il 3.x non ha il servizio
+    fn terminal_ready(&self) -> bool {
+        match self
+            .ctx
+            .service_call("terminal", "openSession", &[json!({})])
+        {
+            Ok(_) => true,
+            // argomenti rifiutati (400): il servizio c'è; sconosciuto: un errore interno o 404
+            Err(e) => e.status == 400,
+        }
+    }
+
     fn start(&self, b: &Value) -> Result<Value> {
         if !self.ctx.require("terminal") {
             return Err(err(409, "terminal_missing"));
@@ -690,8 +703,11 @@ impl Extension for Agents {
     fn route(&self, handler: &str, req: &Request) -> Result<Value> {
         let b = &req.body;
         match handler {
-            "agents" => Ok(json!({ "agents": self.agents(), "profiles": PROFILES,
-                "terminal": self.ctx.require("terminal") })),
+            "agents" => {
+                let terminal = self.ctx.require("terminal");
+                Ok(json!({ "agents": self.agents(), "profiles": PROFILES,
+                    "terminal": terminal, "terminalReady": terminal && self.terminal_ready() }))
+            }
             "saveAgents" => {
                 let list = check_agents(b.get("agents"))?;
                 self.save(list.clone(), self.prompts())?;

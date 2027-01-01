@@ -4,6 +4,13 @@ All notable changes to the `agents` extension. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Added
+- A button in the header (icon `sparkles`, distinct from the MCP server's) with the agents page: the configuration, for every section that uses agents, and the open sessions, to show in the side panel or close.
+- A warning in the configuration when the installed Terminal has no sessions for agents (before 4.0.0): its old Agent button saved agents in the terminal, not here.
+
+### Fixed
+- Saving agents could show "Agents saved" and then lose them: the list is now shared by every copy of the add-on in the page and the dialog always starts from the agents on the server, so saving never drops the ones not loaded yet. The dialog's fields are looked up in Kelbo's dialog, not anywhere in the page.
+
 ## [1.2.0] - 2027-01-01
 
 ### Added

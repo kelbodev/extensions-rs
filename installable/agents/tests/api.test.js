@@ -51,7 +51,9 @@ test('attiva, con il terminale', async () => {
   const ext = (await srv.request('GET', '/api/core/extensions')).json.find(e => e.code === 'agents');
   assert.equal(ext.state, 'ok', JSON.stringify(ext));
   const r = (await api('GET', '/agents')).json;
-  assert.deepEqual([r.agents, r.profiles, r.terminal], [[], ['claude', 'codex', 'gemini', 'copilot', 'other'], true]);
+  assert.deepEqual([r.agents, r.profiles, r.terminal, r.terminalReady], [[], ['claude', 'codex', 'gemini', 'copilot', 'other'], true, true]);
+  // pulsante nell'header, con la sua pagina (configurazione e sessioni)
+  assert.deepEqual([ext.position, ext.icon], ['header', 'sparkles']);
   // add-on del Database (db-client è incluso) attivo; quello dell'editor no, qui non è installato
   assert.deepEqual(ext.addons.map(x => [x.host, x.active, x.points]), [['editor', false, ['dock', 'actions']], ['db-client', true, ['database-menu', 'table-menu']]]);
 });

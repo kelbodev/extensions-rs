@@ -48,18 +48,20 @@ export function mentionFor(agent, target) {
   return tpl.replace(/\{(path|line|start|end)\}/g, (_, k) => String(vals[k]));
 }
 
-// ---- stato condiviso dalla pagina: agenti configurati (uno scaricamento, aggiornato al salvataggio) ----
-let agentsList = null, agentsLoading = null;
-const listeners = new Set();
+// ---- stato condiviso dalla pagina: agenti configurati (uno scaricamento, aggiornato al
+// salvataggio). Sta su window: il modulo si carica più volte con indirizzi diversi (add-on con
+// ?v=, import di altre sezioni, pagina dell'estensione) e ogni copia deve vedere lo stesso elenco ----
+const store = (window.__kelboAgents ||= { list: null, loading: null, terminalReady: true, listeners: new Set() });
+const listeners = store.listeners;
 async function loadAgents(api, force = false) {
-  if (agentsList && !force) return agentsList;
-  agentsLoading ||= api.get('/agents').then(r => (agentsList = r.agents || [])).catch(() => (agentsList = [])).finally(() => { agentsLoading = null; });
-  await agentsLoading;
+  if (store.list && !force) return store.list;
+  store.loading ||= api.get('/agents').then(r => { store.list = r.agents || []; store.terminalReady = r.terminalReady !== false; }).catch(() => { store.list ||= []; }).finally(() => { store.loading = null; });
+  await store.loading;
   for (const fn of listeners) fn();
-  return agentsList;
+  return store.list;
 }
 const tagOf = (agent, section) => (section ? `agents:${agent.id}:${section}` : `agents:${agent.id}`);
-const agentOfTag = tag => (tag?.startsWith('agents:') ? agentsList?.find(a => a.id === tag.split(':')[1]) || null : null);
+const agentOfTag = tag => (tag?.startsWith('agents:') ? store.list?.find(a => a.id === tag.split(':')[1]) || null : null);
 
 // ---- una vista degli agenti (riquadro dell'editor o pannello laterale): le sessioni, una alla
 // volta, con la barra dei comandi rapidi ----
@@ -185,10 +187,18 @@ async function startIn(view, { api, tapi, agent, project, section = null, prompt
 
 // ---- configurazione degli agenti ----
 const newId = () => Math.random().toString(36).slice(2, 10).padEnd(8, '0');
-function configure(ui, api, onSaved = () => {}) {
+// nel dialog di Kelbo (da qualunque punto) o nella pagina dell'estensione (mount: dove disegnare,
+// close: dopo il salvataggio o l'annullamento). Sempre sull'elenco del server, mai su quello in
+// memoria: salvare sostituisce tutti gli agenti
+export async function configure(ui, api, onSaved = () => {}, mount = null) {
   const t = T();
   const { esc } = ui;
-  const agents = agentsList || [];
+  let agents;
+  try { agents = await loadAgents(api, true); } catch (e) { ui.toast(e.message, 'error'); return; }
+  const place = mount || {
+    show: (title, body, footer) => { ui.openModal(title, body, footer); return document.getElementById('modal'); },
+    close: () => ui.closeModal(),
+  };
   const opt = (p, cur) => `<option value="${p}"${p === cur ? ' selected' : ''}>${esc(t(`profile.${p}`))}</option>`;
   const row = a => `<div class="agents-agent" data-id="${esc(a.id)}">
       <div class="agents-agent-main">
@@ -207,7 +217,7 @@ function configure(ui, api, onSaved = () => {}) {
         <button type="button" class="btn btn-ghost btn-sm" data-presets>${ui.icon('rotate-ccw')} ${esc(t('cmdsPresets'))}</button>
       </label>
     </div>`;
-  ui.openModal(t('configureTitle'), `<div class="agents-config">
+  const root = place.show(t('configureTitle'), `${store.terminalReady ? '' : `<p class="agents-warn">${esc(t('terminalOld'))}</p>`}<div class="agents-config">
       <p class="agents-help">${esc(t('configureHelp'))}</p>
       <div data-agents>${agents.map(row).join('')}</div>
       <button type="button" class="btn btn-ghost btn-sm" data-add>${ui.icon('plus')} ${esc(t('add'))}</button>
@@ -217,10 +227,11 @@ function configure(ui, api, onSaved = () => {}) {
       <p class="agents-help">${esc(t('cmdsHelp', { keys: Object.keys(KEY_SEQ).join(', ') }))}</p>
     </div>`,
   `<button class="btn btn-ghost" data-cancel-agents>${esc(t('cancel'))}</button><button class="btn btn-primary" data-save-agents>${ui.icon('save')} ${esc(t('save'))}</button>`);
-  const box = document.querySelector('.agents-config');
+  const box = root?.querySelector('.agents-config');
+  if (!box) return; // un dialog del core è aperto: questo aspetta dietro di lui
   const list = box.querySelector('[data-agents]');
   if (!agents.length) list.insertAdjacentHTML('beforeend', row({ id: newId() }));
-  document.querySelector('[data-cancel-agents]').addEventListener('click', () => ui.closeModal());
+  root.querySelector('[data-cancel-agents]').addEventListener('click', () => place.close());
   box.addEventListener('click', e => {
     if (e.target.closest('[data-add]')) { list.insertAdjacentHTML('beforeend', row({ id: newId() })); list.lastElementChild.querySelector('[data-f="name"]').focus(); }
     const del = e.target.closest('[data-del]');
@@ -247,7 +258,7 @@ function configure(ui, api, onSaved = () => {}) {
     if (!sel.hasAttribute('data-picked')) { sel.value = guessProfile(e.target.value); follow(el); }
   });
   box.addEventListener('change', e => { if (e.target.dataset.f === 'profile') { e.target.setAttribute('data-picked', ''); follow(e.target.closest('.agents-agent')); } });
-  document.querySelector('[data-save-agents]').addEventListener('click', async () => {
+  root.querySelector('[data-save-agents]').addEventListener('click', async () => {
     const next = [...list.querySelectorAll('.agents-agent')].map(el => {
       const v = f => el.querySelector(`[data-f="${f}"]`).value;
       const command = v('command').trim(), profile = v('profile'), commands = textToCommands(v('commands'));
@@ -256,9 +267,9 @@ function configure(ui, api, onSaved = () => {}) {
       return { id: el.dataset.id, name: v('name').trim(), command, profile, mcp: el.querySelector('[data-f="mcp"]').checked, mention: v('mention'), mentionLines: v('mentionLines'), ...(same ? {} : { commands }) };
     }).filter(a => a.name || a.command);
     try {
-      agentsList = (await api.put('/agents', { agents: next })).agents;
+      store.list = (await api.put('/agents', { agents: next })).agents;
       for (const fn of listeners) fn();
-      ui.closeModal();
+      place.close();
       ui.toast(t('saved'), 'success');
       onSaved();
     } catch (e) { ui.toast(e.message, 'error'); }
@@ -292,15 +303,15 @@ async function editInstructions(ui, api, { project, projectLabel, section, secti
 }
 
 // ---- openAgent: dalle altre sezioni (CONTRACT.md), in un pannello laterale della pagina ----
-let drawer = null;
+// uno solo per la pagina, anche tra le copie del modulo
 function getDrawer(ctx) {
-  if (drawer?.el.isConnected) return drawer;
+  if (store.drawer?.el.isConnected) return store.drawer;
   const t = T();
   const ui = ctx.ui;
   const el = document.createElement('aside');
   el.className = 'agents-drawer';
   el.hidden = true;
-  el.innerHTML = `<div class="agents-drawer-head"><span class="agents-drawer-icon">${ui.icon('bot')}</span><span class="agents-drawer-title" data-title></span>
+  el.innerHTML = `<div class="agents-drawer-head"><span class="agents-drawer-icon">${ui.icon('sparkles')}</span><span class="agents-drawer-title" data-title></span>
       <span class="agents-drawer-actions" data-actions></span>
       <button type="button" class="btn btn-ghost btn-sm" data-hide title="${ui.esc(t('hide'))}" aria-label="${ui.esc(t('hide'))}">${ui.icon('x')}</button></div>
     <div class="agents-drawer-body" data-body></div>`;
@@ -311,7 +322,7 @@ function getDrawer(ctx) {
   // con un dialog aperto (istruzioni, configurazione) il pannello si abbassa sotto di lui
   document.addEventListener('ui:modal', e => el.classList.toggle('agents-under', !!e.detail?.open));
   new ResizeObserver(() => d.view.fit()).observe(el);
-  drawer = d;
+  store.drawer = d;
   return d;
 }
 function header(d) {
@@ -335,6 +346,15 @@ function header(d) {
   }));
 }
 
+/** Mostra nel pannello laterale una sessione di un agente già aperta (pagina dell'estensione) */
+export async function showSession(ctx, info) {
+  const d = getDrawer(ctx);
+  d.call = null;
+  d.el.hidden = false;
+  try { d.view.show(await d.view.attach(info)); } catch (e) { d.ui.toast(e.message, 'error'); }
+  header(d);
+}
+
 /**
  * Apre un agente nel progetto, con le istruzioni e il contesto di una sezione (CONTRACT.md).
  * opts: { project, section?, sectionLabel?, prompt?, context?, title?, agent?, anchor? }
@@ -349,7 +369,7 @@ export async function openAgent(ctx, opts = {}) {
     // più agenti: si sceglie (menu accanto al pulsante che lo apre, se c'è)
     const r = opts.anchor?.getBoundingClientRect?.() || { left: innerWidth / 2 - 100, bottom: innerHeight / 3 };
     return new Promise(resolve => d.ui.contextMenu(r.left, r.bottom + 2, [
-      ...agents.map(a => ({ icon: 'bot', label: a.name, action: () => resolve(openAgent(ctx, { ...opts, agent: a.id })) })),
+      ...agents.map(a => ({ icon: 'sparkles', label: a.name, action: () => resolve(openAgent(ctx, { ...opts, agent: a.id })) })),
       'separator', { icon: 'settings', label: t('configure'), action: () => { configure(d.ui, d.api); resolve(null); } },
     ]));
   }
@@ -366,14 +386,14 @@ function editorAddon(ctx, editor) {
   const t = ctx.t;
   const ui = ctx.ui;
   const tapi = ctx.apiFor('terminal');
-  const pane = editor.dockPane({ id: 'agent', title: t('pane'), icon: 'bot', side: 'right' });
+  const pane = editor.dockPane({ id: 'agent', title: t('pane'), icon: 'sparkles', side: 'right' });
   pane.body.classList.add('agents-dock');
   const view = agentView({ ui, tapi, body: pane.body, onChange: ev => { if (ev?.gone && !view.shown) pane.close(); header(); editor.refresh(); } });
   pane.onResize(() => view.fit());
   pane.onClose(() => editor.refresh());
   let agents = [];
   const reload = async force => { agents = await loadAgents(ctx.api, force); editor.refresh(); view.renderBar(); };
-  listeners.add(() => { agents = agentsList || []; editor.refresh(); });
+  listeners.add(() => { agents = store.list || []; editor.refresh(); });
   const projectName = async id => { try { return (await ctx.projects.load()).projects.find(p => p.id === id)?.label || id; } catch { return id; } };
 
   function header() {
@@ -382,8 +402,8 @@ function editorAddon(ctx, editor) {
     const project = s?.info.projectId ?? editor.target()?.project ?? null;
     const list = [...view.sessions.values()].filter(x => x.info.projectId === project);
     pane.actions([
-      ...(list.length > 1 ? [{ icon: 'list', label: String(list.length), title: t('sessions'), action: a => ui.contextMenu(a.x, a.y, list.map(x => ({ icon: 'bot', label: `${x.info.title}${x.info.exited ? ` · ${t('ended')}` : ''}`, action: () => { pane.show(); view.show(x); } }))) }] : []),
-      { icon: 'bot', title: t('agents'), action: a => agentMenu(a) },
+      ...(list.length > 1 ? [{ icon: 'list', label: String(list.length), title: t('sessions'), action: a => ui.contextMenu(a.x, a.y, list.map(x => ({ icon: 'sparkles', label: `${x.info.title}${x.info.exited ? ` · ${t('ended')}` : ''}`, action: () => { pane.show(); view.show(x); } }))) }] : []),
+      { icon: 'sparkles', title: t('agents'), action: a => agentMenu(a) },
       ...(project ? [{ icon: 'file-text', title: t('instructions'), action: async () => editInstructions(ui, ctx.api, { project, projectLabel: await projectName(project), section: 'editor', sectionLabel: t('section.editor') }) }] : []),
       ...(s ? [{ icon: 'trash-2', title: t('closeSession'), action: () => view.close(s) }] : []),
     ]);
@@ -399,7 +419,7 @@ function editorAddon(ctx, editor) {
   }
   function agentMenu(anchor, target = editor.target()) {
     ui.contextMenu(anchor.x, anchor.bottom ?? anchor.y, [
-      ...agents.map(a => ({ icon: 'bot', label: a.name, action: () => run(a, target) })),
+      ...agents.map(a => ({ icon: 'sparkles', label: a.name, action: () => run(a, target) })),
       ...(agents.length ? ['separator'] : []),
       { icon: 'settings', label: t('configure'), action: () => configure(ui, ctx.api) },
     ]);
@@ -427,7 +447,7 @@ function editorAddon(ctx, editor) {
   }
 
   editor.addStatusAction({
-    id: 'agent', icon: 'bot',
+    id: 'agent', icon: 'sparkles',
     label: () => (agents.length === 1 ? agents[0].name : t('pane')),
     title: () => (agents.length === 1 ? t('runAgent', { agent: agents[0].name }) : agents.length ? t('agentsTitle') : t('configureTitle')),
     when: target => !!target?.project,
@@ -470,7 +490,7 @@ function dbAddon(ctx, db) {
       title: target.table ? `${target.database}.${target.table}` : target.database,
     });
   }
-  const item = { icon: 'bot', label: () => t('db.ask'), run: target => { ask(target).catch(e => ctx.ui.toast(e.message, 'error')); } };
+  const item = { icon: 'sparkles', label: () => t('db.ask'), run: target => { ask(target).catch(e => ctx.ui.toast(e.message, 'error')); } };
   db.addMenuItem('database', item);
   db.addMenuItem('table', item);
 }
