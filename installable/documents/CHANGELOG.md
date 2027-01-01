@@ -4,6 +4,8 @@ All notable changes to the `documents` extension. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [1.0.1] - 2027-01-01
+
 ### Fixed
 - A document whose file changed or moved is shown as being indexed in the list too, from the moment the change is seen until it is indexed again (the list kept the old state until the indexing started, and the detail already said otherwise).
 

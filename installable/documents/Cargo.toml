@@ -1,6 +1,6 @@
 [package]
 name = "kelbo-documents"
-version = "1.0.0"
+version = "1.0.1"
 description = "Documents for Kelbo 3: virtual folders of linked files per project, preview, editing of Markdown and text, full-text search"
 edition.workspace = true
 license.workspace = true
