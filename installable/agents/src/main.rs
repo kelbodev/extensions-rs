@@ -10,7 +10,10 @@
 use kelbo_ext::validate::KEY_RE;
 use kelbo_ext::{Ctx, Error, Extension, Map, Request, Result, Section, Value, js, json};
 use std::collections::HashSet;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
+
+mod conv;
+use conv::Conv;
 
 const SECTION: &str = "agents";
 const MAX_AGENTS: usize = 20;
@@ -490,8 +493,31 @@ fn launch(
     Ok(l)
 }
 
+#[derive(Clone)]
 struct Agents {
     ctx: Arc<dyn Ctx>,
+    /// registro delle conversazioni (conv.rs)
+    db: Arc<Mutex<rusqlite::Connection>>,
+}
+
+/// etichetta della sessione: agents:<agente>[:<sezione>], al massimo 60 caratteri
+fn tag_of(agent: &str, section: Option<&str>) -> String {
+    let t = match section {
+        Some(s) => format!("agents:{agent}:{s}"),
+        None => format!("agents:{agent}"),
+    };
+    t.chars().take(60).collect()
+}
+
+/// argomenti per riprendere (o cominciare con il suo id) una conversazione dell'agente
+fn resume_args(profile: &str, id: &str, exists: bool) -> Vec<String> {
+    match profile {
+        "claude" if exists => vec!["--resume".into(), id.into()],
+        "claude" => vec!["--session-id".into(), id.into()],
+        "codex" => vec!["resume".into(), id.into()],
+        "gemini" | "copilot" => vec!["--resume".into(), id.into()],
+        _ => vec![],
+    }
 }
 
 impl Agents {
@@ -605,19 +631,6 @@ impl Agents {
             t.push_str(&format!("{head}\n{}", lines.join("\n")));
             t
         });
-        let bridge = if agent["mcp"] == false {
-            None
-        } else {
-            self.ctx.mcp_bridge().ok()
-        };
-        let dir = self.ctx.data_dir();
-        let l = launch(
-            agent["profile"].as_str().unwrap_or("other"),
-            agent["command"].as_str().unwrap_or(""),
-            instructions.as_deref(),
-            bridge.as_ref().map(|b| &b["bridge"]),
-            &dir,
-        )?;
         let title = match b.get("title") {
             Some(Value::String(t))
                 if !js::trim(t).is_empty() && js::length(js::trim(t)) <= 60 && !has_ctrl(t) =>
@@ -631,27 +644,342 @@ impl Agents {
             ),
             _ => return Err(err(400, "title_invalid")),
         };
-        let title: String = title.chars().take(80).collect();
-        let tag = match &section {
-            Some(s) => format!("agents:{id}:{s}"),
-            None => format!("agents:{id}"),
+        let now = conv::now_ms();
+        let profile = agent["profile"].as_str().unwrap_or("other").to_string();
+        let mut c = Conv {
+            id: conv::new_id(),
+            agent: id.to_string(),
+            resume: (profile == "claude").then(conv::uuid_v4),
+            profile,
+            project: project.id.clone(),
+            tag: tag_of(id, section.as_deref()),
+            section,
+            title: title.chars().take(80).collect(),
+            instructions,
+            cwd: project.path.to_string_lossy().into_owned(),
+            started: now,
+            last: now,
+            open: true,
+            session: None,
+            gone: 0,
         };
-        let tag: String = tag.chars().take(60).collect();
+        self.open_conv(&agent, &mut c, false, b)
+    }
+
+    /// Apre la conversazione in una sessione del terminale: nuova (Claude Code con l'id scelto qui)
+    /// o ripresa con l'id dell'agente, se si sa; se no ne comincia una nuova
+    fn open_conv(&self, agent: &Value, c: &mut Conv, resuming: bool, b: &Value) -> Result<Value> {
+        let profile = agent["profile"].as_str().unwrap_or("other").to_string();
+        let command = agent["command"].as_str().unwrap_or("");
+        let env = parse_command(command).map(|x| x.0).unwrap_or_default();
+        let mut resuming = resuming;
+        // tipo cambiato nel frattempo: l'id dell'altro agente non serve
+        if c.profile != profile {
+            c.profile = profile.clone();
+            c.resume = (profile == "claude").then(conv::uuid_v4);
+            resuming = false;
+        }
+        if resuming && c.resume.is_none() {
+            self.assign(c, &env, &HashSet::new());
+        }
+        let mut extra = vec![];
+        let mut resumed = false;
+        if let Some(r) = c.resume.clone() {
+            let exists = profile != "claude" || conv::claude_has(&env, &r);
+            if resuming || profile == "claude" {
+                extra = resume_args(&profile, &r, resuming && exists);
+                resumed = resuming && exists;
+            }
+        }
+        if !resumed && profile != "claude" {
+            // una conversazione nuova: l'id si cercherà da adesso
+            c.resume = None;
+            c.started = conv::now_ms();
+        }
+        let bridge = if agent["mcp"] == false {
+            None
+        } else {
+            self.ctx.mcp_bridge().ok()
+        };
+        // Gemini CLI: le istruzioni sono il primo messaggio, già nella conversazione ripresa
+        let instructions = if resumed && profile == "gemini" {
+            None
+        } else {
+            c.instructions.clone()
+        };
+        let dir = self.ctx.data_dir();
+        let mut l = launch(
+            &profile,
+            command,
+            instructions.as_deref(),
+            bridge.as_ref().map(|b| &b["bridge"]),
+            &dir,
+        )?;
+        l.argv.extend(extra);
         let env: Map<String, Value> = l.env.into_iter().map(|(k, v)| (k, json!(v))).collect();
-        let mut opts = json!({ "projectId": project.id, "argv": l.argv, "env": env, "title": title, "tag": tag });
+        let mut opts = json!({ "projectId": c.project, "argv": l.argv, "env": env, "title": c.title, "tag": c.tag });
         for k in ["cols", "rows"] {
             if let Some(n) = b.get(k).and_then(Value::as_u64) {
                 opts[k] = json!(n);
             }
         }
         let session = self.ctx.service_call("terminal", "openSession", &[opts])?;
-        Ok(json!({ "session": session, "input": l.input, "mcp": bridge.is_some() }))
+        c.session = session["id"].as_str().map(str::to_string);
+        c.open = true;
+        c.gone = 0;
+        c.last = conv::now_ms();
+        self.put(c);
+        Ok(
+            json!({ "session": session, "input": if resumed { None } else { l.input }, "mcp": bridge.is_some(),
+            "conversation": c.id, "resumed": resumed }),
+        )
+    }
+
+    fn put(&self, c: &Conv) {
+        if let Err(e) = conv::insert(&self.db.lock().expect("db"), c) {
+            eprintln!("agents: registro delle conversazioni: {e}");
+        }
+    }
+    fn convs(&self) -> Vec<Conv> {
+        conv::all(&self.db.lock().expect("db")).unwrap_or_default()
+    }
+
+    /// l'id della conversazione dell'agente (Codex, Gemini CLI, Copilot CLI) dai suoi file: la
+    /// prima cominciata nella cartella dall'avvio che nessun'altra conversazione ha già
+    fn assign(&self, c: &mut Conv, env: &[(String, String)], taken: &HashSet<String>) -> bool {
+        let used: HashSet<String> = self
+            .convs()
+            .into_iter()
+            .filter(|x| x.id != c.id)
+            .filter_map(|x| x.resume)
+            .chain(taken.iter().cloned())
+            .collect();
+        let found = conv::find(&c.profile, env, std::path::Path::new(&c.cwd), c.started);
+        match found.into_iter().find(|f| !used.contains(&f.id)) {
+            Some(f) => {
+                c.resume = Some(f.id);
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// sessioni del terminale (terminal 4.1 e successivi); None se il servizio non risponde
+    fn alive(&self) -> Option<Vec<Value>> {
+        self.ctx
+            .service_call("terminal", "sessions", &[])
+            .ok()
+            .and_then(|v| v.as_array().cloned())
+    }
+
+    fn agent_env(agent: &Value) -> Vec<(String, String)> {
+        parse_command(agent["command"].as_str().unwrap_or(""))
+            .map(|x| x.0)
+            .unwrap_or_default()
+    }
+
+    /// Dopo un riavvio di Kelbo: le conversazioni che erano aperte, riaperte nelle loro sezioni
+    /// (riprese, dove l'agente lo permette); quelle del tipo "altro" no
+    fn reopen(&self, alive: &[Value]) {
+        let ids: HashSet<&str> = alive.iter().filter_map(|s| s["id"].as_str()).collect();
+        let agents = self.agents();
+        for mut c in self.convs().into_iter().filter(|c| c.open) {
+            if c.session.as_deref().is_some_and(|s| ids.contains(s)) {
+                continue;
+            }
+            let agent = agents.iter().find(|a| a["id"] == c.agent.as_str());
+            let ok = agent.is_some_and(|a| a["profile"] != "other")
+                && self.ctx.project(&c.project).is_some();
+            if ok && let Some(a) = agent {
+                if let Err(e) = self.open_conv(a, &mut c, true, &json!({})) {
+                    eprintln!("agents: riapertura di {}: {}", c.id, e.name);
+                } else {
+                    continue;
+                }
+            }
+            c.open = false;
+            c.session = None;
+            self.put(&c);
+        }
+    }
+
+    /// Ogni tanto: gli id delle conversazioni ancora da trovare; chiuse quelle la cui sessione non
+    /// c'è più (o è finita) per due controlli di fila (un riavvio di Kelbo ne lascia al più uno)
+    fn tick(&self) {
+        let Some(alive) = self.alive() else { return };
+        let agents = self.agents();
+        let now = conv::now_ms();
+        let mut taken = HashSet::new();
+        for mut c in self.convs() {
+            let mut changed = false;
+            if c.open {
+                let s = alive
+                    .iter()
+                    .find(|s| c.session.is_some() && s["id"].as_str() == c.session.as_deref());
+                if s.is_some_and(|s| s["exited"] != true) {
+                    if c.gone != 0 {
+                        c.gone = 0;
+                        changed = true;
+                    }
+                } else {
+                    c.gone += 1;
+                    if c.gone >= 2 {
+                        c.open = false;
+                    }
+                    changed = true;
+                }
+            }
+            if c.resume.is_none()
+                && ["codex", "gemini", "copilot"].contains(&c.profile.as_str())
+                && now - c.started < conv::FIND_FOR_MS
+                && let Some(a) = agents.iter().find(|a| a["id"] == c.agent.as_str())
+                && self.assign(&mut c, &Self::agent_env(a), &taken)
+            {
+                changed = true;
+            }
+            if let Some(r) = &c.resume {
+                taken.insert(r.clone());
+            }
+            if changed {
+                self.put(&c);
+            }
+        }
+    }
+
+    /// conversazioni passate del progetto, dai file degli agenti configurati, con quello che il
+    /// registro ne sa (sezione, sessione aperta)
+    fn history(&self, project: &kelbo_ext::Project) -> Value {
+        let alive: HashSet<String> = self
+            .alive()
+            .unwrap_or_default()
+            .iter()
+            .filter(|s| s["exited"] != true)
+            .filter_map(|s| s["id"].as_str().map(str::to_string))
+            .collect();
+        let convs = self.convs();
+        let mut out = vec![];
+        let mut seen = HashSet::new();
+        for a in self.agents() {
+            let profile = a["profile"].as_str().unwrap_or("other");
+            let env = Self::agent_env(&a);
+            // due agenti dello stesso tipo e cartella vedono le stesse: una volta sola
+            if !seen.insert((profile.to_string(), format!("{env:?}"))) {
+                continue;
+            }
+            for p in conv::past(profile, &env, &project.path) {
+                let known = convs
+                    .iter()
+                    .find(|c| c.profile == profile && c.resume.as_deref() == Some(p.id.as_str()));
+                let agent_id = known
+                    .map(|c| c.agent.clone())
+                    .filter(|id| self.agents().iter().any(|x| x["id"] == id.as_str()))
+                    .unwrap_or_else(|| a["id"].as_str().unwrap_or("").to_string());
+                out.push(json!({ "agent": agent_id, "profile": profile, "id": p.id, "title": p.title,
+                    "updated": p.updated, "section": known.and_then(|c| c.section.clone()),
+                    "session": known.and_then(|c| c.session.clone()).filter(|s| alive.contains(s)) }));
+            }
+        }
+        out.sort_by_key(|v| std::cmp::Reverse(v["updated"].as_i64().unwrap_or(0)));
+        out.truncate(60);
+        json!({ "conversations": out })
+    }
+
+    /// riprende una conversazione passata: { agent, project, id, section?, title?, cols?, rows? }
+    fn resume(&self, b: &Value) -> Result<Value> {
+        if !self.ctx.require("terminal") {
+            return Err(err(409, "terminal_missing"));
+        }
+        let aid = b["agent"].as_str().unwrap_or("");
+        let agent = self
+            .agents()
+            .into_iter()
+            .find(|a| a["id"] == aid)
+            .ok_or_else(|| Error::new(404, "agent_missing", json!({ "agent": aid })))?;
+        let pid = b["project"].as_str().unwrap_or("");
+        let project = self
+            .ctx
+            .project(pid)
+            .ok_or_else(|| Error::new(404, "project_not_found", json!({ "project": pid })))?;
+        let rid = b["id"]
+            .as_str()
+            .filter(|s| conv::resume_id_ok(s))
+            .ok_or_else(|| err(400, "conversation_invalid"))?;
+        let section = match b.get("section") {
+            None | Some(Value::Null) => None,
+            Some(Value::String(s)) if section_ok(s) => Some(s.clone()),
+            _ => return Err(err(400, "section_invalid")),
+        };
+        let profile = agent["profile"].as_str().unwrap_or("other").to_string();
+        if profile == "other" {
+            return Err(err(400, "conversation_invalid"));
+        }
+        // già nel registro: la stessa riga (e la sua sessione, se è ancora aperta)
+        let known = self
+            .convs()
+            .into_iter()
+            .find(|c| c.profile == profile && c.resume.as_deref() == Some(rid));
+        if let Some(c) = &known
+            && let Some(sid) = &c.session
+            && let Some(s) = self
+                .alive()
+                .unwrap_or_default()
+                .into_iter()
+                .find(|s| s["id"] == sid.as_str() && s["exited"] != true)
+        {
+            return Ok(
+                json!({ "session": s, "input": null, "mcp": true, "conversation": c.id, "resumed": true }),
+            );
+        }
+        let title = match b.get("title") {
+            Some(Value::String(t)) if !js::trim(t).is_empty() && !has_ctrl(t) => {
+                let t: String = js::trim(t).chars().take(60).collect();
+                format!("{} · {}", agent["name"].as_str().unwrap_or(""), t)
+            }
+            _ => format!(
+                "{} · {}",
+                agent["name"].as_str().unwrap_or(""),
+                project.label
+            ),
+        };
+        let now = conv::now_ms();
+        let mut c = known.unwrap_or(Conv {
+            id: conv::new_id(),
+            agent: aid.to_string(),
+            profile,
+            project: project.id.clone(),
+            tag: tag_of(aid, section.as_deref()),
+            section: section.clone(),
+            title: title.chars().take(80).collect(),
+            instructions: None,
+            cwd: project.path.to_string_lossy().into_owned(),
+            resume: Some(rid.to_string()),
+            started: now,
+            last: now,
+            open: true,
+            session: None,
+            gone: 0,
+        });
+        if section.is_some() && c.section != section {
+            c.tag = tag_of(aid, section.as_deref());
+            c.section = section;
+        }
+        c.agent = aid.to_string();
+        self.open_conv(&agent, &mut c, true, b)
     }
 }
 
 impl Extension for Agents {
     fn handlers(&self) -> &'static [&'static str] {
-        &["agents", "saveAgents", "prompts", "savePrompt", "start"]
+        &[
+            "agents",
+            "saveAgents",
+            "prompts",
+            "savePrompt",
+            "start",
+            "history",
+            "resume",
+            "closed",
+        ]
     }
 
     fn sections(&self) -> Vec<Section> {
@@ -760,13 +1088,66 @@ impl Extension for Agents {
                 Ok(json!({ "prompts": prompts.get(&project.id).cloned().unwrap_or(json!({})) }))
             }
             "start" => self.start(b),
+            "history" => {
+                let p = req.query.get("project").map(String::as_str).unwrap_or("");
+                let project = self
+                    .ctx
+                    .project(p)
+                    .ok_or_else(|| Error::new(404, "project_not_found", json!({ "project": p })))?;
+                Ok(self.history(&project))
+            }
+            "resume" => self.resume(b),
+            // la pagina ha chiuso la sessione: la conversazione non si riapre dopo un riavvio
+            "closed" => {
+                let sid = b["session"].as_str().unwrap_or("");
+                for mut c in self
+                    .convs()
+                    .into_iter()
+                    .filter(|c| c.session.as_deref() == Some(sid))
+                {
+                    c.open = false;
+                    self.put(&c);
+                }
+                Ok(json!({ "ok": true }))
+            }
             _ => Err(Error::internal("gestore sconosciuto")),
         }
     }
 }
 
 fn main() {
-    kelbo_ext_process::run(|ctx| Box::new(Agents { ctx }))
+    kelbo_ext_process::run(|ctx| {
+        let path = ctx.data_dir().join("agents.sqlite");
+        let db = conv::open(&path)
+            .or_else(|e| {
+                eprintln!("agents: {}: {e}", path.display());
+                conv::open(std::path::Path::new(":memory:"))
+            })
+            .expect("registro delle conversazioni");
+        let a = Agents {
+            ctx,
+            db: Arc::new(Mutex::new(db)),
+        };
+        // riapertura dopo un riavvio (appena il terminale risponde), poi i controlli
+        let w = a.clone();
+        std::thread::spawn(move || {
+            let mut alive = None;
+            for _ in 0..90 {
+                std::thread::sleep(std::time::Duration::from_secs(2));
+                if let Some(v) = w.alive() {
+                    alive = Some(v);
+                    break;
+                }
+            }
+            let Some(v) = alive else { return };
+            w.reopen(&v);
+            loop {
+                std::thread::sleep(std::time::Duration::from_secs(20));
+                w.tick();
+            }
+        });
+        Box::new(a)
+    })
 }
 
 #[cfg(test)]

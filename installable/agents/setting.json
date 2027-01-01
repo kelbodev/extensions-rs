@@ -70,6 +70,21 @@
         "method": "POST",
         "path": "/start",
         "handler": "start"
+      },
+      {
+        "method": "GET",
+        "path": "/history",
+        "handler": "history"
+      },
+      {
+        "method": "POST",
+        "path": "/resume",
+        "handler": "resume"
+      },
+      {
+        "method": "POST",
+        "path": "/closed",
+        "handler": "closed"
       }
     ]
   },

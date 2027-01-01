@@ -65,7 +65,7 @@ const agentOfTag = tag => (tag?.startsWith('agents:') ? store.list?.find(a => a.
 
 // ---- una vista degli agenti (riquadro dell'editor o pannello laterale): le sessioni, una alla
 // volta, con la barra dei comandi rapidi ----
-function agentView({ ui, tapi, body, onChange = () => {} }) {
+function agentView({ ui, tapi, api, body, onChange = () => {} }) {
   const t = T();
   const sessions = new Map(); // id → sessione di attachSession
   let shown = null, term = null;
@@ -158,7 +158,9 @@ function agentView({ ui, tapi, body, onChange = () => {} }) {
     fit: () => { if (shown && !shown.el.hidden) shown.fit(); },
     size: () => ({ cols: Math.max(20, Math.floor((area.clientWidth || 600) / 8)), rows: Math.max(5, Math.floor((area.clientHeight || 300) / 16)) }),
     async close(s) {
-      if (!s.info.exited && !confirm(t('closeRunning', { title: s.info.title }))) return;
+      if (!s.info.exited && !await askConfirm(ui, t('closeSession'), t('closeRunning', { title: s.info.title }), t('closeOk'))) return;
+      // chiusa qui: dopo un riavvio di Kelbo non si riapre
+      api?.post('/closed', { session: s.info.id }).catch(() => {});
       await s.close();
     },
   };
@@ -183,6 +185,47 @@ async function startIn(view, { api, tapi, agent, project, section = null, prompt
   // tipo "altro": il pre-prompt incollato quando il programma è pronto, senza inviarlo
   if (r.input) setTimeout(() => { if (!s.info.exited) { s.term.paste(r.input); s.focus(); } }, 1500);
   return s;
+}
+
+// ---- conferma nel dialog di Kelbo (non in quello del browser) ----
+function askConfirm(ui, title, message, ok) {
+  return new Promise(resolve => {
+    let done = false;
+    const finish = v => { if (done) return; done = true; document.removeEventListener('ui:modal', onModal); resolve(v); };
+    const onModal = e => { if (!e.detail?.open) finish(false); };
+    ui.openModal(title, `<p class="agents-help">${ui.esc(message)}</p>`,
+      `<button class="btn btn-ghost" data-ask-cancel>${ui.esc(T()('cancel'))}</button><button class="btn btn-danger" data-ask-ok>${ui.esc(ok)}</button>`);
+    const root = document.getElementById('modal');
+    const okBtn = root?.querySelector('[data-ask-ok]');
+    if (!okBtn) { finish(false); return; }
+    root.querySelector('[data-ask-cancel]').addEventListener('click', () => ui.closeModal());
+    okBtn.addEventListener('click', () => { finish(true); ui.closeModal(); });
+    okBtn.focus();
+    setTimeout(() => document.addEventListener('ui:modal', onModal));
+  });
+}
+
+// ---- conversazioni precedenti di un progetto (dai file degli agenti): riprese in una vista ----
+const when = ms => { try { return new Intl.DateTimeFormat(document.documentElement.lang || undefined, { dateStyle: 'short', timeStyle: 'short' }).format(new Date(ms)); } catch { return ''; } };
+async function pastItems({ ui, api, tapi, view, project, section, onShown = () => {} }) {
+  const t = T();
+  let list = [];
+  try { list = (await api.get(`/history?project=${encodeURIComponent(project)}`)).conversations || []; } catch (e) { ui.toast(e.message, 'error'); return []; }
+  const agents = store.list || [];
+  const name = id => agents.find(a => a.id === id)?.name || '';
+  return list.slice(0, 25).map(c => ({
+    icon: c.session ? 'sparkles' : 'history',
+    label: `${name(c.agent)} · ${c.title} · ${when(c.updated)}`,
+    action: async () => {
+      try {
+        let info = null;
+        if (c.session) info = ((await tapi.get('/sessions')).sessions || []).find(x => x.id === c.session) || null;
+        if (!info) info = (await api.post('/resume', { agent: c.agent, project, id: c.id, section: section ?? c.section ?? null, title: c.title, ...view.size() })).session;
+        view.show(await view.attach(info));
+        onShown();
+      } catch (e) { ui.toast(e.message, 'error'); }
+    },
+  }));
 }
 
 // ---- configurazione degli agenti ----
@@ -331,7 +374,7 @@ function getDrawer(ctx) {
     <div class="agents-drawer-body" data-body></div>`;
   document.body.appendChild(el);
   const d = { el, ui, api: ctx.apiFor('agents'), tapi: ctx.apiFor('terminal'), call: null };
-  d.view = agentView({ ui, tapi: d.tapi, body: el.querySelector('[data-body]'), onChange: () => header(d) });
+  d.view = agentView({ ui, tapi: d.tapi, api: d.api, body: el.querySelector('[data-body]'), onChange: () => header(d) });
   el.querySelector('[data-hide]').addEventListener('click', () => { el.hidden = true; });
   // con un dialog aperto (istruzioni, configurazione) il pannello si abbassa sotto di lui
   document.addEventListener('ui:modal', e => el.classList.toggle('agents-under', !!e.detail?.open));
@@ -368,9 +411,14 @@ async function sessionsMenu(d, anchor) {
   let list = [];
   try { list = ((await d.tapi.get('/sessions')).sessions || []).filter(x => x.tag?.startsWith('agents:') && !x.tag.endsWith(':editor')); } catch (e) { d.ui.toast(e.message, 'error'); return; }
   const r = anchor.getBoundingClientRect();
-  d.ui.contextMenu(r.left, r.bottom + 2, list.length
-    ? list.map(x => ({ icon: 'sparkles', label: `${x.title}${x.exited ? ` · ${t('ended')}` : ''}`, action: async () => { try { d.view.show(await d.view.attach(x)); } catch (e) { d.ui.toast(e.message, 'error'); } header(d); } }))
-    : [{ label: t('noSessions'), disabled: true }]);
+  const open = list.map(x => ({ icon: 'sparkles', label: `${x.title}${x.exited ? ` · ${t('ended')}` : ''}`, action: async () => { try { d.view.show(await d.view.attach(x)); } catch (e) { d.ui.toast(e.message, 'error'); } header(d); } }));
+  // le precedenti del progetto mostrato (escluse quelle già aperte)
+  const project = d.call?.project || d.view.shown?.info.projectId || null;
+  const past = project ? (await pastItems({ ui: d.ui, api: d.api, tapi: d.tapi, view: d.view, project, section: d.call?.section ?? null, onShown: () => header(d) })).filter(i => i.icon === 'history') : [];
+  d.ui.contextMenu(r.left, r.bottom + 2, [
+    ...(open.length ? open : [{ label: t('noSessions'), disabled: true }]),
+    ...(past.length ? ['separator', { label: t('past'), disabled: true }, ...past] : []),
+  ]);
 }
 
 /**
@@ -406,7 +454,7 @@ function editorAddon(ctx, editor) {
   const tapi = ctx.apiFor('terminal');
   const pane = editor.dockPane({ id: 'agent', title: t('pane'), icon: 'sparkles', side: 'right' });
   pane.body.classList.add('agents-dock');
-  const view = agentView({ ui, tapi, body: pane.body, onChange: ev => { if (ev?.gone && !view.shown) pane.close(); header(); editor.refresh(); } });
+  const view = agentView({ ui, tapi, api: ctx.api, body: pane.body, onChange: ev => { if (ev?.gone && !view.shown) pane.close(); header(); editor.refresh(); } });
   pane.onResize(() => view.fit());
   pane.onClose(() => editor.refresh());
   let agents = [];
@@ -438,9 +486,14 @@ function editorAddon(ctx, editor) {
   function agentMenu(anchor, target = editor.target()) {
     ui.contextMenu(anchor.x, anchor.bottom ?? anchor.y, [
       ...agents.map(a => ({ icon: 'sparkles', label: a.name, action: () => run(a, target) })),
+      ...(agents.length && target?.project ? [{ icon: 'history', label: t('past'), action: () => pastMenu(anchor, target.project) }] : []),
       ...(agents.length ? ['separator'] : []),
       { icon: 'settings', label: t('configure'), action: () => configure(ui, ctx.api) },
     ]);
+  }
+  async function pastMenu(anchor, project) {
+    const items = await pastItems({ ui, api: ctx.api, tapi, view, project, section: 'editor', onShown: () => { pane.show(); header(); } });
+    ui.contextMenu(anchor.x, anchor.bottom ?? anchor.y, items.length ? items : [{ label: t('noPast'), disabled: true }]);
   }
   // l'agente a cui mandare i riferimenti: quello mostrato, altrimenti l'ultimo aperto nel progetto
   function currentAgent(project) {

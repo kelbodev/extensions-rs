@@ -4,6 +4,13 @@ All notable changes to the `agents` extension. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Added
+- Agents are reopened after a restart of Kelbo, each on its own conversation and in the same section: agents keeps a register (SQLite) of the sessions it opens with the id of the agent's conversation (Claude Code `--session-id`, then `--resume`; for Codex, Gemini CLI and Copilot CLI the id is read from their files). Sessions closed by the user are not reopened. Needs terminal 4.1.
+- "Open agents" in the side panel and "Previous conversations" in the editor's agent menu list the previous conversations of the project, read from the agents' own files, with their summary or first message as title; choosing one resumes it.
+
+### Changed
+- Closing a running agent asks in Kelbo's dialog instead of the browser's.
+
 ## [1.4.0] - 2027-01-01
 
 ### Changed

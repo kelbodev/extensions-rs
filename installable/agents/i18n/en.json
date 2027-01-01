@@ -75,5 +75,9 @@
   "terminalOld": "The installed terminal is a version without sessions for agents: update the Terminal extension to 4.0.0 or later (its old Agent button saves agents in the terminal, not here).",
   "db.askTitle": "Ask the agent about this connection and the tab's database",
   "noSessions": "No agent open",
-  "allSessions": "Open agents"
+  "allSessions": "Open agents",
+  "past": "Previous conversations",
+  "noPast": "No previous conversation in this project",
+  "closeOk": "Close",
+  "errors.conversation_invalid": "Invalid conversation"
 }

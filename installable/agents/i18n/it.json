@@ -75,5 +75,9 @@
   "terminalOld": "Il terminale installato è di una versione senza le sessioni per gli agenti: aggiorna l'estensione Terminale alla 4.0.0 o successiva (il suo vecchio pulsante Agente salva gli agenti nel terminale, non qui).",
   "db.askTitle": "Chiedi all'agente di questa connessione e del database della tab",
   "noSessions": "Nessun agente aperto",
-  "allSessions": "Agenti aperti"
+  "allSessions": "Agenti aperti",
+  "past": "Conversazioni precedenti",
+  "noPast": "Nessuna conversazione precedente in questo progetto",
+  "closeOk": "Chiudi",
+  "errors.conversation_invalid": "Conversazione non valida"
 }
