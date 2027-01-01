@@ -93,7 +93,9 @@ test('avvio: argomenti del tipo, istruzioni del progetto, contesto, MCP di Kelbo
   assert.deepEqual([r.json.session.title, r.json.session.tag, r.json.session.projectId], ['Finto · Demo', 'agents:ag01abcd:db-client', 'demo']);
   const text = await output(r.json.session.id, 'FINE');
   const args = [...text.matchAll(/^\[([\s\S]*?)\]$/gm)].map(m => m[1]);
-  assert.deepEqual(args.slice(0, 3), ['--x', 'a b', '--mcp-config'], text);
+  // senza output: lo stato della sessione (shell, uscita) per capire perché
+  const state = async () => JSON.stringify((await srv.request('GET', '/api/ext/terminal/sessions')).json.sessions.find(x => x.id === r.json.session.id));
+  assert.deepEqual(args.slice(0, 3), ['--x', 'a b', '--mcp-config'], text || `nessun output: ${await state()}`);
   // configurazione MCP: il ponte kelbo mcp, nessun token
   const cfg = JSON.parse(fs.readFileSync(args[3], 'utf8'));
   assert.deepEqual(cfg.mcpServers.kelbo.args, ['mcp']);
