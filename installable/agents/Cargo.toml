@@ -1,6 +1,6 @@
 [package]
 name = "kelbo-agents"
-version = "1.2.0"
+version = "1.3.0"
 description = "Agents for Kelbo 3: coding agents (Claude Code, Codex, Gemini CLI, any other) in the terminal, with Kelbo's MCP server and the pre-prompt of the section that opens them"
 edition.workspace = true
 license.workspace = true

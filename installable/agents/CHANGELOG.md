@@ -4,6 +4,8 @@ All notable changes to the `agents` extension. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [1.3.0] - 2027-01-01
+
 ### Added
 - A button in the header (icon `sparkles`, distinct from the MCP server's) with the agents page: the configuration, for every section that uses agents, and the open sessions, to show in the side panel or close.
 - A warning in the configuration when the installed Terminal has no sessions for agents (before 4.0.0): its old Agent button saved agents in the terminal, not here.
