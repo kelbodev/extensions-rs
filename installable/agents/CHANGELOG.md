@@ -4,6 +4,8 @@ All notable changes to the `agents` extension. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [1.2.0] - 2027-01-01
+
 ### Added
 - Type GitHub Copilot CLI (`copilot`, also `npx @github/copilot`): Kelbo's MCP server with `--additional-mcp-config @<file>` (added to the user's servers), the instructions as custom instructions, in an `AGENTS.md` of a folder of this extension passed in `COPILOT_CUSTOM_INSTRUCTIONS_DIRS` (the latest 32 are kept); its own quick commands.
 
