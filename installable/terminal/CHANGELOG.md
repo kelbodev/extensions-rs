@@ -4,6 +4,16 @@ All notable changes to the `terminal` extension. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Removed
+- **Breaking**: the agents are gone from the terminal, moved to the new `agents` extension: the routes `GET`/`PUT /agents`, the config section `terminalAgents` and its export checkbox, the agent pane of the editor with its quick commands, and the file reference sent from the code. Agents configured here are not carried over.
+
+### Added
+- Service `openSession` for other extensions (`TERMINAL.md`): a program started in a new terminal with its arguments and extra environment as they are, with no shell parsing in between (on Linux and macOS through the login shell, with `exec`), in a project's folder, with a title and a tag. Values are checked (`terminal.exec_invalid`): at most 64 arguments, the first a one-line command, no `PATH`, `HOME`, `SHELL`, `LD_*` or `DYLD_*` among the variables.
+- `attachSession` in `addon.js`: a session shown in an element of another extension's page (xterm.js, theme, input in order, resize, copy and paste), used with `ctx.apiFor('terminal')`.
+
+### Changed
+- The terminal in the editor shows only shells: sessions opened by other extensions, with their tag, are left to them.
+
 ## [3.4.0] - 2026-12-31
 
 ### Changed

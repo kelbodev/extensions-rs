@@ -8,7 +8,7 @@ const path = require('path');
 const kit = require('../../testkit');
 // in Rust (2.x): Kelbo 3 con l'eseguibile compilato; senza Kelbo 3 i test si saltano
 if (kit.missing) { test('terminal', { skip: kit.missing }, () => {}); return; }
-const { startServer, tmpDir, i18nProblems, parseSse } = kit;
+const { startServer, tmpDir, i18nProblems, parseSse, manifest, writeExtension } = kit;
 
 const EXT = process.env.JS_BASELINE ? path.join(__dirname, '..') : kit.build(path.join(__dirname, '..'));
 const unix = process.platform !== 'win32';
@@ -39,7 +39,17 @@ async function readStream(id, until, ms = 8000) {
 before(async () => {
   dir = tmpDir('kelbo-terminal-');
   fs.writeFileSync(path.join(dir, 'marker.txt'), 'ok');
-  srv = await startServer({ projects: [{ id: 'demo', label: 'Demo', path: dir }] }, { install: [EXT] });
+  // un'estensione che apre una sessione con il servizio openSession (come agents)
+  const user = writeExtension(tmpDir('kelbo-terminal-user-'), 'term-user', {
+    'setting.json': manifest('term-user', {
+      position: undefined, dependencies: [{ code: 'terminal', required: true }],
+      backend: { module: 'server.js', routes: [{ method: 'POST', path: '/open', handler: 'open' }] },
+    }),
+    'server.js': `module.exports = ctx => ({ handlers: { async open(req, res) {
+      try { res.json(await ctx.require('terminal').openSession(req.body)); }
+      catch (e) { res.status(e.status || 500).json({ code: e.code, error: e.message }); } } } });`,
+  });
+  srv = await startServer({ projects: [{ id: 'demo', label: 'Demo', path: dir }] }, { install: [EXT, user] });
 });
 after(() => srv?.stop());
 
@@ -134,38 +144,25 @@ test('add-on facoltativo di NPM: "Esegui nella shell" sulla riga degli script, t
   assert.equal((await list()).find(e => e.code === 'terminal').addonActive, true);
 });
 
-test('agenti: salvati in config con le loro regole, esportati; sessione con titolo ed etichetta', { skip: !unix && 'shell POSIX' }, async () => {
-  assert.deepEqual((await api('GET', '/agents')).json.agents, []);
-  const ok = { id: 'ag01abcd', name: 'Mio agente', command: 'echo agente-$((2+3))' };
-  let r = await api('PUT', '/agents', { agents: [ok] });
+test('openSession: un programma con i suoi argomenti e il suo ambiente, senza la shell in mezzo', { skip: !unix && 'shell POSIX' }, async () => {
+  const open = body => srv.request('POST', '/api/ext/term-user/open', { body });
+  // un argomento con virgolette, $ e a capo arriva com'è; l'ambiente in più anche
+  const arg = 'a "b" $HOME\nc';
+  let r = await open({ projectId: 'demo', shell: '/bin/sh', argv: ['/bin/sh', '-c', 'printf "[%s|%s|%s]" "$1" "$KELBO_T" "$(pwd)"', 'x', arg], env: { KELBO_T: 'ok' }, title: 'Prova · Demo', tag: 'term-user:p1' });
   assert.equal(r.status, 200, r.text);
-  assert.deepEqual(r.json.agents[0], { ...ok, mention: '@{path}', mentionLines: '@{path}#{start}-{end}' });
-  for (const [bad, code] of [[{ ...ok, name: '' }, 'agent_name'], [{ ...ok, command: 'a\nrm -rf' }, 'agent_command'], [{ ...ok, mention: 'x\u0007' }, 'agent_mention'], [{ ...ok, id: '../x' }, 'agent_name']]) {
-    r = await api('PUT', '/agents', { agents: [bad] });
-    assert.equal(r.json.code, `terminal.${code}`, JSON.stringify(bad));
+  assert.deepEqual([r.json.title, r.json.tag, r.json.projectId], ['Prova · Demo', 'term-user:p1', 'demo']);
+  const out = await readStream(r.json.id, ']');
+  assert.ok(out.text.replace(/\r/g, '').includes(`[${arg}|ok|${fs.realpathSync(dir)}]`), JSON.stringify(out.text));
+  // il programma finisce: la sessione finisce con lui
+  assert.ok(out.events.some(e => e.type === 'exit') || (await readStream(r.json.id, null, 1500)).events.some(e => e.type === 'exit'));
+  await api('POST', `/sessions/${r.json.id}/close`, {});
+  for (const bad of [{ argv: [] }, { argv: ['a\nb'] }, { argv: ['sh'], env: { LD_PRELOAD: '/x.so' } }, { argv: ['sh'], env: { PATH: '/tmp' } }, { argv: ['sh'], command: 'ls' }]) {
+    r = await open({ projectId: 'demo', ...bad });
+    assert.equal(r.json.code, 'terminal.exec_invalid', JSON.stringify(bad));
   }
-  assert.equal((await api('PUT', '/agents', { agents: [ok, ok] })).json.code, 'terminal.agents_invalid');
-  // comandi rapidi: tasti dell'elenco o testo di una riga; assenti, l'agente segue i predefiniti
-  const commands = [{ label: 'Modo', key: 'shift-tab' }, { label: ' /compact ', text: '/compact' }];
-  r = await api('PUT', '/agents', { agents: [{ ...ok, commands }] });
+  // dalle rotte HTTP solo la shell (argv ignorato)
+  r = await api('POST', '/sessions', { shell: '/bin/sh', argv: ['/bin/echo', 'no'], tag: 'shell' });
   assert.equal(r.status, 200, r.text);
-  assert.deepEqual(r.json.agents[0].commands, [{ label: 'Modo', key: 'shift-tab' }, { label: '/compact', text: '/compact' }]);
-  for (const bad of [[{ label: 'x', key: 'f13' }], [{ label: 'x', text: 'a\rrm' }], [{ label: '', text: 'a' }], [{ label: 'x', key: 'esc', text: 'a' }], 'x']) {
-    assert.equal((await api('PUT', '/agents', { agents: [{ ...ok, commands: bad }] })).json.code, 'terminal.agent_commands', JSON.stringify(bad));
-  }
-  r = await api('PUT', '/agents', { agents: [ok] });
-  assert.equal(r.json.agents[0].commands, undefined);
-  assert.equal((await api('GET', '/agents')).json.agents.length, 1);
-  // nell'esportazione, con la sua casella
-  const ex = await srv.request('GET', '/api/core/config/export?sections=terminalAgents');
-  assert.equal(ex.status, 200);
-  assert.equal(JSON.parse(ex.text).terminalAgents.agents[0].name, 'Mio agente');
-  // sessione dell'agente: titolo ed etichetta scelti da chi la apre, comando scritto nella shell
-  r = await api('POST', '/sessions', { projectId: 'demo', shell: '/bin/sh', command: ok.command, title: 'Mio agente · Demo', tag: 'agent:ag01abcd' });
-  assert.equal(r.status, 200, r.text);
-  assert.deepEqual([r.json.session.title, r.json.session.tag], ['Mio agente · Demo', 'agent:ag01abcd']);
-  assert.match((await readStream(r.json.session.id, 'agente-5')).text, /agente-5/);
-  assert.equal((await api('GET', '/sessions')).json.sessions.find(s => s.id === r.json.session.id).tag, 'agent:ag01abcd');
   await api('POST', `/sessions/${r.json.session.id}/close`, {});
   assert.equal((await api('POST', '/sessions', { shell: '/bin/sh', tag: 'Agent X' })).json.code, 'terminal.tag_invalid');
   assert.equal((await api('POST', '/sessions', { shell: '/bin/sh', title: 'a\u0001' })).json.code, 'terminal.title_invalid');

@@ -4,9 +4,8 @@
 //! (`vendor/`, niente CDN, funziona anche offline). Stesse risposte della versione JavaScript
 //! (1.2.0), chiavi JSON nello stesso ordine.
 #![allow(clippy::result_large_err)]
-use kelbo_ext::{Body, Ctx, Error, Extension, Map, Request, Result, Section, Sse, Value, js, json};
+use kelbo_ext::{Body, Ctx, Error, Extension, Request, Result, Service, Sse, Value, js, json};
 use portable_pty::{ChildKiller, CommandBuilder, MasterPty, PtySize, native_pty_system};
-use std::collections::HashSet;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -25,7 +24,6 @@ const VENDOR: [(&str, &str); 3] = [
     ("xterm.css", "text/css"),
     ("addon-fit.mjs", "text/javascript"),
 ];
-const MAX_AGENTS: usize = 20;
 
 fn err(status: u16, name: &str) -> Error {
     Error::new(status, name, json!({}))
@@ -351,114 +349,69 @@ fn continue_drain(rx: &mpsc::Receiver<Pty>, dec: &mut Utf8, pending: &mut String
     }
 }
 
-// ---- agenti: comandi da lanciare nella shell del progetto, decisi dall'utente (nome, comando e
-// come scrivere il riferimento a un file: {path}, {line}, {start}, {end}) ----
+// ---- programma avviato da un'altra estensione (servizio openSession): argomenti e ambiente
+// espliciti, senza passare dal parsing della shell (un pre-prompt con virgolette e a capo arriva
+// com'è) ----
 
-fn check_agent(a: &Value) -> Result<Value> {
-    let empty = Map::new();
-    let b = a.as_object().unwrap_or(&empty);
-    let trimmed = |k: &str| match b.get(k) {
-        Some(Value::String(s)) => js::trim(s).to_string(),
-        _ => String::new(),
-    };
-    let name = trimmed("name");
-    if name.is_empty() || js::length(&name) > 40 || has_ctrl(&name) {
-        return Err(err(400, "agent_name"));
-    }
-    let command = trimmed("command");
-    if command.is_empty() || js::length(&command) > 2000 || has_ctrl(&command) {
-        return Err(Error::new(400, "agent_command", json!({ "name": name })));
-    }
-    let tpl = |k: &str, def: &str| -> Result<String> {
-        let x = match b.get(k) {
-            Some(Value::String(s)) => s.clone(),
-            _ => def.to_string(),
-        };
-        if js::length(&x) > 200 || has_ctrl(&x) {
-            return Err(Error::new(400, "agent_mention", json!({ "name": name })));
-        }
-        Ok(x)
-    };
-    let id = match b.get("id") {
-        Some(Value::String(s))
-            if (4..=32).contains(&s.len())
-                && s.bytes()
-                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit()) =>
-        {
-            s.clone()
-        }
-        _ => return Err(err(400, "agent_name")),
-    };
-    let mention = tpl("mention", "@{path}")?;
-    let mention_lines = tpl("mentionLines", "@{path}#{start}-{end}")?;
-    let mut out = json!({ "id": id, "name": name, "command": command, "mention": mention, "mentionLines": mention_lines });
-    if let Some(c) = b.get("commands").filter(|v| !v.is_null()) {
-        out["commands"] = check_commands(c)
-            .ok_or_else(|| Error::new(400, "agent_commands", json!({ "name": name })))?;
-    }
-    Ok(out)
+const MAX_ARGS: usize = 64;
+const MAX_ARGV_LEN: usize = 256 * 1024;
+const MAX_ENV: usize = 32;
+const MAX_ENV_VALUE: usize = 32 * 1024;
+
+struct Exec {
+    argv: Vec<String>,
+    env: Vec<(String, String)>,
 }
 
-/// Comandi rapidi dell'agente (assenti: quelli predefiniti del suo tipo): al massimo
-/// MAX_COMMANDS, ognuno { label, key } con un tasto dell'elenco o { label, text } con il testo
-/// da scrivere (una riga)
-const MAX_COMMANDS: usize = 30;
-const COMMAND_KEYS: &[&str] = &[
-    "esc",
-    "shift-tab",
-    "tab",
-    "enter",
-    "ctrl-c",
-    "ctrl-d",
-    "ctrl-l",
-    "ctrl-o",
-    "ctrl-r",
-    "ctrl-t",
-    "ctrl-y",
-    "up",
-    "down",
-];
-fn check_commands(v: &Value) -> Option<Value> {
-    let list = v.as_array().filter(|l| l.len() <= MAX_COMMANDS)?;
-    let mut out = Vec::new();
-    for c in list {
-        let o = c.as_object()?;
-        let label = js::trim(o.get("label")?.as_str()?).to_string();
-        if label.is_empty() || js::length(&label) > 40 || has_ctrl(&label) {
-            return None;
-        }
-        match (
-            o.get("key").and_then(Value::as_str),
-            o.get("text").and_then(Value::as_str),
-        ) {
-            (Some(k), None) if COMMAND_KEYS.contains(&k) => {
-                out.push(json!({ "label": label, "key": k }))
-            }
-            (None, Some(t)) if !t.is_empty() && js::length(t) <= 200 && !has_ctrl(t) => {
-                out.push(json!({ "label": label, "text": t }))
-            }
-            _ => return None,
-        }
-    }
-    Some(Value::Array(out))
+/// Variabile d'ambiente che un'altra estensione può impostare: un nome da shell, non quelle che
+/// cambiano quale codice si carica o dove si cercano i comandi
+fn env_name_ok(k: &str) -> bool {
+    let b = k.as_bytes();
+    (1..=64).contains(&b.len())
+        && (b[0].is_ascii_alphabetic() || b[0] == b'_')
+        && b.iter().all(|c| c.is_ascii_alphanumeric() || *c == b'_')
+        && !["LD_", "DYLD_"]
+            .iter()
+            .any(|p| k.to_ascii_uppercase().starts_with(p))
+        && !["PATH", "PATHEXT", "COMSPEC", "SHELL", "HOME", "USERPROFILE"]
+            .contains(&k.to_ascii_uppercase().as_str())
 }
 
-fn check_agents(list: Option<&Value>) -> Result<Vec<Value>> {
-    let Some(Value::Array(list)) =
-        list.filter(|l| l.as_array().is_some_and(|a| a.len() <= MAX_AGENTS))
-    else {
-        return Err(err(400, "agents_invalid"));
-    };
-    let mut ids = HashSet::new();
-    list.iter()
-        .map(|a| {
-            let x = check_agent(a)?;
-            if !ids.insert(x["id"].as_str().unwrap_or("").to_string()) {
-                return Err(err(400, "agents_invalid"));
+fn check_exec(b: &Value) -> Result<Exec> {
+    let bad = || err(400, "exec_invalid");
+    let list = b
+        .get("argv")
+        .and_then(Value::as_array)
+        .filter(|a| (1..=MAX_ARGS).contains(&a.len()))
+        .ok_or_else(bad)?;
+    let mut argv = Vec::new();
+    let mut total = 0;
+    for (i, a) in list.iter().enumerate() {
+        let a = a.as_str().ok_or_else(bad)?;
+        total += a.len();
+        if a.contains('\0') || (i == 0 && (a.trim().is_empty() || a.len() > 1024 || has_ctrl(a))) {
+            return Err(bad());
+        }
+        argv.push(a.to_string());
+    }
+    if total > MAX_ARGV_LEN {
+        return Err(bad());
+    }
+    let mut env = Vec::new();
+    match b.get("env") {
+        None | Some(Value::Null) => {}
+        Some(Value::Object(m)) if m.len() <= MAX_ENV => {
+            for (k, v) in m {
+                let v = v.as_str().ok_or_else(bad)?;
+                if !env_name_ok(k) || v.len() > MAX_ENV_VALUE || v.contains('\0') {
+                    return Err(bad());
+                }
+                env.push((k.clone(), v.to_string()));
             }
-            Ok(x)
-        })
-        .collect()
+        }
+        Some(_) => return Err(bad()),
+    }
+    Ok(Exec { argv, env })
 }
 
 struct Terminal {
@@ -478,7 +431,7 @@ impl Terminal {
             .ok_or_else(|| err(404, "session_not_found"))
     }
 
-    fn create(&self, b: &Value) -> Result<Arc<Session>> {
+    fn create(&self, b: &Value, exec: Option<Exec>) -> Result<Arc<Session>> {
         let get = |k: &str| b.get(k).filter(|v| !v.is_null());
         if let Some(t) = get("title") {
             let ok = t.as_str().is_some_and(|t| {
@@ -554,14 +507,44 @@ impl Terminal {
                 pixel_height: 0,
             })
             .map_err(Error::internal)?;
-        let mut cmd = CommandBuilder::new(&sh.path);
-        if !cfg!(windows) {
-            cmd.arg("-l");
-        }
+        let mut cmd = match &exec {
+            // il programma al posto della shell; su Unix dalla shell di login (il PATH e l'ambiente
+            // dell'utente, come dal suo terminale) con exec e gli argomenti passati come sono
+            Some(x) if cfg!(windows) => {
+                let mut c = CommandBuilder::new(&x.argv[0]);
+                c.args(&x.argv[1..]);
+                c
+            }
+            Some(x) => {
+                let mut c = CommandBuilder::new(&sh.path);
+                let fish = sh.name == "fish" || sh.path.ends_with("/fish");
+                c.args([
+                    "-l",
+                    "-c",
+                    if fish {
+                        "exec $argv"
+                    } else {
+                        "exec \"$0\" \"$@\""
+                    },
+                ]);
+                c.args(&x.argv);
+                c
+            }
+            None => {
+                let mut c = CommandBuilder::new(&sh.path);
+                if !cfg!(windows) {
+                    c.arg("-l");
+                }
+                c
+            }
+        };
         cmd.cwd(&cwd);
         cmd.env("TERM", "xterm-256color");
         cmd.env("COLORTERM", "truecolor");
         cmd.env("TERM_PROGRAM", "Kelbo");
+        for (k, v) in exec.iter().flat_map(|x| &x.env) {
+            cmd.env(k, v);
+        }
         let mut child = pair.slave.spawn_command(cmd).map_err(Error::internal)?;
         drop(pair.slave);
         let mut reader = pair.master.try_clone_reader().map_err(Error::internal)?;
@@ -674,78 +657,45 @@ impl Terminal {
             .expect("sessioni")
             .retain(|x| !Arc::ptr_eq(x, s));
     }
-
-    fn agents(&self) -> Value {
-        let v = self.ctx.config_get("terminalAgents");
-        let a = v.get("agents");
-        if js::truthy(a) {
-            a.cloned().unwrap_or_default()
-        } else {
-            json!([])
-        }
-    }
 }
 
 impl Extension for Terminal {
     fn handlers(&self) -> &'static [&'static str] {
         &[
-            "info",
-            "list",
-            "create",
-            "stream",
-            "input",
-            "resize",
-            "rename",
-            "close",
-            "agents",
-            "saveAgents",
-            "vendor",
+            "info", "list", "create", "stream", "input", "resize", "rename", "close", "vendor",
         ]
     }
 
-    fn sections(&self) -> Vec<Section> {
-        vec![Section {
-            key: "terminalAgents".into(),
-            empty: Some(json!({ "agents": [] })),
-            validate: Some(Arc::new(|value, _| {
-                if !value.is_object() || check_agents(value.get("agents")).is_err() {
-                    return Err(err(400, "agents_invalid"));
-                }
-                Ok(())
-            })),
-            // import in unione: gli agenti nuovi si aggiungono, quelli con lo stesso id restano
-            merge: Some(Arc::new(|current, incoming| {
-                let list = |v: Option<&Value>| -> Vec<Value> {
-                    match v.and_then(|v| v.get("agents")) {
-                        Some(Value::Array(a)) => a.clone(),
-                        _ => vec![],
-                    }
-                };
-                let mut agents = list(current);
-                let have: HashSet<String> = agents.iter().map(|a| a["id"].to_string()).collect();
-                agents.extend(
-                    list(Some(&incoming))
-                        .into_iter()
-                        .filter(|a| !have.contains(&a["id"].to_string())),
-                );
-                agents.truncate(MAX_AGENTS);
-                Ok(json!({ "agents": agents }))
-            })),
-            ..Default::default()
+    fn services(&self) -> &'static [Service] {
+        &[Service {
+            name: "openSession",
+            is_async: false,
         }]
+    }
+
+    /// `openSession({ projectId, title?, tag?, cols?, rows?, argv, env? })`: una sessione che esegue
+    /// un programma (un agente) al posto della shell; torna `info()` della sessione, che la pagina
+    /// mostra con le rotte di sempre (TERMINAL.md)
+    fn service(&self, name: &str, args: &[Value]) -> Result<Value> {
+        match name {
+            "openSession" => {
+                let b = args
+                    .first()
+                    .filter(|v| v.is_object())
+                    .ok_or_else(|| err(400, "exec_invalid"))?;
+                if b.get("command").is_some_and(|v| !v.is_null()) {
+                    return Err(err(400, "exec_invalid"));
+                }
+                let exec = check_exec(b)?;
+                Ok(self.create(b, Some(exec))?.info())
+            }
+            _ => Err(Error::internal("servizio sconosciuto")),
+        }
     }
 
     fn route(&self, handler: &str, req: &Request) -> Result<Value> {
         let b = &req.body;
         match handler {
-            "agents" => Ok(json!({ "agents": self.agents() })),
-            "saveAgents" => {
-                let list = check_agents(b.get("agents"))?;
-                let mut m = Map::new();
-                m.insert("terminalAgents".into(), json!({ "agents": list }));
-                self.ctx.config_update(m)?;
-                Ok(json!({ "agents": list }))
-            }
             "info" => {
                 let shells: Vec<Value> = shells()
                     .into_iter()
@@ -769,7 +719,7 @@ impl Extension for Terminal {
             "create" => {
                 let empty = json!({});
                 let body = if b.is_object() { b } else { &empty };
-                Ok(json!({ "session": self.create(body)?.info() }))
+                Ok(json!({ "session": self.create(body, None)?.info() }))
             }
             "input" => {
                 let s = self.session_or_404(req.param("id"))?;
@@ -923,13 +873,22 @@ mod tests {
     }
 
     #[test]
-    fn agenti_controllati() {
-        let ok = json!({ "id": "ag01abcd", "name": " A ", "command": "claude" });
-        assert_eq!(
-            serde_json::to_string(&check_agent(&ok).unwrap()).unwrap(),
-            r#"{"id":"ag01abcd","name":"A","command":"claude","mention":"@{path}","mentionLines":"@{path}#{start}-{end}"}"#
-        );
-        assert!(check_agents(Some(&json!([ok, ok]))).is_err());
-        assert!(check_agent(&json!({ "id": "AB", "name": "a", "command": "b" })).is_err());
+    fn programma_controllato() {
+        let x = check_exec(&json!({ "argv": ["claude", "a \"b\"\nc"], "env": { "KELBO_X": "1" } }))
+            .unwrap();
+        assert_eq!(x.argv[1], "a \"b\"\nc");
+        assert_eq!(x.env, vec![("KELBO_X".to_string(), "1".to_string())]);
+        for bad in [
+            json!({ "argv": [] }),
+            json!({ "argv": [""] }),
+            json!({ "argv": ["a\nb"] }),
+            json!({ "argv": ["a", "x\0"] }),
+            json!({ "argv": ["a"], "env": { "LD_PRELOAD": "x" } }),
+            json!({ "argv": ["a"], "env": { "PATH": "/tmp" } }),
+            json!({ "argv": ["a"], "env": { "A-B": "x" } }),
+            json!({ "argv": ["a"], "env": { "A": 1 } }),
+        ] {
+            assert!(check_exec(&bad).is_err(), "{bad}");
+        }
     }
 }
