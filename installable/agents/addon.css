@@ -1,8 +1,8 @@
 /* agenti: riquadro dell'editor e pannello laterale delle altre sezioni */
-.agents-dock{position:relative}
+.agents-dock{position:relative;overflow:hidden}
 .agents-area{position:absolute;inset:0;background:var(--terminal-bg,#0d1117)}
 .agents-area.agents-with-cmds{top:30px}
-.agents-pane{position:absolute;inset:4px 0 0 8px}
+.agents-pane{position:absolute;inset:4px 0 0 8px;overflow:hidden}
 .agents-pane[hidden]{display:none}
 .agents-pane .xterm{height:100%}
 .agents-pane .xterm-viewport{background-color:var(--terminal-bg,#0d1117)!important}
@@ -17,7 +17,7 @@
 .agents-drawer-icon{display:flex;color:var(--muted)}
 .agents-drawer-title{flex:1;min-width:0;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .agents-drawer-actions{display:flex;gap:2px}
-.agents-drawer-body{position:relative;flex:1;min-height:0}
+.agents-drawer-body{position:relative;flex:1;min-height:0;overflow:hidden}
 /* configurazione e istruzioni */
 .agents-config{display:flex;flex-direction:column;gap:10px}
 .agents-help{margin:0;color:var(--muted);font-size:12.5px;line-height:1.5}

@@ -1,6 +1,6 @@
 /* terminale nel pannello dell'editor */
-.term-ed{position:absolute;inset:0;background:var(--terminal-bg,#0d1117)}
-.term-ed-pane{position:absolute;inset:4px 0 0 8px}
+.term-ed{position:absolute;inset:0;background:var(--terminal-bg,#0d1117);overflow:hidden}
+.term-ed-pane{position:absolute;inset:4px 0 0 8px;overflow:hidden}
 .term-ed-pane[hidden]{display:none}
 .term-ed-pane .xterm{height:100%}
 .term-ed-pane .xterm-viewport{background-color:var(--terminal-bg,#0d1117)!important}
