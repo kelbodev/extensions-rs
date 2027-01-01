@@ -1398,7 +1398,7 @@ dependencies = [
 
 [[package]]
 name = "kelbo-agents"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "kelbo-ext",
  "kelbo-ext-process",

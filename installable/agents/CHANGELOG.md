@@ -4,6 +4,8 @@ All notable changes to the `agents` extension. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [1.1.0] - 2027-01-01
+
 ### Added
 - Add-on of the Database section (optional, `db-client` ≥ 1.1): **Ask the agent** in the menu of a database and of a table or view opens the agent in the project of the connection (or in one picked from a menu, when the connection has none), with instructions for the database (Kelbo's MCP tools, which only read) and the connection, database and table in the context. The instructions can be rewritten per project from the agent's panel.
 
