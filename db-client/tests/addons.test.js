@@ -56,7 +56,7 @@ test('db-client accoglie add-on: punti, versione, add-on compatibile e no', asyn
   const list = (await srv.request('GET', '/api/core/extensions')).json;
   const host = list.find(e => e.code === 'db-client');
   assert.match(host.version, /^1\.([1-9]|\d{2,})\./, 'db-client >= 1.1');
-  assert.deepEqual(host.addonPoints.map(p => p.id), ['database-menu', 'table-menu', 'workspace-tab']);
+  assert.deepEqual(host.addonPoints.map(p => p.id), ['database-menu', 'table-menu', 'workspace-tab', 'connection-actions']);
   assert.equal(list.find(e => e.code === 'erd').state, 'ok');
   const future = list.find(e => e.code === 'future');
   assert.deepEqual([future.state, future.errorInfo.code], ['disabled', 'core.ext_addon_host_version']);

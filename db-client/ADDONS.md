@@ -12,6 +12,7 @@ The Database section (`db-client`) is a host for **add-ons** (Kelbo ≥ 2.38, `d
 |---|---|
 | `database-menu` | Items in the right-click menu of a database (or schema) in the tree, after the section's own items |
 | `table-menu` | Items in the right-click menu of a table or view in the tree |
+| `connection-actions` | Buttons in the header of the connection shown (`db-client` ≥ 1.5), before the delete button |
 | `workspace-tab` | Tabs of the add-on next to the query tabs: while one is visible, the connection header, the toolbar, the editor and the results make room for it |
 
 ## Host API (`activate(ctx, host)`)
@@ -20,6 +21,7 @@ The Database section (`db-client`) is a host for **add-ons** (Kelbo ≥ 2.38, `d
 |---|---|
 | `host.version` | Version of the Database section (`1.1.0`) |
 | `host.addMenuItem(point, item)` | `point`: `'database'` or `'table'` (or the point ids). `item`: `{ icon, label, run(target), when?(target), disabled? }` — `label` and `disabled` can be functions of the target. Target of a database: `{ connection, database, engine, readOnly }`; of a table: the same plus `table` and `view` |
+| `host.addButton(item)` | Point `connection-actions`. `item`: `{ icon, label?, title?, run(target, button), when?(target) }` — `label` and `title` can be functions of the target; without a label only the icon is shown (give a `title` then). Target: `{ connection, database, engine, readOnly }` of the tab shown (`database` is `null` when the tab has none); `button` is the element, to place a menu next to it |
 | `host.addTabType(type)` | `type`: `{ id, icon, title(state), mount(el, state, tab), update?(el, state, tab), unmount?(el, state), languageChanged?(el, state) }`. `mount` draws into `el` (a flex column filling the workspace); `tab` is `{ state, setState(patch), visible, close() }` — `setState` saves the state with the tabs of the session and redraws the tab titles |
 | `host.openTab(typeId, state)` | Opens a tab of the type, or brings forward the one with the same `connection`, `database` and `state.key` (then `update` is called with the merged state). `state.connection` and `state.database` tie the tab to a connection and database (shown in the tab) |
 | `host.connections()` | The connections: `[{ id, label, engine, readOnly, folder, projectId }]` (no secrets) |

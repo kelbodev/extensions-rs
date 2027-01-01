@@ -1944,8 +1944,10 @@ export default {
           <button class="btn btn-ghost btn-sm" onclick="Ext['db-client'].migrationsDialog(${js(c.id)})" title="${esc(t('mig.buttonTitle'))}">${ctx.ui.icon('folder-git-2')} ${esc(t('mig.button'))}</button>
           <button class="btn btn-ghost btn-sm" onclick="Ext['db-client'].testConnection(${js(c.id)})">${ctx.ui.icon('zap')} ${esc(t('conn.test'))}</button>
           <button class="btn btn-ghost btn-sm" onclick="Ext['db-client'].editConnection(${js(c.id)})">${ctx.ui.icon('pencil')} ${esc(t('conn.edit'))}</button>
+          <span class="db-addon-actions" data-role="addon-actions"></span>
           <button class="btn btn-ghost btn-sm db-danger" onclick="Ext['db-client'].deleteConnection(${js(c.id)})" title="${esc(t('core.action.delete'))}"><i data-icon="trash-2"></i></button>
         </div>`;
+      renderAddonButtons();
       renderMigBadge();
     }
 
@@ -2999,6 +3001,27 @@ export default {
 
     // ---- add-on (docs: ADDONS.md): voci nei menu di database e tabelle, tab nel workspace ----
     const addonMenus = { database: [], table: [] };
+    const addonButtons = [];
+    // pulsanti degli add-on nell'intestazione della connessione (punto connection-actions):
+    // target { connection, database, engine, readOnly } della tab mostrata
+    function renderAddonButtons() {
+      const box = $(ctx.root, 'addon-actions');
+      const c = active();
+      if (!box || !c || !current) return;
+      const targetNow = () => ({ connection: c.id, database: current?.db || null, engine: c.type || 'mysql', readOnly: !!c.readOnly });
+      const target = targetNow();
+      box.replaceChildren(...addonButtons.filter(i => !i.when || safeAddon(() => i.when(target), false)).map(i => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn btn-ghost btn-sm';
+        const label = typeof i.label === 'function' ? safeAddon(() => i.label(target), '') : i.label || '';
+        b.innerHTML = `${ctx.ui.icon(i.icon || 'puzzle')}${label ? ` ${esc(label)}` : ''}`;
+        const title = typeof i.title === 'function' ? safeAddon(() => i.title(target), '') : i.title || label;
+        if (title) { b.title = title; b.setAttribute('aria-label', title); }
+        b.addEventListener('click', () => safeAddon(() => Promise.resolve(i.run(targetNow(), b)).catch(e => { console.error('[db-client add-on]', e); toast(t('addons.failed', { error: e.message }), 'error'); })));
+        return b;
+      }));
+    }
     const addonTabTypes = new Map();
     const safeAddon = (fn, fallback) => { try { return fn(); } catch (e) { console.error('[db-client add-on]', e); toast(t('addons.failed', { error: e.message }), 'error'); return fallback; } };
     // voci registrate per un punto, dopo un separatore; when(target) decide se mostrarle
@@ -3049,6 +3072,13 @@ export default {
         if (!addonMenus[key]) throw new Error(`db-client: unknown menu point "${point}"`);
         if (typeof item?.run !== 'function') throw new Error('db-client: addMenuItem needs run(target)');
         addonMenus[key].push(item);
+      },
+      // item: { icon, label?, title?, run(target, button), when?(target) }: pulsante nell'intestazione
+      // della connessione mostrata (punto connection-actions); label e title anche funzioni del target
+      addButton(item) {
+        if (typeof item?.run !== 'function') throw new Error('db-client: addButton needs run(target)');
+        addonButtons.push(item);
+        renderAddonButtons();
       },
       // type: { id, icon, title(state), mount(el, state, tab), unmount?(el, state), languageChanged?(el, state) }
       addTabType(type) {
