@@ -41,6 +41,7 @@ impl Extension for Demo {
             "startProvider",
             "stopProvider",
             "seen",
+            "mcp",
         ]
     }
     fn tools(&self) -> &'static [&'static str] {
@@ -130,6 +131,7 @@ impl Extension for Demo {
                 Ok(json!({ "ok": true }))
             }
             "seen" => Ok(json!(*self.seen.lock().expect("seen"))),
+            "mcp" => self.ctx.mcp_bridge(),
             _ => Err(Error::internal("gestore sconosciuto")),
         }
     }

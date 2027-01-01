@@ -354,6 +354,9 @@ impl Ctx for RemoteCtx {
     fn dir(&self) -> PathBuf {
         self.dir.clone()
     }
+    fn mcp_bridge(&self) -> Result<Value> {
+        self.call("mcp.bridge", json!({}))
+    }
     fn vault_state(&self) -> Result<String> {
         self.call("vault.state", json!({}))
             .map(|v| v.as_str().unwrap_or("none").to_string())
