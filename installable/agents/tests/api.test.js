@@ -41,7 +41,9 @@ before(async () => {
   fake = path.join(tmpDir('kelbo-agents-bin-'), 'claude');
   fs.writeFileSync(fake, '#!/bin/sh\nfor a in "$@"; do printf "[%s]\\n" "$a"; done\nprintf "env:%s:%s:%s\\n" "$KELBO_A" "$GEMINI_CLI_SYSTEM_DEFAULTS_PATH" "$COPILOT_CUSTOM_INSTRUCTIONS_DIRS"\necho FINE\n');
   fs.chmodSync(fake, 0o755);
-  srv = await startServer({ projects: [{ id: 'demo', label: 'Demo', path: dir }] }, { install: [TERMINAL, EXT] });
+  // shell di login: /bin/sh, non quella di chi lancia i test (qui si provano argomenti e ambiente
+  // dell'agente, non i profili della shell: quelli dei runner della CI non lasciano output)
+  srv = await startServer({ projects: [{ id: 'demo', label: 'Demo', path: dir }] }, { install: [TERMINAL, EXT], env: { SHELL: '/bin/sh' } });
 });
 after(() => srv?.stop());
 

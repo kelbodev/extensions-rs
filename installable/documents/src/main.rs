@@ -39,6 +39,8 @@ struct Shared {
     ctx: Arc<dyn Ctx>,
     db: Mutex<Option<Connection>>,
     queue: Mutex<VecDeque<i64>>,
+    /// in coda o in lavorazione: per l'interfaccia sono "pending" finché non hanno finito
+    busy: Mutex<std::collections::HashSet<i64>>,
     wake: Condvar,
     tmp: PathBuf,
 }
@@ -88,7 +90,9 @@ impl Shared {
     }
 
     fn enqueue(&self, id: i64) {
+        // prima la coda, poi busy (anche nel worker): le due cose cambiano insieme
         let mut q = self.queue.lock().expect("queue");
+        self.busy.lock().expect("busy").insert(id);
         if !q.contains(&id) {
             q.push_back(id);
         }
@@ -191,6 +195,13 @@ impl Shared {
                 .ok()
                 .flatten();
             let _ = self.index(id);
+            // di nuovo in coda nel frattempo: resta in lavorazione
+            {
+                let q = self.queue.lock().expect("queue");
+                if !q.contains(&id) {
+                    self.busy.lock().expect("busy").remove(&id);
+                }
+            }
             if let Some(space) = space {
                 self.ctx
                     .emit("changed", json!({ "space": space, "doc": id }));
@@ -318,6 +329,7 @@ impl Documents {
     }
 
     fn space_json(&self, space: &str) -> Result<Value> {
+        let busy = self.s.busy.lock().expect("busy").clone();
         self.s.with_db(|c| {
             let mut st = c.prepare("SELECT id, parent, name FROM folders WHERE space = ?1 ORDER BY name COLLATE NOCASE, id")?;
             let folders = st
@@ -327,7 +339,13 @@ impl Documents {
                 .collect::<rusqlite::Result<Vec<_>>>()?;
             let docs = db::docs_where(c, "space = ?1", &[&space])?
                 .iter()
-                .map(|d| doc_json(c, d))
+                .map(|d| {
+                    let mut j = doc_json(c, d)?;
+                    if busy.contains(&d.id) {
+                        j["status"] = json!("pending");
+                    }
+                    Ok(j)
+                })
                 .collect::<rusqlite::Result<Vec<_>>>()?;
             Ok(json!({ "space": space, "folders": folders, "docs": docs }))
         })
@@ -877,7 +895,7 @@ impl Extension for Documents {
                 {
                     out["extracted"] = json!(s.with_db(|c| db::parts(c, h))?);
                 }
-                if changed {
+                if changed || s.busy.lock().expect("busy").contains(&d.id) {
                     out["status"] = json!("pending");
                 }
                 Ok(out)
@@ -1218,6 +1236,7 @@ fn main() {
             ctx,
             db: Mutex::new(conn),
             queue: Mutex::new(VecDeque::new()),
+            busy: Mutex::new(Default::default()),
             wake: Condvar::new(),
             tmp: dir.join("tmp"),
         });
