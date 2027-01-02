@@ -361,6 +361,19 @@ async function editInstructions(ui, api, { project, projectLabel, section, secti
 
 // ---- openAgent: dalle altre sezioni (CONTRACT.md), in un pannello laterale della pagina ----
 // uno solo per la pagina, anche tra le copie del modulo
+// il pannello sta dentro la sezione che lo apre (sotto le sue tab, nascosto con lei); fuori da
+// una sezione, sotto l'header della pagina
+function placeDrawer(d, opts = {}) {
+  const host = opts.anchor?.closest?.('.ext-panel')
+    || (opts.section && document.getElementById(`ext-panel-${opts.section}`))
+    || [...document.querySelectorAll('.ext-panel')].find(p => p.offsetParent !== null)
+    || document.body;
+  if (host !== document.body && getComputedStyle(host).position === 'static') host.style.position = 'relative';
+  d.el.classList.toggle('agents-in', host !== document.body);
+  if (d.el.parentElement !== host) { host.appendChild(d.el); requestAnimationFrame(() => d.view.fit()); }
+  d.host = host;
+}
+
 function getDrawer(ctx) {
   if (store.drawer?.el.isConnected) return store.drawer;
   const t = T();
@@ -373,7 +386,7 @@ function getDrawer(ctx) {
       <button type="button" class="btn btn-ghost btn-sm" data-hide title="${ui.esc(t('hide'))}" aria-label="${ui.esc(t('hide'))}">${ui.icon('x')}</button></div>
     <div class="agents-drawer-body" data-body></div>`;
   document.body.appendChild(el);
-  const d = { el, ui, api: ctx.apiFor('agents'), tapi: ctx.apiFor('terminal'), call: null };
+  const d = { el, host: document.body, ui, api: ctx.apiFor('agents'), tapi: ctx.apiFor('terminal'), call: null };
   d.view = agentView({ ui, tapi: d.tapi, api: d.api, body: el.querySelector('[data-body]'), onChange: () => header(d) });
   el.querySelector('[data-hide]').addEventListener('click', () => { el.hidden = true; });
   // con un dialog aperto (istruzioni, configurazione) il pannello si abbassa sotto di lui
@@ -441,6 +454,7 @@ export async function openAgent(ctx, opts = {}) {
   }
   let projectLabel = opts.project;
   try { projectLabel = (await ctx.projects.load()).projects.find(p => p.id === opts.project)?.label || projectLabel; } catch { /* solo l'id */ }
+  placeDrawer(d, opts);
   d.call = { agent: pick, project: opts.project, projectLabel, section: opts.section || null, sectionLabel: opts.sectionLabel || null, defaults: opts.prompt || '', prompt: opts.prompt || null, context: opts.context || null, title: opts.title || null };
   d.el.hidden = false;
   try { return await startIn(d.view, { ...d.call, api: d.api, tapi: d.tapi, ui: d.ui }); } catch (e) { d.ui.toast(e.message, 'error'); return null; } finally { header(d); }

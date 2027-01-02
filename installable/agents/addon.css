@@ -12,6 +12,7 @@
 .agents-more{flex:none;margin-left:auto}
 .agents-drawer{position:fixed;top:56px;right:0;bottom:0;width:min(720px,48vw);min-width:360px;display:flex;flex-direction:column;background:var(--surface);border-left:1px solid var(--border);box-shadow:-8px 0 24px rgba(0,0,0,.25);z-index:250}
 .agents-drawer[hidden]{display:none}
+.agents-drawer.agents-in{position:absolute;top:0;z-index:20}
 .agents-drawer.agents-under{z-index:0;pointer-events:none;opacity:.6}
 .agents-drawer-head{display:flex;align-items:center;gap:6px;height:36px;padding:0 6px 0 10px;border-bottom:1px solid var(--border);flex:none}
 .agents-drawer-icon{display:flex;color:var(--muted)}
