@@ -12,7 +12,7 @@
         "en": "Coding agents (Claude Code, Codex, Gemini CLI or any other) in the terminal, with Kelbo's MCP server already configured and the instructions of the section that opens them; in the editor next to the code, with quick commands and the file reference"
       },
       "icon": "sparkles",
-      "version": "1.5.1",
+      "version": "1.5.2",
       "kelbo": ">=3",
       "kelbo3": ">=3.0.0-beta.10",
       "kinds": [
