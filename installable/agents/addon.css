@@ -14,7 +14,7 @@
 .agents-drawer[hidden]{display:none}
 .agents-drawer.agents-in{position:absolute;top:0;z-index:20}
 .agents-drawer.agents-under{z-index:0;pointer-events:none;opacity:.6}
-.agents-drawer-head{display:flex;align-items:center;gap:6px;height:36px;padding:0 6px 0 10px;border-bottom:1px solid var(--border);flex:none}
+.agents-drawer-head{display:flex;align-items:center;gap:6px;height:33px;box-sizing:border-box;padding:0 6px 0 10px;border-bottom:1px solid var(--border);flex:none}
 .agents-drawer-icon{display:flex;color:var(--muted)}
 .agents-drawer-title{flex:1;min-width:0;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .agents-drawer-actions{display:flex;gap:2px}

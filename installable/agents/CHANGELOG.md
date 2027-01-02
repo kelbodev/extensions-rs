@@ -4,6 +4,9 @@ All notable changes to the `agents` extension. The format follows [Keep a Change
 
 ## [Unreleased]
 
+### Changed
+- The header of the agent's side panel is as tall as the section's tab bar (33px).
+
 ## [1.5.1] - 2027-01-02
 
 ### Fixed
