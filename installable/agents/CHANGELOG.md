@@ -4,6 +4,8 @@ All notable changes to the `agents` extension. The format follows [Keep a Change
 
 ## [Unreleased]
 
+## [1.5.1] - 2027-01-02
+
 ### Fixed
 - The agent's side panel stays inside the section that opens it (for example Database), under the section tabs, and is hidden with it when another section is shown; before it covered the tabs.
 
